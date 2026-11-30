@@ -2,16 +2,15 @@
 
 import secrets
 import string
-import httpx
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_, update
 from app.config import settings
-from app.dependencies import get_db, get_current_user, get_optional_session
+from app.core import get_db, get_current_user, get_optional_session
 from app.models import User, CLIDeviceAuth, UserSession, Organization, OrganizationMembership, Role
-from app.auth import hash_password, verify_password, create_access_token, ensure_utc, hash_token
+from app.auth import hash_password, verify_password, ensure_utc, hash_token
 from app.onboarding.service import extract_subdomain_org_slug
 from app.schemas import (
     RegisterRequest,
@@ -30,64 +29,11 @@ from app.schemas import (
     SessionResponse,
 )
 from app.email import send_verification_email, send_reset_password_email
-from app.analytics import analytics, AnalyticsEvent
 from app.services import get_or_create_platform_membership
+from app.services.auth.oauth import authenticate_github_user, authenticate_google_user
+from app.services.auth.session import create_user_session as _create_session
 
 router = APIRouter()
-
-
-async def _create_session(
-    db: AsyncSession,
-    user: User,
-    client_type: str = "web",
-    request: Request | None = None,
-    device_key: str | None = None,
-) -> tuple[UserSession, str]:
-    raw_token = secrets.token_urlsafe(32)
-    token_hash = hash_token(raw_token)
-    user_agent = request.headers.get("user-agent") if request else None
-    ip_address = None
-    if request:
-        forwarded = request.headers.get("x-forwarded-for")
-        if forwarded:
-            ip_address = forwarded.split(",")[0].strip()
-        elif request.headers.get("x-real-ip"):
-            ip_address = request.headers.get("x-real-ip").strip()
-        elif request.client:
-            ip_address = request.client.host
-    expires_at = datetime.now(timezone.utc) + timedelta(days=settings.ACCESS_TOKEN_EXPIRE_DAYS)
-
-    if client_type == "cli":
-        # Enforce one active CLI session per user policy:
-        # Revoke any prior unrevoked CLI sessions
-        await db.execute(
-            update(UserSession)
-            .where(
-                UserSession.user_id == user.id,
-                UserSession.client_type == "cli",
-                UserSession.revoked_at.is_(None),
-            )
-            .values(revoked_at=datetime.now(timezone.utc))
-        )
-
-    session = UserSession(
-        user_id=user.id,
-        session_token_hash=token_hash,
-        device_key=device_key or secrets.token_hex(32),
-        client_type=client_type,
-        user_agent=user_agent,
-        ip_address=ip_address,
-        expires_at=expires_at,
-        last_used_at=datetime.now(timezone.utc),
-    )
-    user.last_login_at = datetime.now(timezone.utc)
-    db.add(session)
-    db.add(user)
-    await db.commit()
-    await db.refresh(session)
-
-    jwt_token = create_access_token(user.id, session_id=session.id)
-    return session, jwt_token
 
 
 @router.post("/register", response_model=MessageResponse, status_code=status.HTTP_201_CREATED)
@@ -181,12 +127,6 @@ async def register(
     if not is_dev:
         send_verification_email(user.email, verification_token, background_tasks)
 
-    analytics.track(
-        "anonymous",
-        AnalyticsEvent.USER_REGISTERED,
-        {"auth_provider": "email"},
-    )
-
     if is_dev:
         return MessageResponse(
             detail="Registration successful. Email verification is skipped in development mode. You can log in directly."
@@ -253,8 +193,6 @@ async def verify_email(body: VerifyEmailRequest, db: AsyncSession = Depends(get_
     user.verification_token_expires_at = None
     db.add(user)
     await db.commit()
-
-    analytics.track("anonymous", AnalyticsEvent.USER_VERIFIED)
 
     return MessageResponse(detail="Email verified successfully. You can now log in.")
 
@@ -504,8 +442,6 @@ async def cli_token(body: CLITokenRequest, request: Request, db: AsyncSession = 
         device_auth.status = "completed"
         db.add(device_auth)
         await db.commit()
-        
-        analytics.track("anonymous", AnalyticsEvent.CLI_LOGIN)
 
         return {
             "access_token": token,
@@ -594,245 +530,9 @@ async def logout_all(
 
 @router.post("/github", response_model=TokenResponse)
 async def github_auth(body: GitHubLoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    if settings.ENVIRONMENT.lower() == "development":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Google and GitHub sign in is disabled in local development."
-        )
-    if not settings.GITHUB_CLIENT_ID or not settings.GITHUB_CLIENT_SECRET:
-        raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail="GitHub OAuth is not configured on the server."
-        )
-
-    # 1. Exchange code for access token
-    async with httpx.AsyncClient() as client:
-        token_response = await client.post(
-            "https://github.com/login/oauth/access_token",
-            headers={"Accept": "application/json"},
-            json={
-                "client_id": settings.GITHUB_CLIENT_ID,
-                "client_secret": settings.GITHUB_CLIENT_SECRET,
-                "code": body.code,
-            },
-            timeout=10.0
-        )
-        if token_response.status_code != 200:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Failed to authenticate with GitHub."
-            )
-        
-        token_data = token_response.json()
-        github_access_token = token_data.get("access_token")
-        if not github_access_token:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=token_data.get("error_description", "Invalid code or configuration.")
-            )
-
-        # 2. Get user info
-        user_response = await client.get(
-            "https://api.github.com/user",
-            headers={
-                "Authorization": f"Bearer {github_access_token}",
-                "User-Agent": "DevLab-FastAPI"
-            },
-            timeout=10.0
-        )
-        if user_response.status_code != 200:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Failed to retrieve GitHub profile info."
-            )
-        
-        github_user = user_response.json()
-        github_username = github_user.get("login")
-        email = github_user.get("email")
-
-        # 3. If email is private, get it from email list
-        if not email:
-            emails_response = await client.get(
-                "https://api.github.com/user/emails",
-                headers={
-                    "Authorization": f"Bearer {github_access_token}",
-                    "User-Agent": "DevLab-FastAPI"
-                },
-                timeout=10.0
-            )
-            if emails_response.status_code == 200:
-                emails_data = emails_response.json()
-                # Find primary verified email, or first primary, or just first email
-                primary_verified = next(
-                    (e["email"] for e in emails_data if e.get("primary") and e.get("verified")),
-                    None
-                )
-                if not primary_verified:
-                    primary = next((e["email"] for e in emails_data if e.get("primary")), None)
-                    email = primary or (emails_data[0]["email"] if emails_data else None)
-                else:
-                    email = primary_verified
-
-        if not email:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email address not found from GitHub profile. Please ensure you have a verified email on GitHub."
-            )
-
-    # 4. Check if user exists by email
-    result = await db.execute(select(User).where(User.email == email))
-    user = result.scalar_one_or_none()
-
-    if not user:
-        # Check if username is taken, if so, append random characters
-        username_check = await db.execute(select(User).where(User.username == github_username))
-        if username_check.scalar_one_or_none():
-            github_username = f"{github_username}_{secrets.token_hex(3).lower()}"
-
-        user = User(
-            email=email,
-            username=github_username,
-            password_hash=hash_password(secrets.token_urlsafe(32)),  # secure placeholder
-            is_verified=True,  # GitHub verified accounts are trusted
-        )
-        db.add(user)
-        await db.commit()
-        await db.refresh(user)
-
-        analytics.track(
-            "anonymous",
-            AnalyticsEvent.USER_REGISTERED,
-            {"auth_provider": "github"},
-        )
-        analytics.track(
-            "anonymous",
-            AnalyticsEvent.USER_VERIFIED,
-            {"auth_provider": "github"},
-        )
-    else:
-        # If user existed but wasn't verified, mark verified since GitHub verified it
-        if not user.is_verified:
-            user.is_verified = True
-            db.add(user)
-            await db.commit()
-            await db.refresh(user)
-
-            analytics.track(
-                "anonymous",
-                AnalyticsEvent.USER_VERIFIED,
-                {"auth_provider": "github"},
-            )
-
-    await get_or_create_platform_membership(user.id, db)
-    await db.commit()
-
-    session, token = await _create_session(db, user, client_type="web", request=request)
-    return TokenResponse(access_token=token, device_key=session.device_key)
+    return await authenticate_github_user(body, request, db)
 
 
 @router.post("/google", response_model=TokenResponse)
 async def google_auth(body: GoogleLoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    if settings.ENVIRONMENT.lower() == "development":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Google and GitHub sign in is disabled in local development.",
-        )
-    if not settings.GOOGLE_CLIENT_ID or not settings.GOOGLE_CLIENT_SECRET:
-        raise HTTPException(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
-            detail="Google OAuth is not configured on the server.",
-        )
-
-    # 1. Exchange authorization code for access token
-    async with httpx.AsyncClient() as client:
-        token_response = await client.post(
-            "https://oauth2.googleapis.com/token",
-            data={
-                "code": body.code,
-                "client_id": settings.GOOGLE_CLIENT_ID,
-                "client_secret": settings.GOOGLE_CLIENT_SECRET,
-                "redirect_uri": body.redirect_uri,
-                "grant_type": "authorization_code",
-            },
-            timeout=10.0,
-        )
-        token_data = token_response.json()
-        google_access_token = token_data.get("access_token")
-        if not google_access_token:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=token_data.get("error_description", "Invalid code or configuration."),
-            )
-
-        # 2. Fetch user profile from Google
-        profile_response = await client.get(
-            "https://www.googleapis.com/oauth2/v2/userinfo",
-            headers={"Authorization": f"Bearer {google_access_token}"},
-            timeout=10.0,
-        )
-        if profile_response.status_code != 200:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Failed to retrieve Google profile info.",
-            )
-        google_user = profile_response.json()
-        email = google_user.get("email")
-        google_name = google_user.get("name") or google_user.get("given_name", "")
-
-    if not email:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email address not found from Google profile.",
-        )
-
-    # 3. Check if user exists by email
-    result = await db.execute(select(User).where(User.email == email))
-    user = result.scalar_one_or_none()
-
-    if not user:
-        # Derive a username from the Google display name or email prefix
-        base_username = (google_name or email.split("@")[0]).replace(" ", "").lower()[:40]
-        username_check = await db.execute(select(User).where(User.username == base_username))
-        final_username = base_username
-        if username_check.scalar_one_or_none():
-            final_username = f"{base_username}_{secrets.token_hex(3)}"
-
-        user = User(
-            email=email,
-            username=final_username,
-            password_hash=hash_password(secrets.token_urlsafe(32)),  # secure placeholder
-            is_verified=True,  # Google-verified accounts are trusted
-        )
-        db.add(user)
-        await db.commit()
-        await db.refresh(user)
-
-        analytics.track(
-            "anonymous",
-            AnalyticsEvent.USER_REGISTERED,
-            {"auth_provider": "google"},
-        )
-        analytics.track(
-            "anonymous",
-            AnalyticsEvent.USER_VERIFIED,
-            {"auth_provider": "google"},
-        )
-    else:
-        # If user existed but wasn't verified, mark verified since Google verified it
-        if not user.is_verified:
-            user.is_verified = True
-            db.add(user)
-            await db.commit()
-            await db.refresh(user)
-
-            analytics.track(
-                "anonymous",
-                AnalyticsEvent.USER_VERIFIED,
-                {"auth_provider": "google"},
-            )
-
-    await get_or_create_platform_membership(user.id, db)
-    await db.commit()
-
-    session, token = await _create_session(db, user, client_type="web", request=request)
-    return TokenResponse(access_token=token, device_key=session.device_key)
+    return await authenticate_google_user(body, request, db)

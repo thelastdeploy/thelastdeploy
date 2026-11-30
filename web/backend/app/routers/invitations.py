@@ -59,7 +59,7 @@ def _get_invite_url(org_slug: str, raw_token: str) -> str:
 async def get_invitation_stats(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     db: AsyncSession = Depends(get_db),
-    _perm: User = Depends(require_permission("members.view")),
+    _perm: User = Depends(require_any_permission("invitations.manage", "members.manage")),
 ):
     """Returns overview counts of invitations and access requests for the dashboard."""
     organization, _ = org_and_mem
@@ -128,7 +128,7 @@ async def list_invitations(
     offset: int = Query(0, ge=0),
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     db: AsyncSession = Depends(get_db),
-    _perm: User = Depends(require_permission("members.view")),
+    _perm: User = Depends(require_any_permission("invitations.manage", "members.manage")),
 ):
     """Lists organization invitations with optional status and cohort filters."""
     organization, _ = org_and_mem
@@ -209,7 +209,7 @@ async def resend_invitation_endpoint(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: User = Depends(require_permission("members.manage")),
+    _perm: User = Depends(require_any_permission("invitations.manage", "members.manage")),
 ):
     """Resends an active pending invitation with fresh credentials."""
     organization, _ = org_and_mem
@@ -248,7 +248,7 @@ async def upload_bulk_invitations(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: User = Depends(require_permission("members.manage")),
+    _perm: User = Depends(require_any_permission("invitations.manage", "members.manage")),
 ):
     """
     Parses an uploaded CSV file containing an 'email' column and issues invitations in batch.
@@ -298,7 +298,7 @@ async def revoke_invitation_endpoint(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: User = Depends(require_permission("members.manage")),
+    _perm: User = Depends(require_any_permission("invitations.manage", "members.manage")),
 ):
     """Revokes an active pending invitation."""
     organization, _ = org_and_mem
@@ -318,7 +318,7 @@ async def list_access_requests(
     offset: int = Query(0, ge=0),
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     db: AsyncSession = Depends(get_db),
-    _perm: User = Depends(require_permission("members.view")),
+    _perm: User = Depends(require_any_permission("invitations.manage", "members.manage")),
 ):
     """Lists organization access requests submitted via domain eligibility."""
     organization, _ = org_and_mem
@@ -339,7 +339,7 @@ async def approve_access_request_endpoint(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: User = Depends(require_permission("members.manage")),
+    _perm: User = Depends(require_any_permission("invitations.manage", "members.manage")),
 ):
     """Approves an institutional access request and issues an individual invitation."""
     organization, _ = org_and_mem
@@ -375,7 +375,7 @@ async def reject_access_request_endpoint(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: User = Depends(require_permission("members.manage")),
+    _perm: User = Depends(require_any_permission("invitations.manage", "members.manage")),
 ):
     """Rejects an access request with an optional reason."""
     organization, _ = org_and_mem

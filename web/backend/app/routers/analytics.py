@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.analytics import analytics
 from app.analytics.reporting import AnalyticsServiceReporting
+from app.schemas import AnalyticsTrackRequest
 from app.analytics.schemas import (
     AnalyticsOverviewResponse,
     AnalyticsTrendsResponse,
@@ -41,22 +41,12 @@ logger = logging.getLogger(__name__)
 
 # ================= ANONYMOUS TELEMETRY PROXY =================
 
-class AnalyticsTrackRequest(BaseModel):
-    event: str
-    properties: dict[str, Any] | None = None
-
 
 @router.post("/analytics/track", status_code=status.HTTP_200_OK)
 async def track_anonymous_event(body: AnalyticsTrackRequest):
     """
-    Public proxy endpoint for frontend and landing page anonymous analytics.
-    Enforces 100% anonymous tracking — strips IPs, headers, and user tokens.
+    Public no-op telemetry endpoint retained for client compatibility.
     """
-    try:
-        analytics.track("anonymous", body.event, body.properties)
-    except Exception as e:
-        logger.error("Error in anonymous analytics proxy route: %s", e)
-
     return {"status": "ok"}
 
 
@@ -197,7 +187,7 @@ async def get_org_analytics_learner_detail(
 async def export_org_analytics(
     org_slug: str,
     export_type: str,
-    membership: OrganizationMembership = Depends(require_any_permission("analytics.export", "analytics.view")),
+    membership: OrganizationMembership = Depends(require_permission("analytics.export")),
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     db: AsyncSession = Depends(get_db),
 ):

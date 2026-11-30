@@ -28,15 +28,13 @@ router = APIRouter(prefix="/organizations/{org_slug}/settings", tags=["Organizat
 # --- Organization Admin Endpoints ---
 
 _SETTINGS_VIEW_PERMS = (
-    "organization.manage",
     "settings.view",
-    "settings.manage",
+    "settings.analytics.manage",
     "settings.cohorts.manage",
     "settings.content.manage",
+    "settings.learning_paths.manage",
     "settings.onboarding.manage",
     "settings.security.manage",
-    "analytics.export",
-    "learning_paths.manage",
 )
 
 
@@ -46,11 +44,7 @@ async def _can_edit_setting(
     db: AsyncSession,
     required_permission: str,
 ) -> bool:
-    return (
-        await has_org_permission(mem, "organization.manage", user, db)
-        or await has_org_permission(mem, "settings.manage", user, db)
-        or await has_org_permission(mem, required_permission, user, db)
-    )
+    return await has_org_permission(mem, required_permission, user, db)
 
 
 @router.get("", response_model=list[OrgSettingItemResponse])
@@ -64,13 +58,9 @@ async def list_org_settings(
     """List all settings currently enabled for the organization."""
     organization, mem = org_and_mem
     items = await SettingsService.list_settings_for_org_admin(db, organization.id)
-    has_global = (
-        await has_org_permission(mem, "organization.manage", current_user, db)
-        or await has_org_permission(mem, "settings.manage", current_user, db)
-    )
     for item in items:
-        req_perm = item.get("required_permission") or "settings.manage"
-        item["can_edit"] = has_global or await has_org_permission(mem, req_perm, current_user, db)
+        req_perm = item.get("required_permission") or "settings.content.manage"
+        item["can_edit"] = await has_org_permission(mem, req_perm, current_user, db)
     return items
 
 
@@ -119,13 +109,13 @@ async def update_org_setting(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update an enabled setting value if caller holds organization.manage, settings.manage, or the setting's required permission."""
+    """Update an enabled setting value if caller holds the setting's required permission."""
     organization, mem = org_and_mem
     defn = SettingsService.get_definition(setting_key)
     if not await _can_edit_setting(mem, current_user, db, defn.required_permission):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Missing required permission ('{defn.required_permission}' or 'settings.manage') to update '{setting_key}'.",
+            detail=f"Missing required permission '{defn.required_permission}' to update '{setting_key}'.",
         )
     return await SettingsService.update_setting_by_org_admin(
         db=db,

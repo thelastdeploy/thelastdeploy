@@ -85,18 +85,18 @@ export function JourneyPanel() {
       <div className="absolute bottom-20 right-16 w-28 h-28 rounded-full bg-[var(--accent-primary)]/10 blur-3xl animate-pulse" style={{ animationDelay: "1.5s" }} />
 
       <div
-        className="absolute top-8 left-8 flex items-center gap-2 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 backdrop-blur-sm rounded-xl px-3.5 py-2 shadow-lg"
+        className="absolute top-8 left-8 flex items-center gap-2 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 backdrop-blur-sm rounded-none px-3.5 py-2"
         style={{ animation: "floatBadge 3.5s ease-in-out infinite" }}
       >
         <GiftIcon className="w-4 h-4 text-emerald-500 shrink-0" />
-        <p className="text-[11px] font-bold text-slate-700 dark:text-white/80">Free Forever · No CC Required</p>
+        <p className="text-[11px] font-mono font-bold text-slate-700 dark:text-white/80">Free Forever · No CC Required</p>
       </div>
 
       <div className="max-w-md w-full space-y-6 relative z-10">
         <div className="flex justify-center">
           <div className="relative w-48 h-48">
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-16 h-16 rounded-2xl bg-[var(--accent-primary)]/20 border border-[var(--accent-primary)]/40 flex items-center justify-center shadow-lg shadow-[rgba(22,163,74,0.2)]" style={{ animation: "pulseOrb 2s ease-in-out infinite" }}>
+              <div className="w-16 h-16 rounded-none bg-[var(--accent-primary)]/20 border border-[var(--accent-primary)]/40 flex items-center justify-center" style={{ animation: "pulseOrb 2s ease-in-out infinite" }}>
                 <RocketIcon className="w-7 h-7 text-[var(--accent-primary)]" />
               </div>
             </div>
@@ -109,7 +109,7 @@ export function JourneyPanel() {
                 return (
                   <div
                     key={label}
-                    className="absolute w-10 h-10 rounded-xl flex items-center justify-center border"
+                    className="absolute w-10 h-10 rounded-none flex items-center justify-center border"
                     style={{
                       left: `calc(${x}% - 20px)`,
                       top: `calc(${y}% - 20px)`,
@@ -127,14 +127,14 @@ export function JourneyPanel() {
           </div>
         </div>
 
-        <div className="bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 rounded-2xl p-6 backdrop-blur-sm space-y-5">
-          <p className="text-slate-400 dark:text-white/40 text-[11px] uppercase tracking-widest font-semibold">Your Journey</p>
+        <div className="bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 rounded-none p-6 backdrop-blur-sm space-y-5">
+          <p className="text-slate-400 dark:text-white/40 text-[11px] font-mono uppercase tracking-widest font-semibold">Your Journey</p>
           <div className="space-y-1">
             {steps.map((step, idx) => (
               <div key={step.num} className="relative">
                 <div className="flex items-start gap-4">
                   <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black shrink-0 border"
+                    className="w-8 h-8 rounded-none flex items-center justify-center text-xs font-mono font-black shrink-0 border"
                     style={
                       step.done
                         ? { background: `${step.color}25`, borderColor: `${step.color}50`, color: step.color }

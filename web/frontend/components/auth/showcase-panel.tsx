@@ -45,11 +45,11 @@ function AnimatedTerminal() {
   }, [visible, lines.length]);
 
   return (
-    <div className="bg-[#09090b] border border-white/10 rounded-xl p-4 font-mono text-xs space-y-1.5 shadow-inner select-none">
+    <div className="bg-[#09090b] border border-white/10 rounded-none p-4 font-mono text-xs space-y-1.5 select-none">
       <div className="flex items-center gap-1.5 border-b border-white/10 pb-2 mb-3">
-        <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="w-2.5 h-2.5 rounded-full bg-[#febc2e]" />
-        <span className="w-2.5 h-2.5 rounded-full bg-[#28c840]" />
+        <span className="w-2.5 h-2.5 rounded-none bg-[#ff5f57]" />
+        <span className="w-2.5 h-2.5 rounded-none bg-[#febc2e]" />
+        <span className="w-2.5 h-2.5 rounded-none bg-[#28c840]" />
         <span className="text-[10px] text-white/30 ml-2">tld — zsh</span>
       </div>
       {lines.slice(0, visible).map((l, i) => (
@@ -86,28 +86,28 @@ export function ShowcasePanel() {
       <div className="absolute bottom-24 left-12 w-24 h-24 rounded-full bg-blue-500/10 blur-3xl animate-pulse" style={{ animationDelay: "1s" }} />
 
       <div
-        className="absolute top-8 right-8 flex items-center gap-2.5 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 backdrop-blur-sm rounded-xl px-3.5 py-2.5 shadow-xl"
+        className="absolute top-8 right-8 flex items-center gap-2.5 bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 backdrop-blur-sm rounded-none px-3.5 py-2.5"
         style={{ animation: "floatBadge 3s ease-in-out infinite" }}
       >
         <TrophyIcon className="w-5 h-5 text-amber-500 shrink-0" />
         <div className="text-[11px] leading-tight">
           <p className="font-bold text-slate-800 dark:text-white/90">Achievement Unlocked!</p>
-          <p className="text-slate-500 dark:text-white/50">Docker Master · +100 XP</p>
+          <p className="text-slate-500 dark:text-white/50 font-mono">Docker Master · +100 XP</p>
         </div>
       </div>
 
       <div className="max-w-md w-full space-y-5 relative z-10">
-        <div className="bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 rounded-2xl p-6 backdrop-blur-sm shadow-2xl space-y-5">
+        <div className="bg-black/[0.04] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 rounded-none p-6 backdrop-blur-sm space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-slate-400 dark:text-white/40 text-[11px] uppercase tracking-widest font-semibold">Your Progress</p>
+              <p className="text-slate-400 dark:text-white/40 text-[11px] font-mono uppercase tracking-widest font-semibold">Your Progress</p>
               <h3 className="text-slate-800 dark:text-white font-black text-lg mt-0.5">Track Dashboard</h3>
             </div>
             <div className="flex flex-col items-end gap-1">
-              <div className="flex items-center gap-1.5 bg-[var(--accent-primary)]/15 border border-[var(--accent-primary)]/30 rounded-lg px-2.5 py-1">
-                <span className="text-[var(--accent-primary)] text-xs font-black flex items-center gap-0.5"><ZapIcon className="w-3 h-3" /> 1,240 XP</span>
+              <div className="flex items-center gap-1.5 bg-[var(--accent-primary)]/15 border border-[var(--accent-primary)]/30 rounded-none px-2.5 py-1">
+                <span className="text-[var(--accent-primary)] text-xs font-mono font-black flex items-center gap-0.5"><ZapIcon className="w-3 h-3" /> 1,240 XP</span>
               </div>
-              <p className="text-slate-400 dark:text-white/30 text-[10px]">Rank #47</p>
+              <p className="text-slate-400 dark:text-white/30 text-[10px] font-mono">Rank #47</p>
             </div>
           </div>
 
@@ -116,15 +116,14 @@ export function ShowcasePanel() {
               <div key={track.label} className="space-y-1.5">
                 <div className="flex justify-between items-center">
                   <span className="text-slate-600 dark:text-white/70 text-xs font-semibold">{track.label}</span>
-                  <span className="text-slate-400 dark:text-white/40 text-[11px]">{track.pct}%</span>
+                  <span className="text-slate-400 dark:text-white/40 text-[11px] font-mono">{track.pct}%</span>
                 </div>
-                <div className="h-1.5 rounded-full bg-black/[0.06] dark:bg-white/[0.06] overflow-hidden">
+                <div className="h-1.5 rounded-none bg-black/[0.06] dark:bg-white/[0.06] overflow-hidden">
                   <div
-                    className="h-full rounded-full"
+                    className="h-full rounded-none"
                     style={{
                       width: `${track.pct}%`,
                       background: `linear-gradient(90deg, ${track.color}80, ${track.color})`,
-                      boxShadow: `0 0 8px ${track.color}60`,
                       animation: "barGrow 1s ease forwards",
                     }}
                   />
@@ -133,12 +132,12 @@ export function ShowcasePanel() {
             ))}
           </div>
 
-          <div className="flex items-center gap-3 pt-1 border-t border-black/[0.06] dark:border-white/[0.06]">
+          <div className="flex items-center gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.06]">
             <div className="flex -space-x-2">
               {avatarColors.map((c, i) => (
                 <div
                   key={i}
-                  className="w-7 h-7 rounded-full border-2 border-slate-100 dark:border-[#0a0a0f] flex items-center justify-center text-[10px] font-black text-white"
+                  className="w-7 h-7 rounded-none border border-slate-100 dark:border-[#0a0a0f] flex items-center justify-center text-[10px] font-mono font-black text-white"
                   style={{ background: c }}
                 >
                   {String.fromCharCode(65 + i)}
@@ -146,7 +145,7 @@ export function ShowcasePanel() {
               ))}
             </div>
             <p className="text-slate-400 dark:text-white/40 text-[11px]">
-              <span className="text-slate-600 dark:text-white/70 font-bold">2,400+</span> engineers learning today
+              <span className="text-slate-600 dark:text-white/70 font-bold">100+</span> engineers learning today
             </p>
           </div>
         </div>

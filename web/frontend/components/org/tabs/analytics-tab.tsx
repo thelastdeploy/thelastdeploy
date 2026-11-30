@@ -21,6 +21,7 @@ interface OrgAnalyticsTabProps {
   analyticsCohorts: CohortAnalyticsItem[];
   analyticsContent: ContentAnalyticsResponse | null;
   analyticsXp: XpAnalyticsResponse | null;
+  canExport?: boolean;
   onChangePeriod: (period: string) => void;
   onRefresh: () => void;
   onExport: (type: "learners" | "activity" | "cohorts" | "content") => void;
@@ -35,6 +36,7 @@ export function OrgAnalyticsTab({
   analyticsCohorts,
   analyticsContent,
   analyticsXp,
+  canExport = false,
   onChangePeriod,
   onRefresh,
   onExport,
@@ -49,24 +51,26 @@ export function OrgAnalyticsTab({
           loading={analyticsLoading}
         />
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider font-mono mr-1">
-            Export:
-          </span>
-          {(["learners", "activity", "cohorts", "content"] as const).map((expType) => (
-            <Button
-              key={expType}
-              size="sm"
-              variant="outline"
-              onClick={() => onExport(expType)}
-              disabled={exportLoading === expType}
-              className="h-8 px-2.5 rounded-none border-border text-xs font-semibold gap-1.5 cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-              <span className="capitalize">{expType}</span>
-            </Button>
-          ))}
-        </div>
+        {canExport && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider font-mono mr-1">
+              Export:
+            </span>
+            {(["learners", "activity", "cohorts", "content"] as const).map((expType) => (
+              <Button
+                key={expType}
+                size="sm"
+                variant="outline"
+                onClick={() => onExport(expType)}
+                disabled={exportLoading === expType}
+                className="h-8 px-2.5 rounded-none border-border text-xs font-semibold gap-1.5 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                <span className="capitalize">{expType}</span>
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="relative overflow-visible">

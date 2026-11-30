@@ -174,18 +174,15 @@ export default function ModuleDetailPage() {
     [optimisticCompleted]
   );
 
-  // Skeleton while loading or if module has not loaded yet
-  if (loading || !module) return <ModuleDetailSkeleton />;
-
-  if (error) return (
+  if (error && !module) return (
     <div className="text-center py-40 text-red-400 text-sm">{error}</div>
   );
 
+  // Skeleton while loading or if module has not loaded yet
+  if (loading || !module) return <ModuleDetailSkeleton />;
+
   const topic = topicConfig[module.topic] ?? topicConfig.docker;
   const completedCount = module.sections.filter(isSectionComplete).length;
-  const progressPct = module.sections.length > 0
-    ? Math.round((completedCount / module.sections.length) * 100)
-    : 0;
 
   return (
     <div className="flex flex-col h-[calc(100vh-64px)] transition-colors duration-300">
@@ -214,12 +211,23 @@ export default function ModuleDetailPage() {
 
         <div className="flex items-center gap-4 shrink-0">
           <DifficultyBadge difficulty={module.difficulty} />
-          <div className="hidden sm:flex items-center gap-2">
-            <div className="w-24 h-1.5 rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all"
-                style={{ width: `${progressPct}%`, backgroundColor: "var(--accent-primary)" }}
-              />
+          <div className="hidden sm:flex items-center gap-2.5">
+            <div
+              className="w-28 flex items-center gap-1"
+              aria-label={`Progress: ${completedCount} of ${module.sections.length} sections`}
+            >
+              {module.sections.map((section) => {
+                const done = isSectionComplete(section);
+                return (
+                  <div
+                    key={section.id}
+                    className="h-1.5 flex-1 rounded-none transition-colors duration-300"
+                    style={{
+                      backgroundColor: done ? "var(--accent-primary)" : "var(--muted)",
+                    }}
+                  />
+                );
+              })}
             </div>
             <span className="text-xs font-mono text-muted-foreground">{completedCount}/{module.sections.length}</span>
           </div>

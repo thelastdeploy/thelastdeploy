@@ -113,30 +113,22 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex flex-col lg:flex-row transition-colors duration-300">
+    <div className="min-h-[calc(100vh-64px)] flex flex-col lg:flex-row">
       {/* Left Column: Form */}
-      <div className="flex-1 flex items-center justify-center px-6 py-12 relative overflow-hidden">
-        {/* Light mode background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-transparent dark:via-transparent dark:to-transparent" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_-20%,rgba(168,85,247,0.06),transparent)] dark:bg-[radial-gradient(ellipse_70%_50%_at_50%_-20%,rgba(168,85,247,0.03),transparent)]" />
-        {/* Subtle dot grid for light mode */}
-        <div className="absolute inset-0 opacity-[0.03] dark:opacity-0 bg-[radial-gradient(circle,#0f172a_1px,transparent_1px)] bg-[size:24px_24px]" />
-        {/* Subtle bg glow behind logo */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-purple-500/5 blur-3xl rounded-full pointer-events-none" />
-
-        <div className="w-full max-w-sm relative z-10">
+      <div className="flex-1 flex items-center justify-center px-6 py-12 relative">
+        <div className="w-full max-w-sm">
           {isRegistered ? (
             <div className="space-y-6 text-center">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 text-emerald-500">
-                <CheckCircleIcon className="w-8 h-8" />
+              <div className="w-14 h-14 mx-auto rounded-none bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 text-emerald-500">
+                <CheckCircleIcon className="w-7 h-7" />
               </div>
               <div className="space-y-2">
-                <h1 className="text-2xl font-black text-foreground">
+                <h1 className="text-2xl font-black tracking-tight text-foreground">
                   {registrationDetail?.includes("skipped") || isDevEnv
                     ? "Account Created!"
                     : "Check your email"}
                 </h1>
-                <p className="text-muted-foreground text-sm leading-relaxed">
+                <p className="text-muted-foreground text-xs font-mono leading-relaxed">
                   {registrationDetail?.includes("skipped") || isDevEnv ? (
                     <>
                       Account created for <span className="font-bold text-foreground">{email}</span>. Email verification is skipped in development mode. You can log in directly.
@@ -150,25 +142,25 @@ export default function RegisterPage() {
               </div>
               <Link
                 href="/login"
-                className="inline-block w-full h-12 leading-[48px] rounded-xl font-bold bg-[var(--accent-primary)] hover:opacity-90 transition-all text-white shadow-sm"
+                className="inline-flex items-center justify-center w-full h-10 rounded-none font-bold text-xs font-mono uppercase tracking-wider bg-[var(--accent-primary)] hover:opacity-90 transition-opacity text-white dark:text-black"
               >
                 Go to Log in
               </Link>
             </div>
           ) : (
             <>
-              <div className="mb-8">
-                <div className="mb-5">
-                  <img src="/logo-light.png" alt="Logo" className="h-14 w-auto object-contain block dark:hidden" />
-                  <img src="/logo-dark.png" alt="Logo" className="h-14 w-auto object-contain hidden dark:block" />
+              <div className="mb-8 pb-5 border-b border-border/60">
+                <div className="mb-4">
+                  <img src="/logo-light.png" alt="Logo" className="h-12 w-auto object-contain block dark:hidden" />
+                  <img src="/logo-dark.png" alt="Logo" className="h-12 w-auto object-contain hidden dark:block" />
                 </div>
-                <h1 className="text-3xl font-black text-foreground">Create account</h1>
-                <p className="text-muted-foreground text-sm mt-1">Free forever. No credit card needed.</p>
+                <h1 className="text-2xl font-black tracking-tight text-foreground">Create account</h1>
+                <p className="text-muted-foreground text-xs font-mono mt-1">Free forever. No credit card needed.</p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="username" className="text-muted-foreground/80 text-xs font-semibold uppercase tracking-wider">
+                  <Label htmlFor="username" className="text-muted-foreground text-[11px] font-mono font-semibold uppercase tracking-wider">
                     Username
                   </Label>
                   <Input
@@ -178,10 +170,10 @@ export default function RegisterPage() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
-                    className="bg-muted/60 dark:bg-card border-border dark:border-border border text-foreground placeholder:text-muted-foreground/45 h-12 rounded-xl transition-all focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40 focus-visible:border-[var(--accent-primary)] shadow-sm"
+                    className="h-10 rounded-none font-mono text-sm"
                   />
                   {username && (
-                    <div className="text-xs mt-1.5 flex items-center gap-1.5 px-1 min-h-[16px]">
+                    <div className="text-[11px] font-mono mt-1.5 flex items-center gap-1.5 min-h-[16px]">
                       {isCheckingUsername ? (
                         <span className="text-muted-foreground animate-pulse">Checking availability...</span>
                       ) : usernameAvailable === true ? (
@@ -193,7 +185,7 @@ export default function RegisterPage() {
                   )}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-muted-foreground/80 text-xs font-semibold uppercase tracking-wider">
+                  <Label htmlFor="email" className="text-muted-foreground text-[11px] font-mono font-semibold uppercase tracking-wider">
                     Email
                   </Label>
                   <Input
@@ -203,11 +195,11 @@ export default function RegisterPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="bg-muted/60 dark:bg-card border-border dark:border-border border text-foreground placeholder:text-muted-foreground/45 h-12 rounded-xl transition-all focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40 focus-visible:border-[var(--accent-primary)] shadow-sm"
+                    className="h-10 rounded-none font-mono text-sm"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="password" className="text-muted-foreground/80 text-xs font-semibold uppercase tracking-wider">
+                  <Label htmlFor="password" className="text-muted-foreground text-[11px] font-mono font-semibold uppercase tracking-wider">
                     Password
                   </Label>
                   <Input
@@ -217,12 +209,12 @@ export default function RegisterPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="bg-muted/60 dark:bg-card border-border dark:border-border border text-foreground placeholder:text-muted-foreground/45 h-12 rounded-xl transition-all focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/40 focus-visible:border-[var(--accent-primary)] shadow-sm"
+                    className="h-10 rounded-none font-mono text-sm"
                   />
                 </div>
 
                 {error && (
-                  <div className="text-sm text-red-500 bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-xl">
+                  <div className="text-xs font-mono text-red-500 bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-none">
                     {error}
                   </div>
                 )}
@@ -230,10 +222,9 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="relative w-full h-12 rounded-xl font-bold text-white dark:text-black bg-[var(--accent-primary)] hover:opacity-90 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed mt-2 transition-all cursor-pointer shadow-lg shadow-[rgba(var(--accent-primary-rgb),0.25)] overflow-hidden group"
+                  className="w-full h-10 rounded-none font-bold text-xs font-mono uppercase tracking-wider text-white dark:text-black bg-[var(--accent-primary)] hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed mt-2 transition-opacity cursor-pointer"
                 >
-                  <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-                  <span className="relative">{loading ? "Creating account..." : "Create account"}</span>
+                  {loading ? "Creating account..." : "Create account"}
                 </button>
               </form>
 
@@ -241,19 +232,19 @@ export default function RegisterPage() {
                 <div className="absolute inset-0 flex items-center">
                   <span className="w-full border-t border-border/80" />
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
+                <div className="relative flex justify-center text-[10px] font-mono uppercase tracking-wider">
                   <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2.5">
                 <button
                   type="button"
                   id="github-register-btn"
                   onClick={handleGithubLogin}
-                  className="w-full h-12 rounded-xl border border-border/80 dark:border-border bg-white dark:bg-card text-foreground font-bold hover:bg-muted/50 dark:hover:bg-muted/40 hover:border-foreground/30 dark:hover:border-foreground/20 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:shadow-md"
+                  className="w-full h-10 rounded-none border border-border bg-transparent text-foreground text-xs font-bold hover:bg-muted/40 hover:border-foreground/30 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <GithubIcon className="w-5 h-5 text-foreground" />
+                  <GithubIcon className="w-4 h-4 text-foreground" />
                   Continue with GitHub
                 </button>
 
@@ -261,16 +252,16 @@ export default function RegisterPage() {
                   type="button"
                   id="google-register-btn"
                   onClick={handleGoogleLogin}
-                  className="w-full h-12 rounded-xl border border-border/80 dark:border-border bg-white dark:bg-card text-foreground font-bold hover:bg-muted/50 dark:hover:bg-muted/40 hover:border-foreground/30 dark:hover:border-foreground/20 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:shadow-md"
+                  className="w-full h-10 rounded-none border border-border bg-transparent text-foreground text-xs font-bold hover:bg-muted/40 hover:border-foreground/30 transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <GoogleIcon className="w-5 h-5" />
+                  <GoogleIcon className="w-4 h-4" />
                   Continue with Google
                 </button>
               </div>
 
-              <p className="text-center text-sm text-muted-foreground mt-6">
+              <p className="text-center text-xs font-mono text-muted-foreground mt-6">
                 Already have an account?{" "}
-                <Link href="/login" className="font-bold hover:text-foreground transition-colors text-[var(--accent-primary)]">
+                <Link href="/login" className="font-bold hover:underline text-[var(--accent-primary)]">
                   Log in
                 </Link>
               </p>

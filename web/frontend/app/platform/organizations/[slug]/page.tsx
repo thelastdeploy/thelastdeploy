@@ -407,7 +407,7 @@ export default function PlatformOrgSettingsPage() {
                         {/* Left: Info & Description */}
                         <div className="space-y-1.5 max-w-xl">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono font-bold text-xs sm:text-sm text-foreground">
+                            <span className="font-mono font-medium text-xs sm:text-sm text-foreground">
                               {st.key}
                             </span>
                             <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-none bg-muted text-muted-foreground font-bold">

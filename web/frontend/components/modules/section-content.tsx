@@ -101,7 +101,7 @@ export function SectionContent({
           </p>
         </div>
         {completed && (
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 bg-[rgba(var(--accent-primary-rgb),0.08)] border border-[rgba(var(--accent-primary-rgb),0.15)] text-[var(--accent-primary)]">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-none text-[11px] font-mono font-bold uppercase tracking-wider shrink-0 bg-[rgba(var(--accent-primary-rgb),0.08)] border border-[rgba(var(--accent-primary-rgb),0.3)] text-[var(--accent-primary)]">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Completed
           </div>
@@ -114,12 +114,15 @@ export function SectionContent({
           <MarkdownRenderer content={section.content} />
         </div>
       ) : (
-        <div className="space-y-4 mb-10 animate-pulse">
-          <div className="h-4 bg-muted rounded w-3/4" />
-          <div className="h-4 bg-muted rounded w-full" />
-          <div className="h-4 bg-muted rounded w-5/6" />
-          <div className="h-28 bg-muted/40 rounded-xl my-4" />
-          <div className="h-4 bg-muted rounded w-2/3" />
+        <div className="space-y-3 mb-10">
+          <div className="h-3.5 tld-shimmer rounded-none w-3/4" />
+          <div className="h-3.5 tld-shimmer rounded-none w-full" />
+          <div className="h-3.5 tld-shimmer rounded-none w-5/6" />
+          <div className="border border-border bg-card p-4 my-4 space-y-2">
+            <div className="h-3 tld-shimmer rounded-none w-1/3" />
+            <div className="h-3 tld-shimmer rounded-none w-3/4" />
+          </div>
+          <div className="h-3.5 tld-shimmer rounded-none w-2/3" />
         </div>
       )}
 
@@ -132,7 +135,7 @@ export function SectionContent({
               <button
                 onClick={onRefresh}
                 disabled={refreshing}
-                className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted hover:border-muted-foreground/40 transition-all disabled:opacity-50 cursor-pointer"
+                className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-none border border-border text-muted-foreground hover:text-foreground hover:bg-muted hover:border-muted-foreground/40 transition-all disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCw className={`h-3 w-3 ${refreshing ? "animate-spin" : ""}`} />
                 {refreshing ? "Checking..." : "Refresh Progress"}

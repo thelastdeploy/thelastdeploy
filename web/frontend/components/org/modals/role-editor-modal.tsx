@@ -63,6 +63,7 @@ export function RoleEditorModal({
               value={roleFormName}
               onChange={(e) => onNameChange(e.target.value)}
               placeholder="e.g. Cohort Manager"
+              disabled={orgPermissions.length === 0}
               required
               className="rounded-none text-xs h-9"
             />
@@ -75,6 +76,7 @@ export function RoleEditorModal({
               value={roleFormDesc}
               onChange={(e) => onDescChange(e.target.value)}
               placeholder="Short summary of what this role manages"
+              disabled={orgPermissions.length === 0}
               className="rounded-none text-xs h-9"
             />
           </div>
@@ -122,7 +124,7 @@ export function RoleEditorModal({
                               <Lock className="h-2.5 w-2.5" />
                               {editingRole?.is_caller_role
                                 ? "Locked (Your Role)"
-                                : "Locked (Last Critical Role)"}
+                                : "Locked (Critical Role)"}
                             </span>
                           )}
                         </div>
@@ -148,8 +150,8 @@ export function RoleEditorModal({
           </Button>
           <Button
             type="submit"
-            disabled={roleFormSaving}
-            className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black font-bold text-xs h-9 cursor-pointer gap-1.5"
+            disabled={roleFormSaving || orgPermissions.length === 0}
+            className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black font-bold text-xs h-9 cursor-pointer gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Check className="h-3.5 w-3.5" />
             <span>

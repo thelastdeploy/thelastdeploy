@@ -30,6 +30,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/shared/confirm-modal";
 import { AccessRestricted } from "@/components/shared/access-restricted";
+import { canManageWorkspace as checkCanManageWorkspace, hasOrgPerm } from "@/lib/auth/org-permissions";
 import { OrgOverviewTab, type OrgTabKey } from "@/components/org/tabs/overview-tab";
 import { OrgAnalyticsTab } from "@/components/org/tabs/analytics-tab";
 import { OrgMembersTab } from "@/components/org/tabs/members-tab";
@@ -184,22 +185,37 @@ export default function OrgAdminPage() {
 
   useEffect(() => {
     if (!org) return;
-    if (activeTab === "analytics") loadAnalytics();
-    if (activeTab === "members") {
+    if (activeTab === "analytics" && hasOrgPerm(user, org, "analytics.view")) loadAnalytics();
+    if (activeTab === "members" && hasOrgPerm(user, org, "members.view", "members.manage", "roles.assign")) {
       loadMembers();
-      loadRolesAndPerms();
+      if (hasOrgPerm(user, org, "roles.view", "roles.manage", "roles.assign")) loadRolesAndPerms();
     }
-    if (activeTab === "roles") loadRolesAndPerms();
-    if (activeTab === "invitations") {
+    if (activeTab === "roles" && hasOrgPerm(user, org, "roles.view", "roles.manage", "roles.assign")) loadRolesAndPerms();
+    if (activeTab === "invitations" && hasOrgPerm(user, org, "invitations.manage", "members.manage")) {
       loadInvitations();
-      loadRolesAndPerms();
+      if (hasOrgPerm(user, org, "roles.view", "roles.manage", "roles.assign")) loadRolesAndPerms();
     }
-    if (activeTab === "requests") loadAccessRequests();
-    if (activeTab === "cohorts") loadCohorts();
-    if (activeTab === "paths") loadLearningPaths();
-    if (activeTab === "curriculum") loadCurriculum();
-    if (activeTab === "settings") loadSettings();
-    if (activeTab === "audit") loadAuditLogs();
+    if (activeTab === "requests" && hasOrgPerm(user, org, "invitations.manage", "members.manage")) loadAccessRequests();
+    if (activeTab === "cohorts" && hasOrgPerm(user, org, "cohorts.manage")) loadCohorts();
+    if (activeTab === "paths" && hasOrgPerm(user, org, "learning_paths.manage")) loadLearningPaths();
+    if (activeTab === "curriculum" && hasOrgPerm(user, org, "content.publish", "content.verify")) loadCurriculum();
+    if (
+      activeTab === "settings" &&
+      hasOrgPerm(
+        user,
+        org,
+        "settings.view",
+        "settings.analytics.manage",
+        "settings.cohorts.manage",
+        "settings.content.manage",
+        "settings.learning_paths.manage",
+        "settings.onboarding.manage",
+        "settings.security.manage"
+      )
+    ) {
+      loadSettings();
+    }
+    if (activeTab === "audit" && hasOrgPerm(user, org, "audit.view")) loadAuditLogs();
   }, [activeTab, org?.id]);
 
   const loadOrgData = async () => {
@@ -216,27 +232,55 @@ export default function OrgAdminPage() {
         return;
       }
 
-      const canManageWorkspace = Boolean(
-        user?.can_manage_workspaces ||
-          user?.platform_permissions?.includes("platform.organizations.manage") ||
-          orgData.roles?.some((r: string) => ["owner", "admin", "platform_admin"].includes(r))
-      );
+      const canManageWorkspace = checkCanManageWorkspace(user, orgData);
 
       if (!canManageWorkspace) {
         setError(
-          `Access Restricted: Managing workspace '${orgSlug}' requires organization administrator or owner privileges, or the 'platform.organizations.manage' platform permission.`
+          `Access Restricted: You do not have workspace management permissions for '${orgSlug}'.`
         );
         setLoading(false);
         return;
       }
 
       setOrg(orgData);
+      const canViewOverview = hasOrgPerm(user, orgData, "workspace.overview.view");
+      const canViewMembers = hasOrgPerm(user, orgData, "members.view", "members.manage", "roles.assign", "cohorts.manage", "analytics.view");
+      const canManageCohorts = hasOrgPerm(user, orgData, "cohorts.manage");
+      const canManageInvites = hasOrgPerm(user, orgData, "invitations.manage", "members.manage");
+      const canViewCurriculum = hasOrgPerm(user, orgData, "content.publish", "content.verify");
+      const canViewRoles = hasOrgPerm(user, orgData, "roles.view", "roles.manage", "roles.assign");
+
+      if (!canViewOverview) {
+        const firstAvailable: OrgTabKey | undefined = hasOrgPerm(user, orgData, "analytics.view")
+          ? "analytics"
+          : canViewMembers
+          ? "members"
+          : canViewRoles
+          ? "roles"
+          : canManageInvites
+          ? "invitations"
+          : canManageCohorts
+          ? "cohorts"
+          : hasOrgPerm(user, orgData, "learning_paths.manage")
+          ? "paths"
+          : canViewCurriculum
+          ? "curriculum"
+          : hasOrgPerm(user, orgData, "settings.view", "settings.analytics.manage", "settings.cohorts.manage", "settings.content.manage", "settings.learning_paths.manage", "settings.onboarding.manage", "settings.security.manage")
+          ? "settings"
+          : hasOrgPerm(user, orgData, "audit.view")
+          ? "audit"
+          : undefined;
+        if (firstAvailable && activeTab === "overview") {
+          setActiveTab(firstAvailable);
+        }
+      }
+
       const [membersData, cohortsData, invStats, currData, rolesData] = await Promise.all([
-        api.getOrganizationMembers(orgSlug).catch(() => []),
-        api.getCohorts(orgSlug).catch(() => []),
-        api.getInvitationStats(orgSlug).catch(() => null),
-        api.getOrgCurriculum(orgSlug).catch(() => []),
-        api.getOrgRoles(orgSlug).catch(() => []),
+        canViewMembers ? api.getOrganizationMembers(orgSlug).catch(() => []) : Promise.resolve([]),
+        canManageCohorts ? api.getCohorts(orgSlug).catch(() => []) : Promise.resolve([]),
+        canManageInvites ? api.getInvitationStats(orgSlug).catch(() => null) : Promise.resolve(null),
+        canViewCurriculum ? api.getOrgCurriculum(orgSlug).catch(() => []) : Promise.resolve([]),
+        canViewRoles ? api.getOrgRoles(orgSlug).catch(() => []) : Promise.resolve([]),
       ]);
       setMembers(membersData);
       setCohorts(cohortsData);
@@ -591,15 +635,32 @@ export default function OrgAdminPage() {
     }
   };
 
-  const handleUpdateSetting = async (key: string, val: any) => {
-    setSettingUpdating(key);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [verifyingModuleId, setVerifyingModuleId] = useState<string | null>(null);
+
+  const handleSaveSettings = async (updates: { key: string; value: any }[]) => {
+    setSavingSettings(true);
     try {
-      await api.updateOrgSetting(orgSlug, key, val);
-      loadSettings();
+      for (const u of updates) {
+        await api.updateOrgSetting(orgSlug, u.key, u.value);
+      }
+      await loadSettings();
     } catch (err: any) {
-      alert("Failed to update setting: " + err.message);
+      alert("Failed to update settings: " + err.message);
     } finally {
-      setSettingUpdating(null);
+      setSavingSettings(false);
+    }
+  };
+
+  const handleVerifyModule = async (moduleId: string) => {
+    setVerifyingModuleId(moduleId);
+    try {
+      await api.verifyModule(moduleId);
+      await loadCurriculum();
+    } catch (err: any) {
+      alert("Failed to verify module: " + err.message);
+    } finally {
+      setVerifyingModuleId(null);
     }
   };
 
@@ -623,6 +684,35 @@ export default function OrgAdminPage() {
   }
 
   const isUniversity = org.type === "university";
+  const isPlatform = org.type === "platform" || org.is_platform;
+
+  const canViewOverview = hasOrgPerm(user, org, "workspace.overview.view");
+  const canViewAnalytics = hasOrgPerm(user, org, "analytics.view");
+  const canExportAnalytics = hasOrgPerm(user, org, "analytics.export");
+  const canViewMembers = hasOrgPerm(user, org, "members.view", "members.manage", "roles.assign");
+  const canManageMembers = hasOrgPerm(user, org, "members.manage");
+  const canAssignRoles = hasOrgPerm(user, org, "roles.assign");
+  const canViewRoles = hasOrgPerm(user, org, "roles.view", "roles.manage", "roles.assign");
+  const canManageRoles = hasOrgPerm(user, org, "roles.manage");
+  const canManageInvitations = hasOrgPerm(user, org, "invitations.manage", "members.manage");
+  const canManageCohorts = hasOrgPerm(user, org, "cohorts.manage");
+  const canManagePaths = hasOrgPerm(user, org, "learning_paths.manage");
+  const canViewCurriculum = hasOrgPerm(user, org, "content.publish", "content.verify");
+  const canPublishCurriculum = hasOrgPerm(user, org, "content.publish");
+  const canVerifyCurriculum = hasOrgPerm(user, org, "content.verify");
+  const canViewSettings = hasOrgPerm(
+    user,
+    org,
+    "settings.view",
+    "settings.analytics.manage",
+    "settings.cohorts.manage",
+    "settings.content.manage",
+    "settings.learning_paths.manage",
+    "settings.onboarding.manage",
+    "settings.security.manage"
+  );
+  const canViewAudit = hasOrgPerm(user, org, "audit.view");
+
   const filteredMembers = members.filter((m) => {
     const matchesSearch =
       m.username.toLowerCase().includes(memberSearch.toLowerCase()) ||
@@ -639,47 +729,66 @@ export default function OrgAdminPage() {
     return matchesSearch && matchesRole && matchesFrom && matchesTo;
   });
 
-  const sidebarSections: {
+  const rawSidebarSections: {
     heading: string;
-    items: { key: OrgTabKey; label: string; icon: any; count?: number }[];
+    items: { key: OrgTabKey; label: string; icon: any; count?: number; visible: boolean }[];
   }[] = [
     {
       heading: "Workspace",
       items: [
-        { key: "overview", label: "Overview", icon: Building2 },
-        { key: "analytics", label: "Analytics", icon: BarChart3 },
+        { key: "overview", label: "Overview", icon: Building2, visible: canViewOverview },
+        { key: "analytics", label: "Analytics", icon: BarChart3, visible: canViewAnalytics },
       ],
     },
     {
       heading: "People & Access",
       items: [
-        { key: "members", label: "Members", count: members.length, icon: Users },
-        { key: "roles", label: "Roles", count: orgRoles.length, icon: KeyRound },
-        { key: "invitations", label: "Invitations", count: invitationStats?.pending, icon: Mail },
+        { key: "members", label: "Members", count: members.length, icon: Users, visible: canViewMembers },
+        { key: "roles", label: "Roles", count: orgRoles.length, icon: KeyRound, visible: canViewRoles },
+        {
+          key: "invitations",
+          label: "Invitations",
+          count: invitationStats?.pending,
+          icon: Mail,
+          visible: canManageInvitations,
+        },
         {
           key: "requests",
           label: "Access Requests",
           count: accessRequests.filter((r) => r.status === "pending").length,
           icon: ShieldCheck,
+          visible: canManageInvitations,
         },
       ],
     },
     {
       heading: "Learning",
       items: [
-        { key: "cohorts", label: "Cohorts", count: cohorts.length, icon: GraduationCap },
-        { key: "paths", label: "Learning Paths", count: learningPaths.length, icon: BookOpen },
-        { key: "curriculum", label: "Curriculum", count: curriculumModules.length, icon: Layers },
+        { key: "cohorts", label: "Cohorts", count: cohorts.length, icon: GraduationCap, visible: canManageCohorts },
+        { key: "paths", label: "Learning Paths", count: learningPaths.length, icon: BookOpen, visible: canManagePaths },
+        { key: "curriculum", label: "Curriculum", count: curriculumModules.length, icon: Layers, visible: canViewCurriculum },
       ],
     },
     {
       heading: "Governance",
       items: [
-        { key: "settings", label: "Settings", icon: Settings },
-        { key: "audit", label: "Audit Logs", icon: FileText },
+        { key: "settings", label: "Settings", icon: Settings, visible: canViewSettings },
+        { key: "audit", label: "Audit Logs", icon: FileText, visible: canViewAudit },
       ],
     },
   ];
+
+  const sidebarSections = rawSidebarSections
+    .map((sec) => ({
+      ...sec,
+      items: sec.items.filter((item) => item.visible),
+    }))
+    .filter((sec) => sec.items.length > 0);
+
+  const visibleTabKeys = sidebarSections.flatMap((s) => s.items.map((i) => i.key));
+  const resolvedActiveTab: OrgTabKey = visibleTabKeys.includes(activeTab)
+    ? activeTab
+    : (visibleTabKeys[0] ?? "overview");
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex flex-col lg:flex-row">
@@ -694,7 +803,7 @@ export default function OrgAdminPage() {
                 <div className="space-y-1">
                   {section.items.map((tab) => {
                     const Icon = tab.icon;
-                    const isActive = activeTab === tab.key;
+                    const isActive = resolvedActiveTab === tab.key;
                     return (
                       <button
                         key={tab.key}
@@ -733,7 +842,7 @@ export default function OrgAdminPage() {
               .flatMap((s) => s.items)
               .map((tab) => {
                 const Icon = tab.icon;
-                const isActive = activeTab === tab.key;
+                const isActive = resolvedActiveTab === tab.key;
                 return (
                   <button
                     key={tab.key}
@@ -783,42 +892,47 @@ export default function OrgAdminPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <Button
-                size="sm"
-                onClick={() => setShowInviteModal(true)}
-                className="rounded-none bg-[var(--accent-primary)] text-black hover:opacity-90 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
-              >
-                <UserPlus className="h-4 w-4" />
-                <span>Invite Member</span>
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowBulkModal(true)}
-                className="rounded-none border-border font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
-              >
-                <Upload className="h-4 w-4" />
-                <span>Bulk CSV</span>
-              </Button>
-            </div>
+            {canManageInvitations && (
+              <div className="flex items-center gap-2.5">
+                <Button
+                  size="sm"
+                  onClick={() => setShowInviteModal(true)}
+                  className="rounded-none bg-[var(--accent-primary)] text-black hover:opacity-90 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  <span>Invite Member</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setShowBulkModal(true)}
+                  className="rounded-none border-border font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>Bulk CSV</span>
+                </Button>
+              </div>
+            )}
             <div className="matrix-line-h bottom-0" />
           </div>
 
-          {activeTab === "overview" && (
+          {activeTab === "overview" && canViewOverview && (
             <OrgOverviewTab
               org={org}
               members={members}
               cohorts={cohorts}
               invitationStats={invitationStats}
               accessRequests={accessRequests}
+              canManageInvitations={canManageInvitations}
+              canManageCohorts={canManageCohorts}
+              canViewSettings={canViewSettings}
               onNavigateTab={setActiveTab}
               onOpenInviteModal={() => setShowInviteModal(true)}
               onOpenCohortModal={() => setShowCohortModal(true)}
             />
           )}
 
-          {activeTab === "analytics" && (
+          {activeTab === "analytics" && canViewAnalytics && (
             <OrgAnalyticsTab
               analyticsPeriod={analyticsPeriod}
               analyticsLoading={analyticsLoading}
@@ -828,6 +942,7 @@ export default function OrgAdminPage() {
               analyticsCohorts={analyticsCohorts}
               analyticsContent={analyticsContent}
               analyticsXp={analyticsXp}
+              canExport={canExportAnalytics}
               onChangePeriod={(p) => {
                 setAnalyticsPeriod(p);
                 loadAnalytics(p);
@@ -837,12 +952,15 @@ export default function OrgAdminPage() {
             />
           )}
 
-          {activeTab === "members" && (
+          {activeTab === "members" && canViewMembers && (
             <OrgMembersTab
               members={members}
               filteredMembers={filteredMembers}
               orgRoles={orgRoles}
               currentUserId={user?.id}
+              canManageMembers={canManageMembers}
+              canAssignRoles={canAssignRoles}
+              canInviteMembers={canManageInvitations}
               memberSearch={memberSearch}
               memberRoleFilter={memberRoleFilter}
               memberJoinedFrom={memberJoinedFrom}
@@ -883,7 +1001,7 @@ export default function OrgAdminPage() {
             />
           )}
 
-          {activeTab === "invitations" && (
+          {activeTab === "invitations" && canManageInvitations && (
             <OrgInvitationsTab
               invitations={invitations}
               invitationStats={invitationStats}
@@ -894,7 +1012,7 @@ export default function OrgAdminPage() {
             />
           )}
 
-          {activeTab === "requests" && (
+          {activeTab === "requests" && canManageInvitations && (
             <OrgAccessRequestsTab
               accessRequests={accessRequests}
               onApprove={handleApproveRequest}
@@ -902,9 +1020,10 @@ export default function OrgAdminPage() {
             />
           )}
 
-          {activeTab === "cohorts" && (
+          {activeTab === "cohorts" && canManageCohorts && (
             <OrgCohortsTab
               cohorts={cohorts}
+              canInvite={canManageInvitations}
               onOpenCohortModal={() => setShowCohortModal(true)}
               onViewRoster={handleViewCohortRoster}
               onInviteToCohort={(cohortId) => {
@@ -914,12 +1033,17 @@ export default function OrgAdminPage() {
             />
           )}
 
-          {activeTab === "paths" && <OrgLearningPathsTab learningPaths={learningPaths} />}
+          {activeTab === "paths" && canManagePaths && (
+            <OrgLearningPathsTab learningPaths={learningPaths} />
+          )}
 
-          {activeTab === "curriculum" && (
+          {activeTab === "curriculum" && canViewCurriculum && (
             <OrgCurriculumTab
               modules={curriculumModules}
               loading={curriculumLoading}
+              isPlatform={isPlatform}
+              canPublish={canPublishCurriculum}
+              verifyingModuleId={verifyingModuleId}
               onOpenAdoptModal={() => {
                 setSelectedAdoptModule(null);
                 setCustomAdoptId("");
@@ -929,24 +1053,26 @@ export default function OrgAdminPage() {
                 loadAvailableTLD();
               }}
               onViewModule={(moduleId) => router.push(`/modules/${moduleId}`)}
+              onVerifyModule={canVerifyCurriculum ? handleVerifyModule : undefined}
               onRemoveModule={(moduleId) =>
                 setDeleteConfirm({ kind: "module", id: moduleId, name: moduleId })
               }
             />
           )}
 
-          {activeTab === "settings" && (
+          {activeTab === "settings" && canViewSettings && (
             <OrgSettingsTab
               settingsList={settingsList}
-              settingUpdating={settingUpdating}
-              onUpdateSetting={handleUpdateSetting}
+              savingSettings={savingSettings}
+              onSaveSettings={handleSaveSettings}
             />
           )}
 
-          {activeTab === "roles" && (
+          {activeTab === "roles" && canViewRoles && (
             <OrgRolesTab
               orgRoles={orgRoles}
               rolesLoading={rolesLoading}
+              canManageRoles={canManageRoles}
               onCreateRole={() => {
                 setEditingRole(null);
                 setRoleFormName("");
@@ -969,7 +1095,7 @@ export default function OrgAdminPage() {
             />
           )}
 
-          {activeTab === "audit" && (
+          {activeTab === "audit" && canViewAudit && (
             <OrgAuditLogsTab
               auditLogs={auditLogs}
               auditSearch={auditSearch}

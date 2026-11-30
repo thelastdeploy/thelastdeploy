@@ -104,7 +104,7 @@ _SETTINGS_REGISTRY: dict[str, SettingDefinition] = {
         default=False,
         category="Analytics",
         description="Allow organization administrators to export learner lab completion records and audit reports.",
-        required_permission="analytics.export",
+        required_permission="settings.analytics.manage",
     ),
     "invitations.expiry_days": SettingDefinition(
         key="invitations.expiry_days",
@@ -138,7 +138,7 @@ _SETTINGS_REGISTRY: dict[str, SettingDefinition] = {
         allowed_values=["public", "private"],
         category="Learning Paths",
         description="Default visibility ('public' or 'private') for newly created learning paths.",
-        required_permission="learning_paths.manage",
+        required_permission="settings.learning_paths.manage",
     ),
 }
 

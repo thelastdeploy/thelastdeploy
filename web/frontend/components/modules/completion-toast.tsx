@@ -16,13 +16,12 @@ export function CompletionToast({ sectionTitle, xpAwarded, onDismiss }: Props) {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    // Mount → slide in
     const t1 = setTimeout(() => setVisible(true), 10);
-
-    // Auto-dismiss after 3.5s
     const t2 = setTimeout(() => dismiss(), 3500);
-
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
   }, []);
 
   const dismiss = () => {
@@ -39,30 +38,35 @@ export function CompletionToast({ sectionTitle, xpAwarded, onDismiss }: Props) {
       }}
     >
       <div
-        className="flex items-center gap-4 px-5 py-4 rounded-2xl border shadow-2xl"
+        className="relative flex items-center gap-3.5 px-4 py-3.5 rounded-none border bg-card shadow-lg"
         style={{
-          backgroundColor: "#0d0d0d",
-          borderColor: "rgba(var(--accent-primary-rgb), 0.4)",
-          boxShadow: "0 0 40px rgba(var(--accent-primary-rgb), 0.15)",
-          minWidth: "280px",
+          borderColor: "rgba(var(--accent-primary-rgb), 0.45)",
+          boxShadow: "0 12px 32px rgba(0, 0, 0, 0.18), 0 0 24px rgba(var(--accent-primary-rgb), 0.1)",
+          minWidth: "290px",
+          maxWidth: "360px",
         }}
       >
-        {/* Icon */}
+        {/* Sharp Icon Cell */}
         <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-          style={{ backgroundColor: "rgba(var(--accent-primary-rgb), 0.15)" }}
+          className="w-9 h-9 rounded-none border flex items-center justify-center shrink-0"
+          style={{
+            backgroundColor: "rgba(var(--accent-primary-rgb), 0.1)",
+            borderColor: "rgba(var(--accent-primary-rgb), 0.3)",
+          }}
         >
-          <CheckCircle2 className="h-5 w-5" style={{ color: "var(--accent-primary)" }} />
+          <CheckCircle2 className="h-4.5 w-4.5" style={{ color: "var(--accent-primary)" }} />
         </div>
 
         {/* Text */}
         <div className="flex-1 min-w-0">
-          <p className="text-white font-bold text-sm">Section complete!</p>
-          <p className="text-[#666] text-xs truncate mt-0.5">{sectionTitle}</p>
+          <p className="text-foreground font-black text-xs uppercase tracking-wider">
+            Section complete
+          </p>
+          <p className="text-muted-foreground text-xs truncate mt-0.5">{sectionTitle}</p>
           {xpAwarded > 0 && (
             <div className="flex items-center gap-1 mt-1">
               <Zap className="h-3 w-3" style={{ color: "var(--accent-primary)" }} />
-              <span className="text-xs font-mono font-bold" style={{ color: "var(--accent-primary)" }}>
+              <span className="text-[11px] font-mono font-bold" style={{ color: "var(--accent-primary)" }}>
                 +{xpAwarded} XP
               </span>
             </div>
@@ -72,21 +76,22 @@ export function CompletionToast({ sectionTitle, xpAwarded, onDismiss }: Props) {
         {/* Close */}
         <button
           onClick={dismiss}
-          className="shrink-0 text-[#444] hover:text-white transition-colors"
+          aria-label="Dismiss notification"
+          className="shrink-0 text-muted-foreground hover:text-foreground transition-colors cursor-pointer p-1"
         >
-          <X className="h-4 w-4" />
+          <X className="h-3.5 w-3.5" />
         </button>
-      </div>
 
-      {/* Progress bar */}
-      <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-b-2xl overflow-hidden">
-        <div
-          className="h-full rounded-b-2xl"
-          style={{
-            backgroundColor: "var(--accent-primary)",
-            animation: visible && !leaving ? "shrink 3.5s linear forwards" : "none",
-          }}
-        />
+        {/* Sharp countdown bar */}
+        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-muted overflow-hidden">
+          <div
+            className="h-full"
+            style={{
+              backgroundColor: "var(--accent-primary)",
+              animation: visible && !leaving ? "shrink 3.5s linear forwards" : "none",
+            }}
+          />
+        </div>
       </div>
 
       <style jsx>{`

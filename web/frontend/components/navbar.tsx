@@ -16,8 +16,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useRouter, usePathname } from "next/navigation";
-import { Sun, Moon, Hammer, Shield, Building2, GraduationCap, ChevronDown, Globe, Check, Settings } from "lucide-react";
+import { Sun, Moon, Hammer, Shield, Building2, GraduationCap, ChevronDown, Globe, Check, Settings, User as UserIcon, LogOut } from "lucide-react";
 import { OrganizationMembershipInfo } from "@/lib/types";
+import { canManageWorkspace as checkCanManageWorkspace } from "@/lib/auth/org-permissions";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
@@ -85,15 +86,15 @@ export function Navbar() {
     return (
       <Link
         href={href}
-        className={`text-xs font-black uppercase tracking-wider px-4 py-2 rounded-xl transition-all duration-200 relative overflow-hidden group border ${
+        className={`text-[13px] font-sans font-semibold tracking-tight px-5 h-16 min-w-[104px] inline-flex items-center justify-center transition-colors relative hover:bg-muted/50 active:bg-muted/80 ${
           active
-            ? "text-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.06)] border-[rgba(var(--accent-primary-rgb),0.15)] shadow-[0_0_15px_rgba(var(--accent-primary-rgb),0.03)]"
-            : "text-muted-foreground hover:text-foreground hover:bg-muted/40 border-transparent"
+            ? "text-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.06)]"
+            : "text-muted-foreground hover:text-foreground"
         }`}
       >
         {label}
         {active && (
-          <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-[3px] bg-[var(--accent-primary)] rounded-full" />
+          <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--accent-primary)]" />
         )}
       </Link>
     );
@@ -112,59 +113,54 @@ export function Navbar() {
     return active ? [active, ...others].slice(0, 4) : others.slice(0, 4);
   }, [orgs, activeOrg]);
   const isPlatformStaff = Boolean(
-    user && (
-      user.username === "devuser" ||
-      user.is_admin ||
-      user.is_maintainer ||
-      (user.platform_permissions && user.platform_permissions.length > 0)
-    )
+    user && user.platform_permissions && user.platform_permissions.length > 0
   );
-  const canManageWorkspace = Boolean(
-    user?.can_manage_workspaces || 
-    user?.username === "devuser" ||
-    currentOrg?.roles?.some((r) => ["owner", "admin"].includes(r))
-  );
+  const canManageWorkspace = checkCanManageWorkspace(user, currentOrg);
 
   return (
-    <nav className="border-b border-border/70 bg-background/80 backdrop-blur-md sticky top-0 z-50 transition-all duration-300 shadow-sm">
+    <nav className="border-b border-border bg-background/90 backdrop-blur-md sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-        {/* Logo — dashboard if logged in, landing if not */}
-        <div className="flex items-center gap-3">
-          <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 group">
+        {/* Left: Logo + Workspace Switcher (no left border on logo, vertical dividers between/right) */}
+        <div className="flex items-center h-16 border-r border-border divide-x divide-border">
+          <Link
+            href={user ? "/dashboard" : "/"}
+            className="flex items-center gap-2.5 px-4 h-16 group hover:bg-muted/50 active:bg-muted/80 transition-colors"
+          >
             <img
               src="/logo-light.png"
               alt="Logo"
-              className="h-10 w-auto object-contain block dark:hidden group-hover:scale-105 transition-transform"
+              className="h-9 w-auto object-contain block dark:hidden"
             />
             <img
               src="/logo-dark.png"
               alt="Logo"
-              className="h-10 w-auto object-contain hidden dark:block group-hover:scale-105 transition-transform"
+              className="h-9 w-auto object-contain hidden dark:block"
             />
-            <span className="font-black text-lg tracking-tight text-foreground group-hover:text-[var(--accent-primary)] transition-colors">The Last Deploy</span>
+            <span className="font-black text-base tracking-tight text-foreground group-hover:text-[var(--accent-primary)] transition-colors whitespace-nowrap">
+              The Last Deploy
+            </span>
           </Link>
           {user && orgs.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 h-8 rounded-xl text-xs font-mono font-bold bg-muted/40 hover:bg-muted border-border/80 transition-all cursor-pointer"
+                <button
+                  type="button"
+                  className="hidden sm:inline-flex items-center gap-2 px-4 h-16 rounded-none text-[13px] font-sans font-semibold tracking-tight hover:bg-muted/50 active:bg-muted/80 transition-colors cursor-pointer outline-none"
                 >
                   {isUniversity ? (
-                    <GraduationCap className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                    <GraduationCap className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" />
                   ) : isPlatform ? (
-                    <Globe className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                    <Globe className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" />
                   ) : (
-                    <Building2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                    <Building2 className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" />
                   )}
-                  <span className="max-w-[130px] truncate text-foreground">
+                  <span className="max-w-[150px] truncate text-foreground">
                     {currentOrg ? (isPlatform ? "Personal" : currentOrg.name) : "Personal"}
                   </span>
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                </Button>
+                  <ChevronDown className="h-3 w-3 text-muted-foreground shrink-0" />
+                </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-64 p-2 rounded-2xl bg-card border-border shadow-xl">
+              <DropdownMenuContent align="start" className="w-64 p-1.5 rounded-none bg-card border-border shadow-xl">
                 <div className="px-2 py-1.5 text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
                   Active Workspace
                 </div>
@@ -185,7 +181,7 @@ export function Navbar() {
                           router.refresh();
                         }
                       }}
-                      className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer text-xs font-medium transition-colors ${
+                      className={`flex items-center justify-between p-2.5 rounded-none cursor-pointer text-xs font-medium transition-colors ${
                         isSelected ? "bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] font-bold" : "hover:bg-muted"
                       }`}
                     >
@@ -214,7 +210,7 @@ export function Navbar() {
                 <DropdownMenuItem asChild>
                   <Link
                     href="/select-org"
-                    className="flex items-center justify-between p-2 rounded-xl text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+                    className="flex items-center justify-between p-2 rounded-none text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
                   >
                     <span className="mx-auto">Browse All Workspaces</span>
                   </Link>
@@ -224,20 +220,24 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Nav links */}
-        <div className="hidden md:flex items-center gap-2">
-          {navLink("/modules", "Modules")}
-          {user && navLink("/paths", "Learning Paths")}
-          {user && navLink("/cohorts", "Cohorts")}
+        {/* Center: Nav links with vertical lines on both sides */}
+        <div className="hidden md:flex items-center h-16 border-x border-border divide-x divide-border">
+          {navLink("/modules", "MODULES")}
+          {user && (
+            <>
+              {navLink("/paths", "LEARNING PATHS")}
+              {navLink("/cohorts", "COHORTS")}
+            </>
+          )}
         </div>
 
-        {/* Auth & Theme Toggler */}
-        <div className="flex items-center gap-3">
+        {/* Right: Theme toggle (exact square h-16 w-16) + User menu / Auth with vertical lines on both sides */}
+        <div className="flex items-center h-16 border-x border-border divide-x divide-border">
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleTheme}
-            className="rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted shrink-0 cursor-pointer"
+            className="rounded-none h-16 w-16 text-muted-foreground hover:text-foreground hover:bg-muted/50 active:bg-muted/80 shrink-0 cursor-pointer"
             aria-label="Toggle theme"
           >
             {theme === "dark" ? (
@@ -248,13 +248,15 @@ export function Navbar() {
           </Button>
 
           {loading ? (
-            <div className="h-9 w-28 bg-muted/50 animate-pulse rounded-xl border border-border/50" />
+            <div className="h-16 w-32 px-4 flex items-center">
+              <div className="h-6 w-full bg-muted/40 animate-pulse rounded-none" />
+            </div>
           ) : user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2.5 pl-2 pr-4 py-1.5 rounded-xl bg-card hover:bg-muted transition-all border border-border hover:border-[rgba(var(--accent-primary-rgb),0.25)] hover:shadow-[0_0_15px_rgba(var(--accent-primary-rgb),0.06)] text-foreground cursor-pointer outline-none">
-                  <Avatar className="h-6 w-6 shrink-0">
-                    <AvatarFallback className="text-[10px] font-bold text-black" style={{ backgroundColor: "var(--accent-primary)" }}>
+                <button className="flex items-center gap-2.5 px-4 h-16 min-w-[140px] justify-center rounded-none hover:bg-muted/50 active:bg-muted/80 transition-colors text-foreground cursor-pointer outline-none">
+                  <Avatar className="h-6 w-6 rounded-none shrink-0">
+                    <AvatarFallback className="rounded-none text-[10px] font-mono font-bold text-black" style={{ backgroundColor: "var(--accent-primary)" }}>
                       {user.username.slice(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
@@ -264,17 +266,18 @@ export function Navbar() {
                       {user.xp} XP
                     </p>
                   </div>
+                  <ChevronDown className="h-3 w-3 text-muted-foreground hidden md:block" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 bg-card border-border rounded-xl p-1.5 shadow-xl">
+              <DropdownMenuContent align="end" className="w-56 bg-card border-border rounded-none p-1.5 shadow-xl">
                 {isPlatformStaff && (
-                  <DropdownMenuItem onClick={() => router.push("/platform")} className="cursor-pointer text-foreground hover:bg-muted flex items-center gap-2 font-bold rounded-lg py-2">
+                  <DropdownMenuItem onClick={() => router.push("/platform")} className="cursor-pointer text-foreground hover:bg-muted flex items-center gap-2 font-bold rounded-none py-2">
                     <Globe className="h-4 w-4 text-[var(--accent-primary)]" />
                     <span>Platform Console</span>
                   </DropdownMenuItem>
                 )}
                 {canManageWorkspace && currentOrg && (
-                  <DropdownMenuItem onClick={() => router.push(`/org/${currentOrg.slug}`)} className="cursor-pointer text-foreground hover:bg-muted flex items-center gap-2 font-bold rounded-lg py-2">
+                  <DropdownMenuItem onClick={() => router.push(`/org/${currentOrg.slug}`)} className="cursor-pointer text-foreground hover:bg-muted flex items-center gap-2 font-bold rounded-none py-2">
                     <Settings className="h-4 w-4 text-[var(--accent-primary)]" />
                     <span>Manage Workspace</span>
                   </DropdownMenuItem>
@@ -282,21 +285,23 @@ export function Navbar() {
                 {(isPlatformStaff || (canManageWorkspace && currentOrg)) && (
                   <DropdownMenuSeparator className="bg-border my-1" />
                 )}
-                <DropdownMenuItem onClick={() => router.push("/profile")} className="cursor-pointer text-foreground hover:bg-muted rounded-lg py-2">
-                  Profile & Settings
+                <DropdownMenuItem onClick={() => router.push("/profile")} className="cursor-pointer text-foreground hover:bg-muted flex items-center gap-2 font-bold rounded-none py-2">
+                  <UserIcon className="h-4 w-4 text-[var(--accent-primary)]" />
+                  <span>Profile & Settings</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-border my-1" />
-                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 hover:bg-red-500/5 hover:text-red-400 rounded-lg py-2">
-                  Logout
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-500 hover:bg-red-500/5 hover:text-red-400 flex items-center gap-2 font-bold rounded-none py-2">
+                  <LogOut className="h-4 w-4" />
+                  <span>Logout</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
             <>
-              <Button variant="ghost" size="sm" asChild className="text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer rounded-xl">
+              <Button variant="ghost" size="sm" asChild className="h-16 px-5 text-muted-foreground hover:text-foreground hover:bg-muted/50 active:bg-muted/80 cursor-pointer rounded-none font-sans text-[13px] font-semibold">
                 <Link href="/login">Login</Link>
               </Button>
-              <Button size="sm" asChild className="font-bold text-black rounded-xl cursor-pointer hover:opacity-90 transition-opacity" style={{ backgroundColor: "var(--accent-primary)" }}>
+              <Button size="sm" asChild className="h-16 px-5 font-bold font-sans text-[13px] text-black rounded-none cursor-pointer hover:opacity-90 active:opacity-80 transition-opacity" style={{ backgroundColor: "var(--accent-primary)" }}>
                 <Link href="/register">Sign up</Link>
               </Button>
             </>
