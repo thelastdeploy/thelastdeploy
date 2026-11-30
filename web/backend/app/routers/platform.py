@@ -24,40 +24,19 @@ from app.models import (
     PlatformUserPermission,
     AuditLog,
 )
-from app.schemas import AuditLogResponse, OrganizationResponse, MessageResponse
+from app.schemas import (
+    AuditLogResponse,
+    MessageResponse,
+    OrganizationResponse,
+    OrgStatusUpdateRequest,
+    PlatformPermissionItem,
+    PlatformUserAddRequest,
+    PlatformUserPermissionsUpdateRequest,
+    PlatformUserPermissionSummary,
+)
 from app.services import log_audit_event
 
 router = APIRouter(prefix="/platform", tags=["Platform Governance"])
-
-
-# --- Schemas ---
-
-class PlatformPermissionItem(BaseModel):
-    id: int
-    key: str
-    description: str
-
-
-class PlatformUserPermissionSummary(BaseModel):
-    id: int
-    username: str
-    email: str
-    permissions: list[str]
-    assigned_at: Optional[datetime] = None
-
-
-class PlatformUserAddRequest(BaseModel):
-    identity: str
-    permissions: list[str] = []
-
-
-class PlatformUserPermissionsUpdateRequest(BaseModel):
-    permissions: list[str]
-
-
-class OrgStatusUpdateRequest(BaseModel):
-    status: str  # 'active' | 'suspended'
-    reason: Optional[str] = None
 
 
 # --- Endpoints ---

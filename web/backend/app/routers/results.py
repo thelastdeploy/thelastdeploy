@@ -16,7 +16,6 @@ from app.services import (
     get_organizations_using_content,
     recalculate_membership_xp,
 )
-from app.analytics import analytics, AnalyticsEvent
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -162,14 +161,5 @@ async def submit_result(
     await db.commit()
     logger.info("Lab completed: user=%s lab=%s xp=%d (propagated across %d memberships)", 
                 current_user.id, body.lab_id, lab.xp, len(eligible_memberships))
-
-    analytics.track(
-        "anonymous",
-        AnalyticsEvent.LAB_COMPLETED,
-        {
-            "lab_id": body.lab_id,
-            "xp": lab.xp,
-        },
-    )
 
     return ResultResponse(xp_awarded=lab.xp if any_new_completion else 0)

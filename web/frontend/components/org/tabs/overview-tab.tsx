@@ -31,6 +31,9 @@ interface OrgOverviewTabProps {
   cohorts: CohortResponse[];
   invitationStats: InvitationStatsResponse | null;
   accessRequests: AccessRequestResponse[];
+  canManageInvitations?: boolean;
+  canManageCohorts?: boolean;
+  canViewSettings?: boolean;
   onNavigateTab: (tab: OrgTabKey) => void;
   onOpenInviteModal: () => void;
   onOpenCohortModal: () => void;
@@ -42,6 +45,9 @@ export function OrgOverviewTab({
   cohorts,
   invitationStats,
   accessRequests,
+  canManageInvitations = false,
+  canManageCohorts = false,
+  canViewSettings = false,
   onNavigateTab,
   onOpenInviteModal,
   onOpenCohortModal,
@@ -98,44 +104,52 @@ export function OrgOverviewTab({
           <div className="matrix-line-v right-0 hidden md:block" />
         </div>
 
-        <div className="p-6 space-y-4">
-          <div>
-            <h3 className="text-sm font-bold text-foreground">Quick Shortcuts</h3>
-            <p className="text-xs text-muted-foreground">Frequent administrative actions</p>
+        {(canManageInvitations || canManageCohorts || canViewSettings) && (
+          <div className="p-6 space-y-4">
+            <div>
+              <h3 className="text-sm font-bold text-foreground">Quick Shortcuts</h3>
+              <p className="text-xs text-muted-foreground">Frequent administrative actions</p>
+            </div>
+            <div className="space-y-2">
+              {canManageInvitations && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    onNavigateTab("members");
+                    onOpenInviteModal();
+                  }}
+                  className="w-full justify-start text-xs font-semibold rounded-none border-border h-10 gap-2.5 cursor-pointer"
+                >
+                  <UserPlus className="h-4 w-4 text-[var(--accent-primary)]" />
+                  <span>Send an individual invitation code</span>
+                </Button>
+              )}
+              {canManageCohorts && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    onNavigateTab("cohorts");
+                    onOpenCohortModal();
+                  }}
+                  className="w-full justify-start text-xs font-semibold rounded-none border-border h-10 gap-2.5 cursor-pointer"
+                >
+                  <GraduationCap className="h-4 w-4 text-[var(--accent-primary)]" />
+                  <span>Create a student cohort</span>
+                </Button>
+              )}
+              {canViewSettings && (
+                <Button
+                  variant="outline"
+                  onClick={() => onNavigateTab("settings")}
+                  className="w-full justify-start text-xs font-semibold rounded-none border-border h-10 gap-2.5 cursor-pointer"
+                >
+                  <Settings className="h-4 w-4 text-[var(--accent-primary)]" />
+                  <span>Configure domain verification &amp; approval mode</span>
+                </Button>
+              )}
+            </div>
           </div>
-          <div className="space-y-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                onNavigateTab("members");
-                onOpenInviteModal();
-              }}
-              className="w-full justify-start text-xs font-semibold rounded-none border-border h-10 gap-2.5 cursor-pointer"
-            >
-              <UserPlus className="h-4 w-4 text-[var(--accent-primary)]" />
-              <span>Send an individual invitation code</span>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => {
-                onNavigateTab("cohorts");
-                onOpenCohortModal();
-              }}
-              className="w-full justify-start text-xs font-semibold rounded-none border-border h-10 gap-2.5 cursor-pointer"
-            >
-              <GraduationCap className="h-4 w-4 text-[var(--accent-primary)]" />
-              <span>Create a student cohort</span>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => onNavigateTab("settings")}
-              className="w-full justify-start text-xs font-semibold rounded-none border-border h-10 gap-2.5 cursor-pointer"
-            >
-              <Settings className="h-4 w-4 text-[var(--accent-primary)]" />
-              <span>Configure domain verification &amp; approval mode</span>
-            </Button>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );

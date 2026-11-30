@@ -8,6 +8,7 @@ import type { CohortResponse } from "@/lib/types";
 
 interface OrgCohortsTabProps {
   cohorts: CohortResponse[];
+  canInvite?: boolean;
   onOpenCohortModal: () => void;
   onViewRoster: (cohort: CohortResponse) => void;
   onInviteToCohort: (cohortId: number) => void;
@@ -15,6 +16,7 @@ interface OrgCohortsTabProps {
 
 export function OrgCohortsTab({
   cohorts,
+  canInvite = false,
   onOpenCohortModal,
   onViewRoster,
   onInviteToCohort,
@@ -83,16 +85,18 @@ export function OrgCohortsTab({
                       <Users className="h-3.5 w-3.5" />
                       <span>View Student Roster</span>
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onInviteToCohort(c.id)}
-                      className="text-xs font-semibold rounded-none border-border h-8 px-3 cursor-pointer gap-1.5"
-                      title="Invite directly to this cohort"
-                    >
-                      <UserPlus className="h-3.5 w-3.5" />
-                      <span>Invite</span>
-                    </Button>
+                    {canInvite && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onInviteToCohort(c.id)}
+                        className="text-xs font-semibold rounded-none border-border h-8 px-3 cursor-pointer gap-1.5"
+                        title="Invite directly to this cohort"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        <span>Invite</span>
+                      </Button>
+                    )}
                   </div>
                 </div>
                 {!isRightCol && <div className="matrix-line-v right-0 hidden md:block" />}

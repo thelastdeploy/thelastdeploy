@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SessionResponse } from "@/lib/types";
-import { Laptop, Terminal, ShieldCheck, Clock, Check } from "lucide-react";
+import { Laptop, Terminal, ShieldCheck, Clock, Check, KeyRound } from "lucide-react";
 
 export function ProfileSecurityTab() {
   const [oldPassword, setOldPassword] = useState("");
@@ -77,16 +78,27 @@ export function ProfileSecurityTab() {
   };
 
   return (
-    <div className="space-y-6 max-w-xl">
-      <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-md">
-        <div className="mb-6">
-          <h2 className="text-xl font-black text-foreground">Change Password</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">Ensure your account stays secure.</p>
+    <div className="relative overflow-visible grid grid-cols-1 lg:grid-cols-2">
+      <div className="matrix-line-v left-1/2 hidden lg:block" />
+
+      {/* Left Column: Change Password */}
+      <div className="p-6 space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Change Password
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Ensure your account stays secure.</p>
+          </div>
+          <KeyRound className="h-4 w-4 text-[var(--accent-primary)]" />
         </div>
 
-        <form onSubmit={handleUpdatePassword} className="space-y-4">
+        <form onSubmit={handleUpdatePassword} className="space-y-4 max-w-md">
           <div className="space-y-1.5">
-            <Label htmlFor="oldPassword" className="text-muted-foreground/80 text-xs font-semibold uppercase tracking-wider">
+            <Label
+              htmlFor="oldPassword"
+              className="text-muted-foreground text-[11px] font-mono font-semibold uppercase tracking-wider"
+            >
               Current Password
             </Label>
             <Input
@@ -96,12 +108,15 @@ export function ProfileSecurityTab() {
               onChange={(e) => setOldPassword(e.target.value)}
               required
               placeholder="••••••••"
-              className="bg-card border-border text-foreground placeholder:text-muted-foreground/45 h-12 rounded-xl focus:border-[var(--accent-primary)] focus:ring-0"
+              className="h-10 rounded-none font-mono text-sm"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="newPassword" className="text-muted-foreground/80 text-xs font-semibold uppercase tracking-wider">
+            <Label
+              htmlFor="newPassword"
+              className="text-muted-foreground text-[11px] font-mono font-semibold uppercase tracking-wider"
+            >
               New Password
             </Label>
             <Input
@@ -111,12 +126,15 @@ export function ProfileSecurityTab() {
               onChange={(e) => setNewPassword(e.target.value)}
               required
               placeholder="••••••••"
-              className="bg-card border-border text-foreground placeholder:text-muted-foreground/45 h-12 rounded-xl focus:border-[var(--accent-primary)] focus:ring-0"
+              className="h-10 rounded-none font-mono text-sm"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="confirmPassword" className="text-muted-foreground/80 text-xs font-semibold uppercase tracking-wider">
+            <Label
+              htmlFor="confirmPassword"
+              className="text-muted-foreground text-[11px] font-mono font-semibold uppercase tracking-wider"
+            >
               Confirm New Password
             </Label>
             <Input
@@ -126,44 +144,48 @@ export function ProfileSecurityTab() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
               placeholder="••••••••"
-              className="bg-card border-border text-foreground placeholder:text-muted-foreground/45 h-12 rounded-xl focus:border-[var(--accent-primary)] focus:ring-0"
+              className="h-10 rounded-none font-mono text-sm"
             />
           </div>
 
           {passwordError && (
-            <div className="text-sm text-red-500 bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-xl">
+            <div className="text-xs font-mono text-red-500 bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-none">
               {passwordError}
             </div>
           )}
 
           {passwordSuccess && (
-            <div className="text-sm text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 rounded-xl">
+            <div className="text-xs font-mono text-emerald-500 bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 rounded-none">
               {passwordSuccess}
             </div>
           )}
 
-          <button
+          <Button
             type="submit"
             disabled={passwordLoading}
-            className="h-12 rounded-xl font-bold text-background bg-[var(--accent-primary)] hover:opacity-90 px-6 disabled:opacity-50 disabled:cursor-not-allowed mt-2 transition-all text-white dark:text-black cursor-pointer shadow-sm shadow-[rgba(var(--accent-primary-rgb),0.1)]"
+            className="h-10 rounded-none font-bold bg-[var(--accent-primary)] hover:opacity-90 px-5 text-white dark:text-black cursor-pointer text-xs"
           >
             {passwordLoading ? "Updating password..." : "Update Password"}
-          </button>
+          </Button>
         </form>
       </div>
 
-      {/* Active Sessions & Devices */}
-      <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-md max-w-xl mt-6">
-        <div className="mb-6 flex items-center justify-between">
+      {/* Right Column: Active Sessions & Devices */}
+      <div className="p-6 space-y-6 max-lg:border-t max-lg:border-border/50">
+        <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-black text-foreground">Active Sessions & Devices</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Manage authenticated browser and CLI sessions.</p>
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
+              Active Sessions & Devices
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Manage authenticated browser and CLI sessions.
+            </p>
           </div>
-          <ShieldCheck className="h-5 w-5 text-[var(--accent-primary)]" />
+          <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" />
         </div>
 
         {sessionError && (
-          <div className="mb-4 text-xs text-red-500 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-none">
+          <div className="text-xs font-mono text-red-500 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-none">
             {sessionError}
           </div>
         )}
@@ -173,38 +195,38 @@ export function ProfileSecurityTab() {
             Loading sessions...
           </div>
         ) : sessions.length === 0 ? (
-          <div className="py-6 text-center text-xs text-muted-foreground">
+          <div className="py-6 text-center text-xs font-mono text-muted-foreground">
             No active sessions found.
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-border/50 border-t border-border/50">
             {sessions.map((s) => {
               const isCli = s.client_type === "cli";
               return (
                 <div
                   key={s.id}
-                  className="p-3.5 rounded-xl border border-border/70 bg-muted/20 flex items-center justify-between gap-3 text-xs"
+                  className="py-3.5 flex items-center justify-between gap-3 text-xs"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-muted text-foreground">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2 rounded-none border border-border text-foreground shrink-0">
                       {isCli ? (
                         <Terminal className="h-4 w-4 text-[var(--accent-primary)]" />
                       ) : (
                         <Laptop className="h-4 w-4 text-[var(--accent-primary)]" />
                       )}
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-foreground capitalize">
                           {s.client_type} Session
                         </span>
                         {s.is_current && (
-                          <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-emerald-500/10 text-emerald-400 font-bold flex items-center gap-1">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-none bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold flex items-center gap-1">
                             <Check className="h-2.5 w-2.5" /> This Device
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                      <p className="text-[11px] text-muted-foreground font-mono mt-0.5 truncate">
                         {s.ip_address || "Unknown IP"} •{" "}
                         {s.user_agent
                           ? s.user_agent.length > 35
@@ -212,7 +234,7 @@ export function ProfileSecurityTab() {
                             : s.user_agent
                           : "TLD Client"}
                       </p>
-                      <p className="text-[10px] text-muted-foreground/60 flex items-center gap-1 mt-0.5">
+                      <p className="text-[10px] font-mono text-muted-foreground/70 flex items-center gap-1 mt-0.5">
                         <Clock className="h-2.5 w-2.5" />
                         Active: {s.last_used_at ? new Date(s.last_used_at).toLocaleDateString() : "Just now"}
                       </p>
@@ -223,7 +245,7 @@ export function ProfileSecurityTab() {
                     <button
                       type="button"
                       onClick={() => handleRevokeSession(s.id)}
-                      className="px-2.5 py-1.5 rounded-lg border border-border/80 hover:border-destructive text-destructive hover:bg-destructive/10 text-xs font-semibold cursor-pointer transition-colors"
+                      className="px-2.5 py-1.5 rounded-none border border-border hover:border-destructive text-destructive hover:bg-destructive/10 text-xs font-mono font-semibold cursor-pointer transition-colors shrink-0"
                       title="Revoke session"
                     >
                       Revoke
@@ -238,4 +260,3 @@ export function ProfileSecurityTab() {
     </div>
   );
 }
-

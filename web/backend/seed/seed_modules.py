@@ -172,7 +172,12 @@ async def seed():
                             env_profile = env_obj.get("profile", "tld-ubuntu") if isinstance(env_obj, dict) else "tld-ubuntu"
 
                             # Upsert Lab
-                            l_res = await db.execute(select(Lab).where(Lab.id == lab_id))
+                            l_res = await db.execute(
+                                select(Lab).where(
+                                    Lab.id == lab_id,
+                                    Lab.owner_organization_id == platform_org_id,
+                                )
+                            )
                             existing_lab = l_res.scalar_one_or_none()
                             if existing_lab:
                                 existing_lab.owner_organization_id = platform_org_id
@@ -202,7 +207,12 @@ async def seed():
                                 ))
 
                     # Upsert Section
-                    s_res = await db.execute(select(Section).where(Section.id == section_id))
+                    s_res = await db.execute(
+                        select(Section).where(
+                            Section.id == section_id,
+                            Section.owner_organization_id == platform_org_id,
+                        )
+                    )
                     existing_section = s_res.scalar_one_or_none()
                     if existing_section:
                         existing_section.owner_organization_id = platform_org_id
@@ -227,7 +237,12 @@ async def seed():
 
             # ── Upsert Module ──────────────────────────────────────────
             mod_content_hash = compute_module_hash(raw_yaml)
-            m_res = await db.execute(select(Module).where(Module.id == module_id))
+            m_res = await db.execute(
+                select(Module).where(
+                    Module.id == module_id,
+                    Module.owner_organization_id == platform_org_id,
+                )
+            )
             existing_module = m_res.scalar_one_or_none()
             shared_seed = module_data.get("shared_seed") or None
 

@@ -7,6 +7,7 @@ export interface OrganizationResponse {
   status: string;
   domains: string[];
   roles: string[];
+  permissions?: string[];
   total_xp: number;
   unverified_xp: number;
   joined_at: string;

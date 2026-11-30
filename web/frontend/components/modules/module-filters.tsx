@@ -3,6 +3,7 @@
 "use client";
 
 import { Search, X, Container, Server, Monitor, GitBranch, Sparkles, Zap, Flame, Gem, Infinity, Layers, Globe, BookOpen, Crown } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { Difficulty, Topic } from "@/lib/types";
 
 const TOPICS: { key: "all" | Topic; label: string; icon: typeof Container }[] = [
@@ -65,21 +66,21 @@ export function ModuleFilters({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Search */}
       <div className="relative">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-        <input
+        <Input
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search modules..."
-          className="h-11 w-full rounded-2xl border border-border bg-card pl-10 pr-10 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[rgba(var(--accent-primary-rgb),0.15)] transition-all"
+          className="h-10 w-full rounded-none border-border bg-transparent pl-10 pr-10 text-xs font-mono"
         />
         {searchQuery && (
           <button
             onClick={() => onSearchChange("")}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 h-5 w-5 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 flex items-center justify-center rounded-none text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -97,16 +98,16 @@ export function ModuleFilters({
             <button
               key={key}
               onClick={() => onTopicChange(key)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all duration-200 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold border transition-colors cursor-pointer ${
                 isActive
                   ? isAll
-                    ? "bg-[var(--accent-primary)] text-white dark:text-black border-[var(--accent-primary)] shadow-sm shadow-[rgba(var(--accent-primary-rgb),0.2)]"
-                    : "text-foreground shadow-sm"
-                  : "bg-card text-muted-foreground border-border hover:bg-muted hover:text-foreground"
+                    ? "bg-[var(--accent-primary)] text-white dark:text-black border-[var(--accent-primary)]"
+                    : "text-foreground"
+                  : "bg-transparent text-muted-foreground border-border/60 hover:bg-muted/40 hover:text-foreground"
               }`}
               style={isActive && !isAll ? { backgroundColor: style!.bg, borderColor: style!.border, color: style!.text } : {}}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
               <span>{label}</span>
             </button>
           );
@@ -121,14 +122,14 @@ export function ModuleFilters({
             <button
               key={key}
               onClick={() => onDifficultyChange(key)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all duration-200 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold border transition-colors cursor-pointer ${
                 isActive
-                  ? "bg-card shadow-sm border-foreground/20"
-                  : "bg-card text-muted-foreground border-border hover:bg-muted hover:text-foreground"
+                  ? "bg-muted/40 border-foreground/30"
+                  : "bg-transparent text-muted-foreground border-border/60 hover:bg-muted/40 hover:text-foreground"
               }`}
-              style={isActive ? { color, borderColor: `${color}40` } : {}}
+              style={isActive ? { color, borderColor: `${color}50` } : {}}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className="h-3.5 w-3.5 shrink-0" />
               <span>{label}</span>
             </button>
           );

@@ -14,6 +14,9 @@ interface OrgMembersTabProps {
   filteredMembers: OrganizationMemberResponse[];
   orgRoles: OrgRole[];
   currentUserId?: number;
+  canManageMembers?: boolean;
+  canAssignRoles?: boolean;
+  canInviteMembers?: boolean;
   memberSearch: string;
   memberRoleFilter: string;
   memberJoinedFrom: string;
@@ -43,6 +46,9 @@ export function OrgMembersTab({
   filteredMembers,
   orgRoles,
   currentUserId,
+  canManageMembers = false,
+  canAssignRoles = false,
+  canInviteMembers = false,
   memberSearch,
   memberRoleFilter,
   memberJoinedFrom,
@@ -89,38 +95,44 @@ export function OrgMembersTab({
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {pendingRoleCount > 0 && (
-            <span className="text-xs font-mono text-amber-500 font-semibold mr-1">
-              {pendingRoleCount} unsaved {pendingRoleCount === 1 ? "change" : "changes"}
-            </span>
+          {canAssignRoles && (
+            <>
+              {pendingRoleCount > 0 && (
+                <span className="text-xs font-mono text-amber-500 font-semibold mr-1">
+                  {pendingRoleCount} unsaved {pendingRoleCount === 1 ? "change" : "changes"}
+                </span>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={pendingRoleCount === 0 || savingMemberRoles}
+                onClick={onResetMemberRoles}
+                className="rounded-none border-border h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset</span>
+              </Button>
+              <Button
+                size="sm"
+                disabled={pendingRoleCount === 0 || savingMemberRoles}
+                onClick={onSaveMemberRoles}
+                className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black hover:opacity-90 h-9 px-3.5 text-xs font-bold gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{savingMemberRoles ? "Saving..." : "Save Changes"}</span>
+              </Button>
+            </>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={pendingRoleCount === 0 || savingMemberRoles}
-            onClick={onResetMemberRoles}
-            className="rounded-none border-border h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset</span>
-          </Button>
-          <Button
-            size="sm"
-            disabled={pendingRoleCount === 0 || savingMemberRoles}
-            onClick={onSaveMemberRoles}
-            className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black hover:opacity-90 h-9 px-3.5 text-xs font-bold gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Save className="h-3.5 w-3.5" />
-            <span>{savingMemberRoles ? "Saving..." : "Save Changes"}</span>
-          </Button>
-          <Button
-            size="sm"
-            onClick={onOpenInviteModal}
-            className="rounded-none border border-border bg-card text-foreground hover:bg-muted/40 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
-          >
-            <UserPlus className="h-3.5 w-3.5" />
-            <span>Invite</span>
-          </Button>
+          {canInviteMembers && (
+            <Button
+              size="sm"
+              onClick={onOpenInviteModal}
+              className="rounded-none border border-border bg-card text-foreground hover:bg-muted/40 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>Invite</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -204,27 +216,31 @@ export function OrgMembersTab({
             </Button>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <Select value={bulkRoleTarget} onValueChange={onBulkRoleSelect}>
-              <SelectTrigger className="h-8 w-44 text-xs rounded-none bg-card">
-                <SelectValue placeholder="Select role..." />
-              </SelectTrigger>
-              <SelectContent>
-                {orgRoles.map((r) => (
-                  <SelectItem key={r.id} value={r.slug}>
-                    {r.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={onOpenBulkDeleteConfirm}
-              className="h-8 px-3 text-xs font-semibold rounded-none text-red-500 hover:text-red-400 hover:bg-red-500/10 gap-1.5 cursor-pointer"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Delete Selected</span>
-            </Button>
+            {canAssignRoles && (
+              <Select value={bulkRoleTarget} onValueChange={onBulkRoleSelect}>
+                <SelectTrigger className="h-8 w-44 text-xs rounded-none bg-card">
+                  <SelectValue placeholder="Select role..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {orgRoles.map((r) => (
+                    <SelectItem key={r.id} value={r.slug}>
+                      {r.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {canManageMembers && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={onOpenBulkDeleteConfirm}
+                className="h-8 px-3 text-xs font-semibold rounded-none text-red-500 hover:text-red-400 hover:bg-red-500/10 gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete Selected</span>
+              </Button>
+            )}
           </div>
         </div>
       )}
@@ -300,7 +316,7 @@ export function OrgMembersTab({
                     <div className="col-span-3">
                       <Select
                         value={displayedRole}
-                        disabled={savingMemberRoles}
+                        disabled={savingMemberRoles || !canAssignRoles}
                         onValueChange={(val) => onDraftRoleChange(m.user_id, val)}
                       >
                         <SelectTrigger
@@ -334,23 +350,25 @@ export function OrgMembersTab({
                       {new Date(m.joined_at).toLocaleDateString()}
                     </div>
                     <div className="col-span-2 flex items-center justify-end gap-2">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={cannotRemove}
-                        onClick={() => !cannotRemove && onRemoveMember(m.user_id, m.username)}
-                        className="h-8 px-2.5 text-xs font-semibold text-red-500 hover:text-red-400 hover:bg-red-500/10 rounded-none cursor-pointer gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={
-                          isSelf
-                            ? "You cannot remove yourself from the organization"
-                            : isLastRolesManageHolder
-                            ? "Cannot remove the last member holding 'roles.manage'"
-                            : "Delete Member"
-                        }
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Delete</span>
-                      </Button>
+                      {canManageMembers && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={cannotRemove}
+                          onClick={() => !cannotRemove && onRemoveMember(m.user_id, m.username)}
+                          className="h-8 px-2.5 text-xs font-semibold text-red-500 hover:text-red-400 hover:bg-red-500/10 rounded-none cursor-pointer gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                          title={
+                            isSelf
+                              ? "You cannot remove yourself from the organization"
+                              : isLastRolesManageHolder
+                              ? "Cannot remove the last member holding 'roles.manage'"
+                              : "Delete Member"
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </Button>
+                      )}
                     </div>
                   </div>
                   {!isLast && <div className="matrix-line-h bottom-0" />}

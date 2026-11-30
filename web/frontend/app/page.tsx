@@ -174,7 +174,7 @@ export default function HomePage() {
                 <div key={i} className="w-6 h-6 rounded-full border-2 border-background" style={{ background: c }} />
               ))}
             </div>
-            <span><strong className="text-foreground">2,400+</strong> engineers actively learning</span>
+            <span><strong className="text-foreground">100+</strong> engineers actively learning</span>
           </div>
         </div>
 

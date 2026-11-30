@@ -6,6 +6,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme inline {
+  --font-sans: var(--font-geist-serif), ui-serif, Georgia, serif;
+  --font-serif: var(--font-geist-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -256,4 +262,21 @@ body {
 @keyframes spinOrbitCounter {
   from { transform: rotate(0deg); }
   to   { transform: rotate(-360deg); }
+}
+
+@keyframes tldShimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.tld-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    rgba(var(--accent-primary-rgb), 0.12) 45%,
+    var(--secondary) 55%,
+    var(--muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: tldShimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }

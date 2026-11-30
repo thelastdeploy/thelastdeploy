@@ -1,22 +1,14 @@
 # web/backend/main.py
 
-from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.analytics import analytics
 from app.routers import (
     auth, modules, results, users, builder,
-    analytics as analytics_router, organizations,
+    analytics as analytics_router, org as organizations,
     settings as settings_router, onboarding, invitations,
     platform
 )
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    yield
-    analytics.shutdown()
 
 
 # Docs enabled in dev or if ENABLE_DOCS is True
@@ -26,12 +18,11 @@ openapi_url = "/openapi.json" if (settings.ENVIRONMENT == "development" or setti
 
 app = FastAPI(
     title="The Last Deploy API",
-    description="Backend for The Last Deploy DevOps practice platform (with privacy-first analytics)",
+    description="Backend for The Last Deploy DevOps practice platform",
     version="0.3.1",
     docs_url=docs_url,
     redoc_url=redoc_url,
     openapi_url=openapi_url,
-    lifespan=lifespan,
 )
 
 cors_origins = list({

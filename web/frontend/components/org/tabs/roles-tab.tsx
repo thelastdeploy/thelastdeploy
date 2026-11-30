@@ -8,6 +8,7 @@ import type { OrgRole } from "@/lib/types";
 interface OrgRolesTabProps {
   orgRoles: OrgRole[];
   rolesLoading: boolean;
+  canManageRoles?: boolean;
   onCreateRole: () => void;
   onEditRole: (role: OrgRole) => void;
   onDeleteRole: (role: OrgRole) => void;
@@ -16,6 +17,7 @@ interface OrgRolesTabProps {
 export function OrgRolesTab({
   orgRoles,
   rolesLoading,
+  canManageRoles = false,
   onCreateRole,
   onEditRole,
   onDeleteRole,
@@ -32,14 +34,16 @@ export function OrgRolesTab({
             organization.
           </p>
         </div>
-        <Button
-          size="sm"
-          onClick={onCreateRole}
-          className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black font-bold text-xs gap-1.5 cursor-pointer h-9"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Create Role</span>
-        </Button>
+        {canManageRoles && (
+          <Button
+            size="sm"
+            onClick={onCreateRole}
+            className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black font-bold text-xs gap-1.5 cursor-pointer h-9"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Create Role</span>
+          </Button>
+        )}
       </div>
 
       {rolesLoading ? (
@@ -66,36 +70,38 @@ export function OrgRolesTab({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onEditRole(role)}
-                    className="rounded-none border-border h-8 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
-                  >
-                    <Pencil className="h-3 w-3" />
-                    <span>Edit</span>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={role.can_delete === false}
-                    onClick={() => onDeleteRole(role)}
-                    title={
-                      role.is_caller_role
-                        ? "You cannot delete your own role"
-                        : role.member_count > 0
-                        ? "Reassign members before deleting this role"
-                        : role.can_delete === false
-                        ? "Cannot delete the last role holding 'roles.manage' or the last role in the org"
-                        : "Delete role"
-                    }
-                    className="rounded-none h-8 px-3 text-xs font-semibold text-red-500 hover:text-red-400 hover:bg-red-500/10 cursor-pointer gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Delete</span>
-                  </Button>
-                </div>
+                {canManageRoles && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onEditRole(role)}
+                      className="rounded-none border-border h-8 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+                    >
+                      <Pencil className="h-3 w-3" />
+                      <span>Edit</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={role.can_delete === false}
+                      onClick={() => onDeleteRole(role)}
+                      title={
+                        role.is_caller_role
+                          ? "You cannot delete your own role"
+                          : role.member_count > 0
+                          ? "Reassign members before deleting this role"
+                          : role.can_delete === false
+                          ? "Cannot delete the last role holding 'roles.manage' or the last role in the org"
+                          : "Delete role"
+                      }
+                      className="rounded-none h-8 px-3 text-xs font-semibold text-red-500 hover:text-red-400 hover:bg-red-500/10 cursor-pointer gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Delete</span>
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           ))}

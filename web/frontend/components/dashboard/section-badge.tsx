@@ -28,7 +28,7 @@ export function SectionBadge({ sectionId, moduleId }: { sectionId: string; modul
   return (
     <Link href={href} className="cursor-pointer">
       <div
-        className="flex items-center gap-2 px-3 py-2 rounded-xl border transition-all hover:scale-[1.02] shadow-sm cursor-pointer"
+        className="flex items-center gap-2 px-3 py-2 rounded-none border transition-colors hover:border-[var(--accent-primary)]/60 cursor-pointer"
         style={{ backgroundColor: colors.bg, borderColor: colors.border }}
       >
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" />

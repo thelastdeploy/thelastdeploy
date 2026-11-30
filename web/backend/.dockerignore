@@ -5,5 +5,7 @@ node_modules
 .gemini
 __pycache__
 *.pyc
-dummy_logins.md
-local_dev_logins.md
+.pytest_cache
+venv
+venv_dev
+.venv
