@@ -47,6 +47,7 @@ from app.schemas.curriculum import (
     ModuleDetail,
     ModuleListItem,
     ModuleListResponse,
+    ModuleStatusUpdateRequest,
     ModuleSummary,
     RejectModulePayload,
     ResultRequest,

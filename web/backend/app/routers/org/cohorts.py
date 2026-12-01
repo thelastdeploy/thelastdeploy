@@ -6,8 +6,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core import get_current_organization, get_current_user, get_db, require_permission
-from app.models import Cohort, CohortMembership, Organization, OrganizationMembership, User
+from app.core import get_current_organization, get_current_user, get_db, has_org_permission, require_any_permission, require_permission
+from app.models import Cohort, CohortMembership, LearningPath, Organization, OrganizationMembership, User
 from app.schemas import (
     CohortCreateRequest,
     CohortMemberAddRequest,
@@ -28,9 +28,9 @@ async def list_cohort_members(
     cohort_id: int,
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_permission("cohorts.manage")),
+    _perm: OrganizationMembership = Depends(require_any_permission("cohorts.view", "cohorts.manage", "cohorts.members.manage")),
 ):
-    """List enrolled students in a cohort (requires 'cohorts.manage' permission)."""
+    """List enrolled students in a cohort."""
     organization, _ = org_and_mem
     cohort = await db.scalar(
         select(Cohort).where(Cohort.id == cohort_id, Cohort.organization_id == organization.id)
@@ -68,16 +68,22 @@ async def list_cohort_members(
 @router.get("/{org_slug}/cohorts", response_model=list[CohortResponse])
 async def list_cohorts(
     org_slug: str,
+    include_inactive: bool = False,
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """List active cohorts in the organization."""
-    organization, _ = org_and_mem
-    stmt = (
-        select(Cohort)
-        .where(Cohort.organization_id == organization.id)
-        .order_by(Cohort.created_at.desc())
+    """List cohorts in the organization. Returns active cohorts by default; includes non-active when include_inactive=True for managers/viewers."""
+    organization, caller_mem = org_and_mem
+    can_view_all = (
+        await has_org_permission(caller_mem, "cohorts.manage", current_user, db)
+        or await has_org_permission(caller_mem, "cohorts.view", current_user, db)
+        or await has_org_permission(caller_mem, "cohorts.members.manage", current_user, db)
     )
+    stmt = select(Cohort).where(Cohort.organization_id == organization.id)
+    if not (include_inactive and can_view_all):
+        stmt = stmt.where(Cohort.status == "active")
+    stmt = stmt.order_by(Cohort.created_at.desc())
     cohorts = (await db.execute(stmt)).scalars().all()
     return [
         CohortResponse(
@@ -106,23 +112,52 @@ async def create_cohort(
 ):
     """Create a new cohort within the organization (requires 'cohorts.manage')."""
     organization, _ = org_and_mem
-    max_cohorts = await SettingsService.get_effective_setting(db, organization.id, "cohorts.max_active_cohorts")
-    if max_cohorts is not None:
-        active_count = await db.scalar(
-            select(func.count(Cohort.id)).where(
-                Cohort.organization_id == organization.id,
-                Cohort.status == "active",
+    valid_statuses = {"active", "upcoming", "inactive", "completed", "archived"}
+    cohort_status = body.status if body.status in valid_statuses else "active"
+
+    if not body.learning_paths or len(body.learning_paths) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A cohort must have at least one learning path.",
+        )
+
+    valid_lp_ids = set(
+        (
+            await db.scalars(
+                select(LearningPath.id).where(
+                    LearningPath.organization_id == organization.id,
+                    LearningPath.id.in_(body.learning_paths),
+                    LearningPath.status != "archived",
+                )
             )
-        ) or 0
-        if active_count >= int(max_cohorts):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Maximum active cohorts limit ({max_cohorts}) reached for this organization.",
-            )
+        ).all()
+    )
+    missing_lps = [lid for lid in body.learning_paths if lid not in valid_lp_ids]
+    if missing_lps:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Learning paths not found in this organization: {missing_lps}",
+        )
+
+    if cohort_status == "active":
+        max_cohorts = await SettingsService.get_effective_setting(db, organization.id, "cohorts.max_active_cohorts")
+        if max_cohorts is not None:
+            active_count = await db.scalar(
+                select(func.count(Cohort.id)).where(
+                    Cohort.organization_id == organization.id,
+                    Cohort.status == "active",
+                )
+            ) or 0
+            if active_count >= int(max_cohorts):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"Maximum active cohorts limit ({max_cohorts}) reached for this organization.",
+                )
     cohort = Cohort(
         organization_id=organization.id,
         name=body.name,
         description=body.description,
+        status=cohort_status,
         learning_paths=body.learning_paths or [],
         starts_at=body.starts_at,
         ends_at=body.ends_at,
@@ -178,6 +213,8 @@ async def update_cohort(
     if body.description is not None:
         cohort.description = body.description
     if body.status is not None:
+        if body.status not in {"active", "upcoming", "inactive", "completed", "archived"}:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid cohort status.")
         if body.status == "active" and cohort.status != "active":
             max_cohorts = await SettingsService.get_effective_setting(db, organization.id, "cohorts.max_active_cohorts")
             if max_cohorts is not None:
@@ -194,6 +231,28 @@ async def update_cohort(
                     )
         cohort.status = body.status
     if body.learning_paths is not None:
+        if len(body.learning_paths) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A cohort must have at least one learning path.",
+            )
+        valid_lp_ids = set(
+            (
+                await db.scalars(
+                    select(LearningPath.id).where(
+                        LearningPath.organization_id == organization.id,
+                        LearningPath.id.in_(body.learning_paths),
+                        LearningPath.status != "archived",
+                    )
+                )
+            ).all()
+        )
+        missing_lps = [lid for lid in body.learning_paths if lid not in valid_lp_ids]
+        if missing_lps:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Learning paths not found in this organization: {missing_lps}",
+            )
         cohort.learning_paths = body.learning_paths
     if body.starts_at is not None:
         cohort.starts_at = body.starts_at
@@ -236,7 +295,7 @@ async def delete_cohort(
     db: AsyncSession = Depends(get_db),
     _perm: OrganizationMembership = Depends(require_permission("cohorts.manage")),
 ):
-    """Archive a cohort (requires 'cohorts.manage')."""
+    """Permanently delete a cohort from the database (requires 'cohorts.manage')."""
     organization, _ = org_and_mem
     cohort = await db.scalar(
         select(Cohort).where(Cohort.id == cohort_id, Cohort.organization_id == organization.id)
@@ -244,21 +303,20 @@ async def delete_cohort(
     if not cohort:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cohort not found.")
 
-    cohort.status = "archived"
-    db.add(cohort)
+    cohort_name = cohort.name
+    await db.delete(cohort)
     await db.commit()
 
     await log_audit_event(
         db,
-        action="cohort.archived",
+        action="cohort.deleted",
         entity_type="cohort",
-        entity_id=str(cohort.id),
+        entity_id=str(cohort_id),
         actor_user_id=current_user.id,
         organization_id=organization.id,
-        metadata={"name": cohort.name},
+        metadata={"name": cohort_name},
     )
-
-    return MessageResponse(detail="Cohort archived successfully.")
+    return MessageResponse(detail="Cohort deleted successfully.")
 
 
 @router.post("/{org_slug}/cohorts/{cohort_id}/members", response_model=CohortMemberResponse, status_code=status.HTTP_201_CREATED)
@@ -269,9 +327,9 @@ async def add_cohort_member(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_permission("cohorts.manage")),
+    _perm: OrganizationMembership = Depends(require_any_permission("cohorts.members.manage", "cohorts.manage")),
 ):
-    """Enroll an organization member into a cohort (requires 'cohorts.manage')."""
+    """Enroll an organization member into a cohort."""
     organization, _ = org_and_mem
     cohort = await db.scalar(
         select(Cohort).where(Cohort.id == cohort_id, Cohort.organization_id == organization.id)
@@ -349,9 +407,9 @@ async def remove_cohort_member(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_permission("cohorts.manage")),
+    _perm: OrganizationMembership = Depends(require_any_permission("cohorts.members.manage", "cohorts.manage")),
 ):
-    """Remove a student from a cohort (requires 'cohorts.manage')."""
+    """Remove a student from a cohort."""
     organization, _ = org_and_mem
     cohort = await db.scalar(
         select(Cohort).where(Cohort.id == cohort_id, Cohort.organization_id == organization.id)

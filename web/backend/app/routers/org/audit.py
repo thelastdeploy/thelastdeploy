@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import get_current_organization, get_db, require_any_permission
+from app.core import get_current_organization, get_db, require_permission
 from app.models import AuditLog, Organization, OrganizationMembership, User
 from app.schemas import AuditLogResponse
 
@@ -18,9 +18,9 @@ async def list_organization_audit_logs(
     offset: int = 0,
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_any_permission("audit.view", "members.manage")),
+    _perm: OrganizationMembership = Depends(require_permission("audit.view")),
 ):
-    """List audit events for the organization (requires 'audit.view' or 'members.manage' permission)."""
+    """List audit events for the organization (requires 'audit.view' permission)."""
     organization, _ = org_and_mem
     stmt = (
         select(AuditLog, User.username)

@@ -32,6 +32,12 @@ from app.services.curriculum.catalog import (
     export_module_for_pull_service,
     get_visible_org_ids as _get_visible_org_ids,
 )
+from app.services.curriculum.helpers import (
+    ACTIVE_MODULE_STATUSES,
+    VERIFIED_MODULE_STATUSES,
+    is_module_active,
+    is_module_verified,
+)
 from app.services.curriculum.verification import (
     reject_module_submission,
     verify_module_submission,
@@ -91,7 +97,7 @@ async def list_modules(
         Module.author_id,
         Module.status,
     ).where(
-        Module.status != 'draft',
+        Module.status.in_(ACTIVE_MODULE_STATUSES),
         Module.owner_organization_id.in_(visible_org_ids),
     )
     if visible_org_ids:
@@ -128,7 +134,8 @@ async def list_modules(
             version=row.version,
             author=_author_info(author),
             status=row.status,
-            is_official_verified=(row.status == "verified"),
+            is_official_verified=is_module_verified(row.status),
+            is_active=is_module_active(row.status),
         ))
 
     return ModuleListResponse(modules=items)
@@ -160,7 +167,7 @@ async def get_all_modules_full(
     result = await db.execute(
         select(Module)
         .where(
-            Module.status != 'draft',
+            Module.status.in_(ACTIVE_MODULE_STATUSES),
             Module.owner_organization_id.in_(visible_org_ids),
         )
         .options(
@@ -272,7 +279,8 @@ async def get_all_modules_full(
             version=m.version,
             author=_author_info(m.author),
             status=m.status,
-            is_official_verified=(m.status == "verified"),
+            is_official_verified=is_module_verified(m.status),
+            is_active=is_module_active(m.status),
         ))
 
     return items
@@ -304,7 +312,7 @@ async def get_module_full(
         .where(
             Module.id == module_id,
             Module.owner_organization_id.in_(visible_org_ids),
-            Module.status != "draft",
+            Module.status.in_(ACTIVE_MODULE_STATUSES),
         )
     )
     module = result.scalar_one_or_none()
@@ -398,13 +406,14 @@ async def get_module_full(
         difficulty=module.difficulty,
         estimated_minutes=module.estimated_minutes,
         shared_seed=module.shared_seed or [],
-        total_xp=0 if module.status != "verified" else _total_xp(sections, all_labs),
+        total_xp=0 if not is_module_verified(module.status) else _total_xp(sections, all_labs),
         total_sections=len(sections),
         sections=section_schemas,
         version=module.version,
         author=_author_info(module.author),
         status=module.status,
-        is_official_verified=(module.status == "verified"),
+        is_official_verified=is_module_verified(module.status),
+        is_active=is_module_active(module.status),
     )
 
 
@@ -432,7 +441,7 @@ async def get_module_summary(
         .where(
             Module.id == module_id,
             Module.owner_organization_id.in_(visible_org_ids),
-            Module.status != "draft",
+            Module.status.in_(ACTIVE_MODULE_STATUSES),
         )
     )
     module = result.scalar_one_or_none()
@@ -467,12 +476,13 @@ async def get_module_summary(
         difficulty=module.difficulty,
         estimated_minutes=module.estimated_minutes,
         shared_seed=module.shared_seed or [],
-        total_xp=0 if module.status != "verified" else _total_xp(sections, labs),
+        total_xp=0 if not is_module_verified(module.status) else _total_xp(sections, labs),
         total_sections=len(sections),
         version=module.version,
         author=_author_info(module.author),
         status=module.status,
-        is_official_verified=(module.status == "verified"),
+        is_official_verified=is_module_verified(module.status),
+        is_active=is_module_active(module.status),
     )
 
 

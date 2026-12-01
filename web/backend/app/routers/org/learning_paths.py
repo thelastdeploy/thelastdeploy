@@ -11,7 +11,7 @@ from app.core import (
     has_org_permission,
     require_permission,
 )
-from app.models import Cohort, CohortMembership, LearningPath, Organization, OrganizationMembership, User
+from app.models import Cohort, CohortMembership, LearningPath, Module, Organization, OrganizationMembership, User
 from app.schemas import (
     LearningPathCreateRequest,
     LearningPathResponse,
@@ -19,6 +19,7 @@ from app.schemas import (
     MessageResponse,
 )
 from app.services.audit import log_audit_event
+from app.services.curriculum.helpers import ACTIVE_MODULE_STATUSES
 from app.settings.service import SettingsService
 
 router = APIRouter()
@@ -27,26 +28,26 @@ router = APIRouter()
 @router.get("/{org_slug}/learning-paths", response_model=list[LearningPathResponse])
 async def list_learning_paths(
     org_slug: str,
+    include_inactive: bool = False,
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
     List learning paths for the organization.
-    Instructors/Admins view all learning paths.
-    Learners view public paths plus private paths assigned to cohorts they belong to.
+    Instructors/Admins with view/manage permissions see all learning paths (including inactive when include_inactive=True).
+    Learners view active public paths plus active private paths assigned to cohorts they belong to.
     """
     organization, caller_mem = org_and_mem
-    is_manager = await has_org_permission(caller_mem, "learning_paths.manage", current_user, db)
-
-    stmt = (
-        select(LearningPath)
-        .where(
-            LearningPath.organization_id == organization.id,
-            LearningPath.status == "active",
-        )
-        .order_by(LearningPath.created_at.desc())
+    is_manager = (
+        await has_org_permission(caller_mem, "learning_paths.manage", current_user, db)
+        or await has_org_permission(caller_mem, "learning_paths.view", current_user, db)
     )
+
+    stmt = select(LearningPath).where(LearningPath.organization_id == organization.id)
+    if not (include_inactive and is_manager):
+        stmt = stmt.where(LearningPath.status == "active")
+    stmt = stmt.order_by(LearningPath.created_at.desc())
     all_paths = (await db.execute(stmt)).scalars().all()
 
     if is_manager:
@@ -127,12 +128,38 @@ async def create_learning_path(
     if visibility not in ["public", "private"]:
         visibility = "public"
 
+    lp_status = body.status if body.status in ("active", "inactive", "archived") else "active"
+    if not body.modules or len(body.modules) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A learning path must contain at least one module.",
+        )
+
+    valid_mod_ids = set(
+        (
+            await db.scalars(
+                select(Module.id).where(
+                    Module.owner_organization_id == organization.id,
+                    Module.id.in_(body.modules),
+                    Module.status.in_(ACTIVE_MODULE_STATUSES),
+                )
+            )
+        ).all()
+    )
+    missing = [mid for mid in body.modules if mid not in valid_mod_ids]
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Modules must be active in this organization's curriculum: {missing}",
+        )
+
     lp = LearningPath(
         organization_id=organization.id,
         name=body.name,
         slug=body.slug.strip(),
         description=body.description,
         visibility=visibility,
+        status=lp_status,
         modules=body.modules or [],
         created_by=current_user.id,
     )
@@ -194,8 +221,47 @@ async def update_learning_path(
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Visibility must be 'public' or 'private'")
         lp.visibility = body.visibility
     if body.status is not None:
+        if body.status not in ("active", "inactive", "archived"):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid learning path status")
+        if body.status in ("inactive", "archived") and lp.status == "active":
+            blocking_cohorts = (
+                await db.scalars(
+                    select(Cohort.name).where(
+                        Cohort.organization_id == organization.id,
+                        Cohort.status == "active",
+                        Cohort.learning_paths.contains([lp.id]),
+                    )
+                )
+            ).all()
+            if blocking_cohorts:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Cannot set learning path '{lp.name}' to {body.status} while used by active cohort(s): {', '.join(blocking_cohorts)}",
+                )
         lp.status = body.status
     if body.modules is not None:
+        if len(body.modules) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A learning path must contain at least one module.",
+            )
+        valid_mod_ids = set(
+            (
+                await db.scalars(
+                    select(Module.id).where(
+                        Module.owner_organization_id == organization.id,
+                        Module.id.in_(body.modules),
+                        Module.status.in_(ACTIVE_MODULE_STATUSES),
+                    )
+                )
+            ).all()
+        )
+        missing = [mid for mid in body.modules if mid not in valid_mod_ids]
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Modules must be active in this organization's curriculum: {missing}",
+            )
         lp.modules = body.modules
 
     db.add(lp)
@@ -235,7 +301,7 @@ async def delete_learning_path(
     db: AsyncSession = Depends(get_db),
     _perm: OrganizationMembership = Depends(require_permission("learning_paths.manage")),
 ):
-    """Archive a learning path (requires 'learning_paths.manage')."""
+    """Permanently delete a learning path from the database (requires 'learning_paths.manage')."""
     organization, _ = org_and_mem
     lp = await db.scalar(
         select(LearningPath).where(
@@ -246,19 +312,47 @@ async def delete_learning_path(
     if not lp:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Learning path not found.")
 
-    lp.status = "archived"
-    db.add(lp)
+    if lp.status == "active":
+        blocking_cohorts = (
+            await db.scalars(
+                select(Cohort.name).where(
+                    Cohort.organization_id == organization.id,
+                    Cohort.status == "active",
+                    Cohort.learning_paths.contains([lp.id]),
+                )
+            )
+        ).all()
+        if blocking_cohorts:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot delete learning path '{lp.name}' while used by active cohort(s): {', '.join(blocking_cohorts)}",
+            )
+
+    cohorts_with_lp = (
+        await db.scalars(
+            select(Cohort).where(
+                Cohort.organization_id == organization.id,
+                Cohort.learning_paths.contains([lp.id]),
+            )
+        )
+    ).all()
+    for c in cohorts_with_lp:
+        c.learning_paths = [pid for pid in (c.learning_paths or []) if pid != lp.id]
+        db.add(c)
+
+    lp_slug = lp.slug
+    await db.delete(lp)
     await db.commit()
 
     await log_audit_event(
         db,
         action="learning_path.deleted",
         entity_type="learning_path",
-        entity_id=str(lp.id),
+        entity_id=str(path_id),
         actor_user_id=current_user.id,
         organization_id=organization.id,
-        metadata={"slug": lp.slug},
+        metadata={"slug": lp_slug},
     )
 
-    return MessageResponse(detail="Learning path archived successfully.")
+    return MessageResponse(detail="Learning path deleted successfully.")
 

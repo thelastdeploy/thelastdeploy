@@ -31,7 +31,7 @@ async def list_organization_members(
     org_slug: str,
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_any_permission("members.view", "members.manage", "roles.assign", "cohorts.manage", "analytics.view")),
+    _perm: OrganizationMembership = Depends(require_any_permission("members.view", "members.delete", "roles.assign", "cohorts.view", "cohorts.manage", "cohorts.members.manage", "analytics.view")),
 ):
     """List members of the organization (requires member, role, cohort, or analytics management/view permission)."""
     organization, _ = org_and_mem
@@ -73,9 +73,9 @@ async def update_member_role(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_any_permission("roles.assign", "members.manage")),
+    _perm: OrganizationMembership = Depends(require_permission("roles.assign")),
 ):
-    """Change the role of an organization member (requires 'members.manage' permission)."""
+    """Change the role of an organization member (requires 'roles.assign' permission)."""
     organization, _ = org_and_mem
     stmt = (
         select(OrganizationMembership)
@@ -170,9 +170,9 @@ async def remove_organization_member(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_permission("members.manage")),
+    _perm: OrganizationMembership = Depends(require_permission("members.delete")),
 ):
-    """Remove a member from the organization (requires 'members.manage' permission)."""
+    """Remove a member from the organization (requires 'members.delete' permission)."""
     organization, _ = org_and_mem
     if current_user.id == user_id:
         raise HTTPException(
@@ -238,7 +238,7 @@ async def batch_update_member_roles(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_any_permission("roles.assign", "members.manage")),
+    _perm: OrganizationMembership = Depends(require_permission("roles.assign")),
 ):
     """Batch update roles for multiple organization members atomically with final-state anti-lockout check."""
     organization, _ = org_and_mem
@@ -308,7 +308,7 @@ async def bulk_remove_organization_members(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_permission("members.manage")),
+    _perm: OrganizationMembership = Depends(require_permission("members.delete")),
 ):
     """Bulk remove multiple members from the organization with self and anti-lockout guards."""
     organization, _ = org_and_mem

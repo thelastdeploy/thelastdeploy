@@ -260,10 +260,10 @@ export function OrgMembersTab({
                 title={allSelected ? "Deselect all visible members" : "Select all visible members"}
               />
             </div>
-            <div className="col-span-4">Member</div>
+            <div className={canManageMembers ? "col-span-4" : "col-span-5"}>Member</div>
             <div className="col-span-3">Role</div>
-            <div className="col-span-2">Joined Date</div>
-            <div className="col-span-2 text-right">Actions</div>
+            <div className={canManageMembers ? "col-span-2" : "col-span-3"}>Joined Date</div>
+            {canManageMembers && <div className="col-span-2 text-right">Actions</div>}
           </div>
           <div className="matrix-line-h bottom-0" />
         </div>
@@ -307,7 +307,7 @@ export function OrgMembersTab({
                         title={`Select ${m.username}`}
                       />
                     </div>
-                    <div className="col-span-4 min-w-0">
+                    <div className={canManageMembers ? "col-span-4 min-w-0" : "col-span-5 min-w-0"}>
                       <div className="font-bold text-foreground truncate">{m.username}</div>
                       <div className="text-[11px] text-muted-foreground font-mono truncate">
                         {m.email}
@@ -346,11 +346,11 @@ export function OrgMembersTab({
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="col-span-2 font-mono text-[11px] text-muted-foreground">
+                    <div className={canManageMembers ? "col-span-2 font-mono text-[11px] text-muted-foreground" : "col-span-3 font-mono text-[11px] text-muted-foreground"}>
                       {new Date(m.joined_at).toLocaleDateString()}
                     </div>
-                    <div className="col-span-2 flex items-center justify-end gap-2">
-                      {canManageMembers && (
+                    {canManageMembers && (
+                      <div className="col-span-2 flex items-center justify-end gap-2">
                         <Button
                           size="sm"
                           variant="ghost"
@@ -368,8 +368,8 @@ export function OrgMembersTab({
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Delete</span>
                         </Button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                   {!isLast && <div className="matrix-line-h bottom-0" />}
                 </div>

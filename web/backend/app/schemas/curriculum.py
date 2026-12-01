@@ -61,6 +61,7 @@ class ModuleListItem(BaseModel):
     author: AuthorInfo
     status: str = "verified"
     is_official_verified: bool = False
+    is_active: bool = True
 
 
 class ModuleListResponse(BaseModel):
@@ -82,6 +83,7 @@ class ModuleDetail(BaseModel):
     author: AuthorInfo
     status: str = "verified"
     is_official_verified: bool = False
+    is_active: bool = True
 
 
 class ModuleSummary(BaseModel):
@@ -99,6 +101,12 @@ class ModuleSummary(BaseModel):
     author: AuthorInfo
     status: str = "verified"
     is_official_verified: bool = False
+    is_active: bool = True
+
+
+class ModuleStatusUpdateRequest(BaseModel):
+    is_active: bool | None = None
+    is_verified: bool | None = None
 
 
 class VerifyLabXP(BaseModel):

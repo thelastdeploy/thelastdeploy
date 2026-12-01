@@ -122,7 +122,10 @@ export default function LearningPathsPage() {
                             }`}
                           >
                             {/* Sharp-Cornered Inset Tile (100% invisible when idle, inset highlight when hovered) */}
-                            <div className="matrix-hover-cell w-full h-full min-h-[300px] p-6 sm:p-7 rounded-none flex flex-col justify-between">
+                            <Link
+                              href={`/paths/${path.id}?org=${encodeURIComponent(activeOrg)}`}
+                              className="matrix-hover-cell w-full h-full min-h-[210px] p-6 sm:p-7 rounded-none flex flex-col justify-between cursor-pointer"
+                            >
                               <div className="space-y-4">
                                 <div className="flex items-start justify-between gap-4">
                                   <div className="flex items-center gap-3">
@@ -142,52 +145,29 @@ export default function LearningPathsPage() {
                                     </div>
                                   </div>
                                   <span
-                                    className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-none font-bold"
+                                    className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-none font-bold shrink-0"
                                     style={{
                                       backgroundColor: `${theme.border}15`,
                                       color: theme.text,
                                     }}
                                   >
-                                    {path.status}
+                                    {path.modules?.length || 0} {(path.modules?.length || 0) === 1 ? "module" : "modules"}
                                   </span>
                                 </div>
 
                                 <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                                   {path.description || "A complete sequential mastery journey through essential DevOps architecture and automation practices."}
                                 </p>
-
-                                {/* Modules sequential checklist */}
-                                <div className="space-y-2 pt-1">
-                                  <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
-                                    Curriculum Modules:
-                                  </div>
-                                  <div className="space-y-1.5">
-                                    {path.modules && path.modules.length > 0 ? (
-                                      path.modules.map((modSlug, idx) => {
-                                        const modInfo = Array.isArray(modules) ? modules.find((m) => m.id === modSlug) : undefined;
-                                        return (
-                                          <Link
-                                            key={modSlug}
-                                            href={`/modules/${modSlug}`}
-                                            className="flex items-center justify-between p-2 rounded-none bg-muted/40 hover:bg-muted text-xs font-medium text-foreground transition-colors group/mod"
-                                          >
-                                            <div className="flex items-center gap-2.5 truncate">
-                                              <span className="h-5 w-5 rounded-none bg-background flex items-center justify-center text-[10px] font-mono font-bold text-muted-foreground group-hover/mod:text-foreground">
-                                                {idx + 1}
-                                              </span>
-                                              <span className="truncate">{modInfo?.title || modSlug}</span>
-                                            </div>
-                                            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground group-hover/mod:text-foreground shrink-0" />
-                                          </Link>
-                                        );
-                                      })
-                                    ) : (
-                                      <p className="text-xs text-muted-foreground italic">No modules linked yet.</p>
-                                    )}
-                                  </div>
-                                </div>
                               </div>
-                            </div>
+
+                              <div className="pt-4 mt-4 border-t border-border/40 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <BookOpen className="h-3.5 w-3.5" />
+                                  <span className="capitalize">{path.visibility} track</span>
+                                </span>
+                                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-[var(--accent-primary)] transition-colors" />
+                              </div>
+                            </Link>
                           </div>
                         );
                       })}

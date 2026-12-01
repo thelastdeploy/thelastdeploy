@@ -28,7 +28,13 @@ export interface AuthorInfo {
   is_official: boolean;
 }
 
-export type ModuleStatus = "draft" | "published" | "pending" | "verified";
+export type ModuleStatus =
+  | "draft"
+  | "published"
+  | "published_inactive"
+  | "pending"
+  | "verified"
+  | "verified_inactive";
 
 export interface Module {
   id: string;
@@ -44,6 +50,7 @@ export interface Module {
   author: AuthorInfo;
   status?: ModuleStatus;
   is_official_verified?: boolean;
+  is_active?: boolean;
 }
 
 export interface ModuleDetail extends Module {

@@ -9,6 +9,7 @@ import type { InvitationResponse, InvitationStatsResponse } from "@/lib/types";
 interface OrgInvitationsTabProps {
   invitations: InvitationResponse[];
   invitationStats: InvitationStatsResponse | null;
+  canManageInvitations?: boolean;
   onOpenInviteModal: () => void;
   onRevokeInvite: (id: number, email?: string) => void;
 }
@@ -16,6 +17,7 @@ interface OrgInvitationsTabProps {
 export function OrgInvitationsTab({
   invitations,
   invitationStats,
+  canManageInvitations = false,
   onOpenInviteModal,
   onRevokeInvite,
 }: OrgInvitationsTabProps) {
@@ -34,26 +36,28 @@ export function OrgInvitationsTab({
 
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-foreground">Active &amp; Past Invitations</h3>
-        <Button
-          size="sm"
-          onClick={onOpenInviteModal}
-          className="rounded-none bg-[var(--accent-primary)] text-black hover:opacity-90 font-bold text-xs h-8 cursor-pointer gap-1.5"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>New Invite</span>
-        </Button>
+        {canManageInvitations && (
+          <Button
+            size="sm"
+            onClick={onOpenInviteModal}
+            className="rounded-none bg-[var(--accent-primary)] text-black hover:opacity-90 font-bold text-xs h-8 cursor-pointer gap-1.5"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>New Invite</span>
+          </Button>
+        )}
       </div>
 
       <div className="relative overflow-visible">
         <div className="relative">
           <div className="grid grid-cols-12 gap-3 px-4 py-3 text-muted-foreground font-mono uppercase text-[10px] font-semibold">
-            <div className="col-span-3">Recipient Email</div>
+            <div className={canManageInvitations ? "col-span-3" : "col-span-4"}>Recipient Email</div>
             <div className="col-span-2">Code</div>
             <div className="col-span-1">Role</div>
             <div className="col-span-2">Target Cohort</div>
             <div className="col-span-2">Status</div>
             <div className="col-span-1">Expires</div>
-            <div className="col-span-1 text-right">Actions</div>
+            {canManageInvitations && <div className="col-span-1 text-right">Actions</div>}
           </div>
           <div className="matrix-line-h bottom-0" />
         </div>
@@ -67,7 +71,7 @@ export function OrgInvitationsTab({
             invitations.map((inv, idx) => (
               <div key={inv.id} className="relative">
                 <div className="grid grid-cols-12 gap-3 px-4 py-3.5 items-center text-xs">
-                  <div className="col-span-3 font-mono font-medium text-foreground truncate">
+                  <div className={`${canManageInvitations ? "col-span-3" : "col-span-4"} font-mono font-medium text-foreground truncate`}>
                     {inv.email}
                   </div>
                   <div className="col-span-2 font-mono text-[11px] text-muted-foreground truncate">
@@ -93,18 +97,20 @@ export function OrgInvitationsTab({
                   <div className="col-span-1 font-mono text-[11px] text-muted-foreground">
                     {new Date(inv.expires_at).toLocaleDateString()}
                   </div>
-                  <div className="col-span-1 text-right">
-                    {inv.status === "pending" && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => onRevokeInvite(inv.id, inv.email)}
-                        className="h-7 text-xs text-destructive hover:bg-destructive/10 rounded-none cursor-pointer"
-                      >
-                        Revoke
-                      </Button>
-                    )}
-                  </div>
+                  {canManageInvitations && (
+                    <div className="col-span-1 text-right">
+                      {inv.status === "pending" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => onRevokeInvite(inv.id, inv.email)}
+                          className="h-7 text-xs text-destructive hover:bg-destructive/10 rounded-none cursor-pointer"
+                        >
+                          Revoke
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {idx < invitations.length - 1 && <div className="matrix-line-h bottom-0" />}
               </div>

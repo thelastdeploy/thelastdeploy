@@ -41,6 +41,7 @@ from app.models import (
     SectionProgress,
     User,
 )
+from app.services.curriculum.helpers import VERIFIED_MODULE_STATUSES, is_module_verified
 
 
 class OrgAnalyticsReporting:
@@ -76,12 +77,12 @@ class OrgAnalyticsReporting:
         avail_mods = (
             await db.execute(
                 select(Module.id, Module.status).where(
-                    or_(Module.status == "verified", Module.owner_organization_id == org.id)
+                    or_(Module.status.in_(VERIFIED_MODULE_STATUSES), Module.owner_organization_id == org.id)
                 )
             )
         ).all()
         total_modules_available = len(avail_mods)
-        total_verified_modules = sum(1 for m in avail_mods if m.status == "verified")
+        total_verified_modules = sum(1 for m in avail_mods if is_module_verified(m.status))
         total_unverified_modules = total_modules_available - total_verified_modules
 
         total_completed_labs = await db.scalar(
@@ -525,7 +526,7 @@ class OrgAnalyticsReporting:
     async def get_content_analytics(db: AsyncSession, org: Organization) -> ContentAnalyticsResponse:
         modules = (
             await db.execute(
-                select(Module).where(or_(Module.status == "verified", Module.owner_organization_id == org.id))
+                select(Module).where(or_(Module.status.in_(VERIFIED_MODULE_STATUSES), Module.owner_organization_id == org.id))
             )
         ).scalars().all()
         sections = (
@@ -607,7 +608,7 @@ class OrgAnalyticsReporting:
         unverified_lab_comps = 0
 
         for m in modules:
-            is_verified = m.status == "verified"
+            is_verified = is_module_verified(m.status)
             is_tld = m.owner_organization_id == 1 or m.owner_organization_id is None
             if is_verified:
                 verified_mod_count += 1

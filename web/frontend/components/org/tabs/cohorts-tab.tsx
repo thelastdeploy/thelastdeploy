@@ -1,25 +1,35 @@
+// web/frontend/components/org/tabs/cohorts-tab.tsx
+
 "use client";
 
 import React from "react";
-import { Plus, UserPlus, Users } from "lucide-react";
+import { Pencil, Plus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import type { CohortResponse } from "@/lib/types";
 
 interface OrgCohortsTabProps {
   cohorts: CohortResponse[];
-  canInvite?: boolean;
+  canManageCohorts?: boolean;
   onOpenCohortModal: () => void;
+  onEditCohort: (cohort: CohortResponse) => void;
   onViewRoster: (cohort: CohortResponse) => void;
-  onInviteToCohort: (cohortId: number) => void;
 }
+
+const STATUS_BADGE_STYLES: Record<string, string> = {
+  active: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+  upcoming: "bg-sky-500/10 text-sky-500 border-sky-500/20",
+  inactive: "bg-muted text-muted-foreground border-border",
+  completed: "bg-purple-500/10 text-purple-400 border-purple-500/20",
+  archived: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+};
 
 export function OrgCohortsTab({
   cohorts,
-  canInvite = false,
+  canManageCohorts = false,
   onOpenCohortModal,
+  onEditCohort,
   onViewRoster,
-  onInviteToCohort,
 }: OrgCohortsTabProps) {
   return (
     <div className="space-y-6">
@@ -30,30 +40,42 @@ export function OrgCohortsTab({
             Group students into learning cohorts with start and end dates.
           </p>
         </div>
-        <Button
-          size="sm"
-          onClick={onOpenCohortModal}
-          className="rounded-none bg-[var(--accent-primary)] text-black hover:opacity-90 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>New Cohort</span>
-        </Button>
+        {canManageCohorts && (
+          <Button
+            size="sm"
+            onClick={onOpenCohortModal}
+            className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black hover:opacity-90 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>New Cohort</span>
+          </Button>
+        )}
       </div>
 
       {cohorts.length === 0 ? (
-        <EmptyState description='No cohorts created yet. Click "New Cohort" to create one.' />
+        <EmptyState
+          description={
+            canManageCohorts
+              ? 'No cohorts created yet. Click "New Cohort" to create one.'
+              : "No cohorts created yet."
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 relative overflow-visible">
           {cohorts.map((c, idx) => {
             const isLastRow = idx >= cohorts.length - (cohorts.length % 2 === 0 ? 2 : 1);
             const isRightCol = idx % 2 === 1;
+            const badgeStyle = STATUS_BADGE_STYLES[c.status] || STATUS_BADGE_STYLES.inactive;
+
             return (
               <div key={c.id} className="relative">
                 <div className="p-6 flex flex-col justify-between gap-4 h-full">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <h4 className="text-base font-bold text-foreground">{c.name}</h4>
-                      <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-none bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-bold">
+                      <span
+                        className={`text-[10px] uppercase font-mono px-2 py-0.5 rounded-none border font-bold ${badgeStyle}`}
+                      >
                         {c.status}
                       </span>
                     </div>
@@ -79,24 +101,22 @@ export function OrgCohortsTab({
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => onViewRoster(c)}
+                      onClick={() => onEditCohort(c)}
                       className="flex-1 text-xs font-semibold rounded-none border-border h-8 cursor-pointer gap-1.5"
                     >
-                      <Users className="h-3.5 w-3.5" />
-                      <span>View Student Roster</span>
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>{canManageCohorts ? "Manage Cohort" : "View Cohort"}</span>
                     </Button>
-                    {canInvite && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onInviteToCohort(c.id)}
-                        className="text-xs font-semibold rounded-none border-border h-8 px-3 cursor-pointer gap-1.5"
-                        title="Invite directly to this cohort"
-                      >
-                        <UserPlus className="h-3.5 w-3.5" />
-                        <span>Invite</span>
-                      </Button>
-                    )}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onViewRoster(c)}
+                      className="text-xs font-semibold rounded-none border-border h-8 px-3 cursor-pointer gap-1.5"
+                      title="Quick view student roster"
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      <span>Roster</span>
+                    </Button>
                   </div>
                 </div>
                 {!isRightCol && <div className="matrix-line-v right-0 hidden md:block" />}

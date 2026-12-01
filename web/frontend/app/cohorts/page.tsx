@@ -164,7 +164,10 @@ export default function CohortsPage() {
                             }`}
                           >
                             {/* Sharp-Cornered Inset Tile (100% invisible when idle, inset highlight when hovered) */}
-                            <div className="matrix-hover-cell w-full h-full min-h-[300px] p-6 sm:p-7 rounded-none flex flex-col justify-between">
+                            <Link
+                              href={`/cohorts/${cohort.id}?org=${encodeURIComponent(activeOrg)}`}
+                              className="matrix-hover-cell w-full h-full min-h-[300px] p-6 sm:p-7 rounded-none flex flex-col justify-between"
+                            >
                               <div className="space-y-4">
                                 <div className="flex items-start justify-between gap-4">
                                   <div className="flex items-center gap-3">
@@ -181,14 +184,9 @@ export default function CohortsPage() {
                                       <h3 className="font-bold text-lg text-foreground group-hover:text-foreground transition-colors">
                                         {cohort.name}
                                       </h3>
-                                      <div className="flex items-center gap-2 mt-0.5">
-                                        <span
-                                          className={`flex h-2 w-2 rounded-full ${isActive ? "bg-emerald-500 animate-pulse" : "bg-sky-500"}`}
-                                        />
-                                        <span className="text-[11px] font-mono capitalize text-muted-foreground">
-                                          {cohort.status} Cohort
-                                        </span>
-                                      </div>
+                                      <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                                        {assignedPaths.length} learning {assignedPaths.length === 1 ? "path" : "paths"}
+                                      </p>
                                     </div>
                                   </div>
                                 </div>
@@ -213,7 +211,7 @@ export default function CohortsPage() {
                                   </div>
                                 </div>
                               </div>
-                            </div>
+                            </Link>
                           </div>
                         );
                       })}
