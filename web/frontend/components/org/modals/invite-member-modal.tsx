@@ -97,11 +97,11 @@ export function InviteMemberModal({
               onValueChange={(val) => onCohortChange(val === "none" ? null : parseInt(val, 10))}
             >
               <SelectTrigger className="w-full h-9 text-xs rounded-none">
-                <SelectValue placeholder="Whole Organization (No specific cohort)" />
+                <SelectValue placeholder="Whole Organization" />
               </SelectTrigger>
               <SelectContent className="rounded-none">
                 <SelectItem value="none" className="rounded-none">
-                  Whole Organization (No specific cohort)
+                  Whole Organization
                 </SelectItem>
                 {cohorts.map((c) => (
                   <SelectItem key={c.id} value={String(c.id)} className="rounded-none">

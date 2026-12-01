@@ -32,7 +32,7 @@ class Module(Base):
     shared_seed: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     author_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
     updated_by: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
-    status: Mapped[str] = mapped_column(String(20), default="draft", server_default="draft", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="draft", server_default="draft", nullable=False)
     content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -13,6 +13,23 @@ from app.models import (
     SectionProgress,
 )
 
+ACTIVE_MODULE_STATUSES = ("verified", "published")
+VERIFIED_MODULE_STATUSES = ("verified", "verified_inactive")
+
+
+def is_module_active(status: str | None) -> bool:
+    return status in ACTIVE_MODULE_STATUSES
+
+
+def is_module_verified(status: str | None) -> bool:
+    return status in VERIFIED_MODULE_STATUSES
+
+
+def compose_module_status(is_verified: bool, is_active: bool) -> str:
+    if is_verified:
+        return "verified" if is_active else "verified_inactive"
+    return "published" if is_active else "published_inactive"
+
 
 async def get_organizations_using_content(
     db: AsyncSession,

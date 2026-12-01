@@ -16,6 +16,7 @@ from app.models import (
 )
 from app.schemas import RejectModulePayload, VerifyModulePayload
 from app.services.audit import log_audit_event
+from app.services.curriculum.helpers import compose_module_status, is_module_active, is_module_verified
 from app.services.xp import calculate_module_total_xp, recalculate_membership_xp
 
 
@@ -77,7 +78,7 @@ async def verify_module_submission(
         total_xp = calculate_module_total_xp(sections_found, labs_found)
 
     module.total_xp = total_xp
-    module.status = "verified"
+    module.status = compose_module_status(is_verified=True, is_active=is_module_active(module.status))
     db.add(module)
     await db.flush()
 
@@ -167,7 +168,7 @@ async def reject_module_submission(
 
     await _require_module_verifier(module, current_user, db)
 
-    if module.status == "verified":
+    if is_module_verified(module.status):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot reject an already verified module.")
 
     module.status = "draft"

@@ -17,6 +17,7 @@ class CohortMemberResponse(BaseModel):
 class CohortCreateRequest(BaseModel):
     name: str
     description: str | None = None
+    status: str = "active"
     learning_paths: list[int] = []
     starts_at: datetime
     ends_at: datetime
@@ -52,6 +53,7 @@ class LearningPathCreateRequest(BaseModel):
     slug: str
     description: str | None = None
     visibility: str | None = None  # 'public' or 'private', falls back to Module E setting
+    status: str = "active"
     modules: list[str] = []
 
 

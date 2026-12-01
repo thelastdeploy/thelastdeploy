@@ -30,8 +30,17 @@ export function Navbar() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const isDark = document.documentElement.classList.contains("dark");
-      setTheme(isDark ? "dark" : "light");
+      const savedTheme = localStorage.getItem("tld:theme");
+      if (savedTheme === "light") {
+        document.documentElement.classList.remove("dark");
+        setTheme("light");
+      } else if (savedTheme === "dark") {
+        document.documentElement.classList.add("dark");
+        setTheme("dark");
+      } else {
+        const isDark = document.documentElement.classList.contains("dark");
+        setTheme(isDark ? "dark" : "light");
+      }
       setActiveOrg(api.getSelectedOrg());
 
       if (user) {

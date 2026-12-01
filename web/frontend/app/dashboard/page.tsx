@@ -268,30 +268,48 @@ export default function DashboardPage() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border/50 border-t border-border/50">
-                {recentPaths.map((lp) => (
-                  <Link key={lp.id} href="/paths" className="block">
-                    <div className="matrix-hover-cell p-4 h-full flex flex-col justify-between gap-3 cursor-pointer">
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5 gap-2">
-                          <span className="font-bold text-sm text-foreground">{lp.name}</span>
-                          <span className="text-[10px] font-mono text-[var(--accent-primary)] bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 px-2 py-0.5 rounded-none shrink-0">
-                            {lp.module_count} modules
-                          </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 relative overflow-visible">
+                {recentPaths.map((lp, idx) => {
+                  const isRightCol = idx % 2 === 1;
+                  const isLastItem = idx === recentPaths.length - 1;
+                  const isLastRowMd =
+                    idx >= recentPaths.length - (recentPaths.length % 2 === 0 ? 2 : 1);
+
+                  return (
+                    <div key={lp.id} className="relative p-2.5">
+                      <Link
+                        href={`/paths/${lp.id}?org=${encodeURIComponent(selectedOrg || "tld")}`}
+                        className="block h-full"
+                      >
+                        <div className="matrix-hover-cell p-4 h-full flex flex-col justify-between gap-3 cursor-pointer">
+                          <div>
+                            <div className="flex items-center justify-between mb-1.5 gap-2">
+                              <span className="font-bold text-sm text-foreground">{lp.name}</span>
+                              <span className="text-[10px] font-mono text-[var(--accent-primary)] bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 px-2 py-0.5 rounded-none shrink-0">
+                                {lp.module_count} modules
+                              </span>
+                            </div>
+                            {lp.description && (
+                              <p className="text-xs text-muted-foreground line-clamp-2">
+                                {lp.description}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
+                            <BookOpen className="h-3.5 w-3.5" />
+                            <span>Custom Curriculum</span>
+                          </div>
                         </div>
-                        {lp.description && (
-                          <p className="text-xs text-muted-foreground line-clamp-2">
-                            {lp.description}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
-                        <BookOpen className="h-3.5 w-3.5" />
-                        <span>Custom Curriculum</span>
-                      </div>
+                      </Link>
+                      {!isRightCol && <div className="matrix-line-v right-0 hidden md:block" />}
+                      {!isLastItem && (
+                        <div
+                          className={`matrix-line-h bottom-0 ${isLastRowMd ? "md:hidden" : ""}`}
+                        />
+                      )}
                     </div>
-                  </Link>
-                ))}
+                  );
+                })}
               </div>
 
               {(hasModules || hasLabs) && <div className="matrix-line-h bottom-0" />}
@@ -487,33 +505,39 @@ export default function DashboardPage() {
                   Browse all <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>
-              <div className="divide-y divide-border/50 border-t border-border/50">
-                {recentCohorts.map((c) => (
-                  <Link key={c.id} href="/cohorts" className="block">
-                    <div className="matrix-hover-cell px-3 py-3 space-y-1.5 cursor-pointer">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-sm text-foreground truncate">
-                          {c.name}
-                        </span>
-                        <span
-                          className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-none uppercase shrink-0 ${
-                            c.status === "active"
-                              ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
-                              : "bg-muted text-muted-foreground border border-border"
-                          }`}
-                        >
-                          {c.status}
-                        </span>
+              <div className="relative overflow-visible">
+                {recentCohorts.map((c, idx) => (
+                  <div key={c.id} className="relative py-2">
+                    <Link
+                      href={`/cohorts/${c.id}?org=${encodeURIComponent(selectedOrg || "tld")}`}
+                      className="block"
+                    >
+                      <div className="matrix-hover-cell px-3 py-3 space-y-1.5 cursor-pointer">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-foreground truncate">
+                            {c.name}
+                          </span>
+                          <span
+                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-none uppercase shrink-0 ${
+                              c.status === "active"
+                                ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
+                                : "bg-muted text-muted-foreground border border-border"
+                            }`}
+                          >
+                            {c.status}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
+                          <Calendar className="h-3 w-3 shrink-0" />
+                          <span>
+                            {c.starts_at ? new Date(c.starts_at).toLocaleDateString() : "Immediate"} -{" "}
+                            {c.ends_at ? new Date(c.ends_at).toLocaleDateString() : "Ongoing"}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground">
-                        <Calendar className="h-3 w-3 shrink-0" />
-                        <span>
-                          {c.starts_at ? new Date(c.starts_at).toLocaleDateString() : "Immediate"} -{" "}
-                          {c.ends_at ? new Date(c.ends_at).toLocaleDateString() : "Ongoing"}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
+                    </Link>
+                    {idx < recentCohorts.length - 1 && <div className="matrix-line-h bottom-0" />}
+                  </div>
                 ))}
               </div>
             </div>

@@ -16,6 +16,7 @@ from app.models import (
     Organization, OrganizationMembership
 )
 from app.services import log_audit_event
+from app.services.curriculum.helpers import is_module_verified
 from app.settings.service import SettingsService
 from app.schemas import (
     BuilderModuleInput,
@@ -245,7 +246,7 @@ async def publish_module_from_cli(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Module ID is already taken by another author in this organization",
             )
-        if existing_module.status == "verified":
+        if is_module_verified(existing_module.status):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Cannot modify or overwrite an officially verified module.",
@@ -435,7 +436,7 @@ async def publish_module_from_cli(
         id=module.id,
         title=module.title,
         status=module.status,
-        is_official_verified=(module.status == "verified"),
+        is_official_verified=is_module_verified(module.status),
         total_sections=module.total_sections,
         total_xp=module.total_xp,
         created_at=module.created_at,
@@ -463,7 +464,7 @@ async def list_my_modules(
             total_sections=m.total_sections,
             total_xp=m.total_xp,
             status=m.status,
-            is_official_verified=(m.status == "verified"),
+            is_official_verified=is_module_verified(m.status),
             created_at=m.created_at,
             submitted_at=m.submitted_at,
         )
@@ -490,7 +491,7 @@ async def delete_module(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 
     # Only unverified modules can be deleted
-    if module.status == "verified":
+    if is_module_verified(module.status):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot delete a verified module."
@@ -531,7 +532,7 @@ async def submit_module_for_verification(
     if module.author_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 
-    if module.status == "verified":
+    if is_module_verified(module.status):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Module is already verified.")
 
     if not module.sections or len(module.sections) == 0:

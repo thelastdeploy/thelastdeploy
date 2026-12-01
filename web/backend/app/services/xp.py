@@ -12,6 +12,7 @@ from app.models import (
     SectionProgress,
     User,
 )
+from app.services.curriculum.helpers import VERIFIED_MODULE_STATUSES
 
 
 def calculate_module_total_xp(sections: list[Section], labs: list[Lab]) -> int:
@@ -48,7 +49,7 @@ async def recalculate_membership_xp(
         await db.execute(
             select(Module.sections).where(
                 Module.owner_organization_id.in_(target_orgs),
-                Module.status == "verified",
+                Module.status.in_(VERIFIED_MODULE_STATUSES),
             )
         )
     ).all()

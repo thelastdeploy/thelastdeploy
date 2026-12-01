@@ -104,26 +104,70 @@ export const orgApi = {
   getCohortMembers: (orgSlug: string, cohortId: number) =>
     request<CohortMemberResponse[]>(`/organizations/${orgSlug}/cohorts/${cohortId}/members`),
 
+  addCohortMember: (orgSlug: string, cohortId: number, userId: number) =>
+    request<CohortMemberResponse>(`/organizations/${orgSlug}/cohorts/${cohortId}/members`, {
+      method: "POST",
+      body: JSON.stringify({ user_id: userId }),
+    }),
+
+  removeCohortMember: (orgSlug: string, cohortId: number, userId: number) =>
+    request<{ detail: string }>(`/organizations/${orgSlug}/cohorts/${cohortId}/members/${userId}`, {
+      method: "DELETE",
+    }),
+
   getOrganization: (orgSlug: string) =>
     request<OrganizationResponse>(`/organizations/${orgSlug}`),
 
   getOrganizationMembers: (orgSlug: string) =>
     request<OrganizationMemberResponse[]>(`/organizations/${orgSlug}/members`),
 
-  getCohorts: (orgSlug: string) =>
-    request<CohortResponse[]>(`/organizations/${orgSlug}/cohorts`),
+  getCohorts: (orgSlug: string, includeInactive = false) =>
+    request<CohortResponse[]>(
+      `/organizations/${orgSlug}/cohorts${includeInactive ? "?include_inactive=true" : ""}`
+    ),
 
   createCohort: (
     orgSlug: string,
-    data: { name: string; description?: string; starts_at: string; ends_at: string; learning_paths?: number[] }
+    data: {
+      name: string;
+      description?: string;
+      status?: string;
+      starts_at: string;
+      ends_at: string;
+      learning_paths?: number[];
+    }
   ) =>
     request<CohortResponse>(`/organizations/${orgSlug}/cohorts`, {
       method: "POST",
       body: JSON.stringify(data),
     }),
 
-  getLearningPaths: (orgSlug: string) =>
-    request<LearningPathResponse[]>(`/organizations/${orgSlug}/learning-paths`),
+  updateCohort: (
+    orgSlug: string,
+    cohortId: number,
+    data: {
+      name?: string;
+      description?: string;
+      status?: string;
+      starts_at?: string;
+      ends_at?: string;
+      learning_paths?: number[];
+    }
+  ) =>
+    request<CohortResponse>(`/organizations/${orgSlug}/cohorts/${cohortId}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
+  deleteCohort: (orgSlug: string, cohortId: number) =>
+    request<{ detail: string }>(`/organizations/${orgSlug}/cohorts/${cohortId}`, {
+      method: "DELETE",
+    }),
+
+  getLearningPaths: (orgSlug: string, includeInactive = false) =>
+    request<LearningPathResponse[]>(
+      `/organizations/${orgSlug}/learning-paths${includeInactive ? "?include_inactive=true" : ""}`
+    ),
 
   getOrgCurriculum: (orgSlug: string) =>
     request<Module[]>(`/organizations/${orgSlug}/curriculum`),
@@ -140,6 +184,16 @@ export const orgApi = {
       body: JSON.stringify(data),
     }),
 
+  updateOrgModuleStatus: (
+    orgSlug: string,
+    moduleId: string,
+    data: { is_active?: boolean; is_verified?: boolean }
+  ) =>
+    request<Module>(`/organizations/${orgSlug}/curriculum/${moduleId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
   removeOrgModule: (orgSlug: string, moduleId: string) =>
     request<{ detail: string }>(`/organizations/${orgSlug}/curriculum/${moduleId}`, {
       method: "DELETE",
@@ -147,11 +201,39 @@ export const orgApi = {
 
   createLearningPath: (
     orgSlug: string,
-    data: { name: string; slug: string; description?: string; visibility?: string; modules?: string[] }
+    data: {
+      name: string;
+      slug: string;
+      description?: string;
+      visibility?: string;
+      status?: string;
+      modules?: string[];
+    }
   ) =>
     request<LearningPathResponse>(`/organizations/${orgSlug}/learning-paths`, {
       method: "POST",
       body: JSON.stringify(data),
+    }),
+
+  updateLearningPath: (
+    orgSlug: string,
+    pathId: number,
+    data: {
+      name?: string;
+      description?: string;
+      visibility?: string;
+      status?: string;
+      modules?: string[];
+    }
+  ) =>
+    request<LearningPathResponse>(`/organizations/${orgSlug}/learning-paths/${pathId}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
+  deleteLearningPath: (orgSlug: string, pathId: number) =>
+    request<{ detail: string }>(`/organizations/${orgSlug}/learning-paths/${pathId}`, {
+      method: "DELETE",
     }),
 
   getInvitations: (orgSlug?: string) =>

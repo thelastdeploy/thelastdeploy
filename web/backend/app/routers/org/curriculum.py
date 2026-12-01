@@ -12,9 +12,15 @@ from app.core import (
     has_platform_permission,
     is_user_platform_admin,
 )
-from app.models import Module, Organization, OrganizationMembership, Section, User
-from app.schemas import AdoptModuleRequest, AuthorInfo, MessageResponse, ModuleListItem
+from app.models import LearningPath, Module, Organization, OrganizationMembership, Section, User
+from app.schemas import AdoptModuleRequest, AuthorInfo, MessageResponse, ModuleListItem, ModuleStatusUpdateRequest
 from app.services.audit import log_audit_event
+from app.services.curriculum.helpers import (
+    compose_module_status,
+    is_module_active,
+    is_module_verified,
+)
+from app.services.xp import recalculate_membership_xp
 
 router = APIRouter()
 
@@ -58,7 +64,9 @@ async def list_organization_curriculum(
     current_user: User = Depends(get_current_user),
 ):
     """List all modules belonging to this organization's workspace catalog."""
-    org = await _resolve_org_curriculum_access(org_slug, current_user, db, ("content.publish", "content.verify"))
+    org = await _resolve_org_curriculum_access(
+        org_slug, current_user, db, ("content.view", "content.publish", "content.verify", "content.status.manage")
+    )
 
     stmt = (
         select(Module)
@@ -85,7 +93,8 @@ async def list_organization_curriculum(
             version=m.version,
             author=AuthorInfo(name=m.author.username, is_official=False) if m.author else AuthorInfo(name="The Last Deploy", is_official=True),
             status=m.status,
-            is_official_verified=(m.status == "verified"),
+            is_official_verified=is_module_verified(m.status),
+            is_active=is_module_active(m.status),
         )
         for m in modules
     ]
@@ -239,6 +248,120 @@ async def adopt_tld_module(
         author=AuthorInfo(name="The Last Deploy", is_official=True),
         status=new_mod.status,
         is_official_verified=True,
+    )
+
+
+@router.patch("/{org_slug}/curriculum/{module_id}/status", response_model=ModuleListItem)
+async def update_organization_module_status(
+    org_slug: str,
+    module_id: str,
+    body: ModuleStatusUpdateRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Toggle a module's active/inactive availability and/or verified/unverified status."""
+    required: list[str] = []
+    if body.is_active is not None:
+        required.append("content.status.manage")
+    if body.is_verified is not None:
+        required.append("content.verify")
+    if not required:
+        required = ["content.status.manage", "content.verify"]
+
+    org = await _resolve_org_curriculum_access(org_slug, current_user, db, tuple(required))
+
+    # Enforce per-field permission when both or specific fields are supplied
+    mem = await db.scalar(
+        select(OrganizationMembership).where(
+            OrganizationMembership.organization_id == org.id,
+            OrganizationMembership.user_id == current_user.id,
+            OrganizationMembership.status == "active",
+        )
+    )
+    is_platform_admin = await is_user_platform_admin(current_user, db) or await has_platform_permission(
+        current_user, "platform.organizations.manage", db
+    )
+    if not is_platform_admin:
+        if body.is_active is not None and (not mem or not await has_org_permission(mem, "content.status.manage", current_user, db)):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Requires 'content.status.manage' permission")
+        if body.is_verified is not None and (not mem or not await has_org_permission(mem, "content.verify", current_user, db)):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Requires 'content.verify' permission")
+
+    mod = (
+        await db.execute(
+            select(Module)
+            .options(selectinload(Module.author))
+            .where(Module.id == module_id, Module.owner_organization_id == org.id)
+        )
+    ).scalar_one_or_none()
+    if not mod or mod.status == "draft":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found in this organization")
+
+    target_verified = is_module_verified(mod.status) if body.is_verified is None else body.is_verified
+    target_active = is_module_active(mod.status) if body.is_active is None else body.is_active
+
+    # Propagation guard: cannot deactivate a module used by any active LearningPath in this org
+    if not target_active and is_module_active(mod.status):
+        active_paths = (
+            await db.execute(
+                select(LearningPath.name).where(
+                    LearningPath.organization_id == org.id,
+                    LearningPath.status == "active",
+                    LearningPath.modules.contains([mod.id]),
+                )
+            )
+        ).scalars().all()
+        if active_paths:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot set module '{mod.title}' to inactive while it is used in active learning path(s): {', '.join(active_paths)}",
+            )
+
+    prev_verified = is_module_verified(mod.status)
+    mod.status = compose_module_status(target_verified, target_active)
+    db.add(mod)
+    await db.flush()
+
+    if prev_verified != target_verified:
+        org_mems = (
+            await db.scalars(
+                select(OrganizationMembership.id).where(
+                    OrganizationMembership.organization_id == org.id,
+                    OrganizationMembership.status != "removed",
+                )
+            )
+        ).all()
+        for mid in org_mems:
+            await recalculate_membership_xp(mid, db)
+
+    await db.commit()
+    await db.refresh(mod)
+
+    await log_audit_event(
+        db,
+        action="organization.curriculum.status_updated",
+        entity_type="module",
+        entity_id=mod.id,
+        actor_user_id=current_user.id,
+        organization_id=org.id,
+        metadata={"module_id": mod.id, "status": mod.status, "is_verified": target_verified, "is_active": target_active},
+    )
+
+    return ModuleListItem(
+        id=mod.id,
+        title=mod.title,
+        description=mod.description,
+        topic=mod.topic,
+        difficulty=mod.difficulty,
+        estimated_minutes=mod.estimated_minutes,
+        total_xp=mod.total_xp,
+        total_sections=len(mod.sections or []),
+        completed_sections=0,
+        version=mod.version,
+        author=AuthorInfo(name=mod.author.username, is_official=False) if mod.author else AuthorInfo(name="The Last Deploy", is_official=True),
+        status=mod.status,
+        is_official_verified=target_verified,
+        is_active=target_active,
     )
 
 

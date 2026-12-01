@@ -7,12 +7,14 @@ import type { AccessRequestResponse } from "@/lib/types";
 
 interface OrgAccessRequestsTabProps {
   accessRequests: AccessRequestResponse[];
+  canManageAccessRequests?: boolean;
   onApprove: (id: number) => void;
   onOpenRejectModal: (id: number) => void;
 }
 
 export function OrgAccessRequestsTab({
   accessRequests,
+  canManageAccessRequests = false,
   onApprove,
   onOpenRejectModal,
 }: OrgAccessRequestsTabProps) {
@@ -68,25 +70,29 @@ export function OrgAccessRequestsTab({
                   </div>
                   <div className="col-span-3 flex items-center justify-end gap-2">
                     {req.status === "pending" ? (
-                      <>
-                        <Button
-                          size="sm"
-                          onClick={() => onApprove(req.id)}
-                          className="h-7 px-2.5 text-xs font-bold rounded-none bg-[var(--accent-primary)] text-black hover:opacity-90 cursor-pointer gap-1"
-                        >
-                          <Check className="h-3 w-3" />
-                          <span>Approve</span>
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => onOpenRejectModal(req.id)}
-                          className="h-7 px-2.5 text-xs text-destructive hover:bg-destructive/10 rounded-none cursor-pointer gap-1"
-                        >
-                          <X className="h-3 w-3" />
-                          <span>Reject</span>
-                        </Button>
-                      </>
+                      canManageAccessRequests ? (
+                        <>
+                          <Button
+                            size="sm"
+                            onClick={() => onApprove(req.id)}
+                            className="h-7 px-2.5 text-xs font-bold rounded-none bg-[var(--accent-primary)] text-black hover:opacity-90 cursor-pointer gap-1"
+                          >
+                            <Check className="h-3 w-3" />
+                            <span>Approve</span>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onOpenRejectModal(req.id)}
+                            className="h-7 px-2.5 text-xs text-destructive hover:bg-destructive/10 rounded-none cursor-pointer gap-1"
+                          >
+                            <X className="h-3 w-3" />
+                            <span>Reject</span>
+                          </Button>
+                        </>
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground font-mono">Pending</span>
+                      )
                     ) : (
                       <span className="text-[11px] text-muted-foreground font-mono">Processed</span>
                     )}

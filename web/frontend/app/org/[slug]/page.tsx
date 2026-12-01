@@ -75,7 +75,13 @@ export default function OrgAdminPage() {
   const [org, setOrg] = useState<OrganizationResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<OrgTabKey>("overview");
+  const [activeTab, setActiveTab] = useState<OrgTabKey>(() => {
+    if (typeof window !== "undefined") {
+      const tabParam = new URLSearchParams(window.location.search).get("tab") as OrgTabKey | null;
+      if (tabParam) return tabParam;
+    }
+    return "overview";
+  });
 
   // Domain Data States
   const [members, setMembers] = useState<OrganizationMemberResponse[]>([]);
@@ -186,19 +192,23 @@ export default function OrgAdminPage() {
   useEffect(() => {
     if (!org) return;
     if (activeTab === "analytics" && hasOrgPerm(user, org, "analytics.view")) loadAnalytics();
-    if (activeTab === "members" && hasOrgPerm(user, org, "members.view", "members.manage", "roles.assign")) {
+    if (activeTab === "members" && hasOrgPerm(user, org, "members.view", "members.delete", "roles.assign")) {
       loadMembers();
       if (hasOrgPerm(user, org, "roles.view", "roles.manage", "roles.assign")) loadRolesAndPerms();
     }
     if (activeTab === "roles" && hasOrgPerm(user, org, "roles.view", "roles.manage", "roles.assign")) loadRolesAndPerms();
-    if (activeTab === "invitations" && hasOrgPerm(user, org, "invitations.manage", "members.manage")) {
+    if (activeTab === "invitations" && hasOrgPerm(user, org, "invitations.view", "invitations.manage")) {
       loadInvitations();
+      if (hasOrgPerm(user, org, "invitations.manage")) {
+        loadCohorts();
+        loadLearningPaths();
+      }
       if (hasOrgPerm(user, org, "roles.view", "roles.manage", "roles.assign")) loadRolesAndPerms();
     }
-    if (activeTab === "requests" && hasOrgPerm(user, org, "invitations.manage", "members.manage")) loadAccessRequests();
-    if (activeTab === "cohorts" && hasOrgPerm(user, org, "cohorts.manage")) loadCohorts();
-    if (activeTab === "paths" && hasOrgPerm(user, org, "learning_paths.manage")) loadLearningPaths();
-    if (activeTab === "curriculum" && hasOrgPerm(user, org, "content.publish", "content.verify")) loadCurriculum();
+    if (activeTab === "requests" && hasOrgPerm(user, org, "access_requests.view", "access_requests.manage")) loadAccessRequests();
+    if (activeTab === "cohorts" && hasOrgPerm(user, org, "cohorts.view", "cohorts.manage", "cohorts.members.manage")) loadCohorts();
+    if (activeTab === "paths" && hasOrgPerm(user, org, "learning_paths.view", "learning_paths.manage")) loadLearningPaths();
+    if (activeTab === "curriculum" && hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage")) loadCurriculum();
     if (
       activeTab === "settings" &&
       hasOrgPerm(
@@ -244,10 +254,13 @@ export default function OrgAdminPage() {
 
       setOrg(orgData);
       const canViewOverview = hasOrgPerm(user, orgData, "workspace.overview.view");
-      const canViewMembers = hasOrgPerm(user, orgData, "members.view", "members.manage", "roles.assign", "cohorts.manage", "analytics.view");
-      const canManageCohorts = hasOrgPerm(user, orgData, "cohorts.manage");
-      const canManageInvites = hasOrgPerm(user, orgData, "invitations.manage", "members.manage");
-      const canViewCurriculum = hasOrgPerm(user, orgData, "content.publish", "content.verify");
+      const canViewMembers = hasOrgPerm(user, orgData, "members.view", "members.delete", "roles.assign", "cohorts.view", "cohorts.manage", "cohorts.members.manage", "analytics.view");
+      const canViewCohorts = hasOrgPerm(user, orgData, "cohorts.view", "cohorts.manage", "cohorts.members.manage");
+      const canViewPaths = hasOrgPerm(user, orgData, "learning_paths.view", "learning_paths.manage");
+      const canViewInvites = hasOrgPerm(user, orgData, "invitations.view", "invitations.manage");
+      const canManageInvites = hasOrgPerm(user, orgData, "invitations.manage");
+      const canViewRequests = hasOrgPerm(user, orgData, "access_requests.view", "access_requests.manage");
+      const canViewCurriculum = hasOrgPerm(user, orgData, "content.view", "content.publish", "content.verify", "content.status.manage");
       const canViewRoles = hasOrgPerm(user, orgData, "roles.view", "roles.manage", "roles.assign");
 
       if (!canViewOverview) {
@@ -257,11 +270,13 @@ export default function OrgAdminPage() {
           ? "members"
           : canViewRoles
           ? "roles"
-          : canManageInvites
+          : canViewInvites
           ? "invitations"
-          : canManageCohorts
+          : canViewRequests
+          ? "requests"
+          : canViewCohorts
           ? "cohorts"
-          : hasOrgPerm(user, orgData, "learning_paths.manage")
+          : canViewPaths
           ? "paths"
           : canViewCurriculum
           ? "curriculum"
@@ -275,15 +290,17 @@ export default function OrgAdminPage() {
         }
       }
 
-      const [membersData, cohortsData, invStats, currData, rolesData] = await Promise.all([
+      const [membersData, cohortsData, pathsData, invStats, currData, rolesData] = await Promise.all([
         canViewMembers ? api.getOrganizationMembers(orgSlug).catch(() => []) : Promise.resolve([]),
-        canManageCohorts ? api.getCohorts(orgSlug).catch(() => []) : Promise.resolve([]),
-        canManageInvites ? api.getInvitationStats(orgSlug).catch(() => null) : Promise.resolve(null),
+        canViewCohorts || canManageInvites ? api.getCohorts(orgSlug, canViewCohorts).catch(() => []) : Promise.resolve([]),
+        canViewPaths || canManageInvites ? api.getLearningPaths(orgSlug, canViewPaths).catch(() => []) : Promise.resolve([]),
+        canViewInvites || canViewRequests ? api.getInvitationStats(orgSlug).catch(() => null) : Promise.resolve(null),
         canViewCurriculum ? api.getOrgCurriculum(orgSlug).catch(() => []) : Promise.resolve([]),
         canViewRoles ? api.getOrgRoles(orgSlug).catch(() => []) : Promise.resolve([]),
       ]);
       setMembers(membersData);
       setCohorts(cohortsData);
+      setLearningPaths(pathsData);
       setInvitationStats(invStats);
       setCurriculumModules(currData);
       setOrgRoles(rolesData);
@@ -366,7 +383,7 @@ export default function OrgAdminPage() {
 
   const loadCohorts = async () => {
     try {
-      setCohorts(await api.getCohorts(orgSlug));
+      setCohorts(await api.getCohorts(orgSlug, true));
     } catch (err) {
       console.error(err);
     }
@@ -374,7 +391,7 @@ export default function OrgAdminPage() {
 
   const loadLearningPaths = async () => {
     try {
-      setLearningPaths(await api.getLearningPaths(orgSlug));
+      setLearningPaths(await api.getLearningPaths(orgSlug, true));
     } catch (err) {
       console.error(err);
     }
@@ -636,7 +653,8 @@ export default function OrgAdminPage() {
   };
 
   const [savingSettings, setSavingSettings] = useState(false);
-  const [verifyingModuleId, setVerifyingModuleId] = useState<string | null>(null);
+  const [updatingModuleId, setUpdatingModuleId] = useState<string | null>(null);
+  const [curriculumStatusError, setCurriculumStatusError] = useState<string | null>(null);
 
   const handleSaveSettings = async (updates: { key: string; value: any }[]) => {
     setSavingSettings(true);
@@ -652,15 +670,31 @@ export default function OrgAdminPage() {
     }
   };
 
-  const handleVerifyModule = async (moduleId: string) => {
-    setVerifyingModuleId(moduleId);
+  const handleToggleModuleActive = async (mod: Module) => {
+    const currentlyActive = mod.is_active !== false && !String(mod.status || "").endsWith("_inactive");
+    setUpdatingModuleId(mod.id);
+    setCurriculumStatusError(null);
     try {
-      await api.verifyModule(moduleId);
+      await api.updateOrgModuleStatus(orgSlug, mod.id, { is_active: !currentlyActive });
       await loadCurriculum();
     } catch (err: any) {
-      alert("Failed to verify module: " + err.message);
+      setCurriculumStatusError(err.message || "Failed to update module availability.");
     } finally {
-      setVerifyingModuleId(null);
+      setUpdatingModuleId(null);
+    }
+  };
+
+  const handleToggleModuleVerify = async (mod: Module) => {
+    const currentlyVerified = Boolean(mod.is_official_verified);
+    setUpdatingModuleId(mod.id);
+    setCurriculumStatusError(null);
+    try {
+      await api.updateOrgModuleStatus(orgSlug, mod.id, { is_verified: !currentlyVerified });
+      await loadCurriculum();
+    } catch (err: any) {
+      setCurriculumStatusError(err.message || "Failed to update module verification.");
+    } finally {
+      setUpdatingModuleId(null);
     }
   };
 
@@ -689,16 +723,22 @@ export default function OrgAdminPage() {
   const canViewOverview = hasOrgPerm(user, org, "workspace.overview.view");
   const canViewAnalytics = hasOrgPerm(user, org, "analytics.view");
   const canExportAnalytics = hasOrgPerm(user, org, "analytics.export");
-  const canViewMembers = hasOrgPerm(user, org, "members.view", "members.manage", "roles.assign");
-  const canManageMembers = hasOrgPerm(user, org, "members.manage");
+  const canViewMembers = hasOrgPerm(user, org, "members.view", "members.delete", "roles.assign");
+  const canManageMembers = hasOrgPerm(user, org, "members.delete");
   const canAssignRoles = hasOrgPerm(user, org, "roles.assign");
   const canViewRoles = hasOrgPerm(user, org, "roles.view", "roles.manage", "roles.assign");
   const canManageRoles = hasOrgPerm(user, org, "roles.manage");
-  const canManageInvitations = hasOrgPerm(user, org, "invitations.manage", "members.manage");
+  const canViewInvitations = hasOrgPerm(user, org, "invitations.view", "invitations.manage");
+  const canManageInvitations = hasOrgPerm(user, org, "invitations.manage");
+  const canViewAccessRequests = hasOrgPerm(user, org, "access_requests.view", "access_requests.manage");
+  const canManageAccessRequests = hasOrgPerm(user, org, "access_requests.manage");
+  const canViewCohorts = hasOrgPerm(user, org, "cohorts.view", "cohorts.manage", "cohorts.members.manage");
   const canManageCohorts = hasOrgPerm(user, org, "cohorts.manage");
+  const canViewPaths = hasOrgPerm(user, org, "learning_paths.view", "learning_paths.manage");
   const canManagePaths = hasOrgPerm(user, org, "learning_paths.manage");
-  const canViewCurriculum = hasOrgPerm(user, org, "content.publish", "content.verify");
+  const canViewCurriculum = hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage");
   const canPublishCurriculum = hasOrgPerm(user, org, "content.publish");
+  const canManageContentStatus = hasOrgPerm(user, org, "content.status.manage");
   const canVerifyCurriculum = hasOrgPerm(user, org, "content.verify");
   const canViewSettings = hasOrgPerm(
     user,
@@ -750,22 +790,22 @@ export default function OrgAdminPage() {
           label: "Invitations",
           count: invitationStats?.pending,
           icon: Mail,
-          visible: canManageInvitations,
+          visible: canViewInvitations,
         },
         {
           key: "requests",
           label: "Access Requests",
           count: accessRequests.filter((r) => r.status === "pending").length,
           icon: ShieldCheck,
-          visible: canManageInvitations,
+          visible: canViewAccessRequests,
         },
       ],
     },
     {
       heading: "Learning",
       items: [
-        { key: "cohorts", label: "Cohorts", count: cohorts.length, icon: GraduationCap, visible: canManageCohorts },
-        { key: "paths", label: "Learning Paths", count: learningPaths.length, icon: BookOpen, visible: canManagePaths },
+        { key: "cohorts", label: "Cohorts", count: cohorts.length, icon: GraduationCap, visible: canViewCohorts },
+        { key: "paths", label: "Learning Paths", count: learningPaths.length, icon: BookOpen, visible: canViewPaths },
         { key: "curriculum", label: "Curriculum", count: curriculumModules.length, icon: Layers, visible: canViewCurriculum },
       ],
     },
@@ -1001,10 +1041,11 @@ export default function OrgAdminPage() {
             />
           )}
 
-          {activeTab === "invitations" && canManageInvitations && (
+          {activeTab === "invitations" && canViewInvitations && (
             <OrgInvitationsTab
               invitations={invitations}
               invitationStats={invitationStats}
+              canManageInvitations={canManageInvitations}
               onOpenInviteModal={() => setShowInviteModal(true)}
               onRevokeInvite={(id, email) =>
                 setDeleteConfirm({ kind: "invite", id, name: email || `#${id}` })
@@ -1012,29 +1053,32 @@ export default function OrgAdminPage() {
             />
           )}
 
-          {activeTab === "requests" && canManageInvitations && (
+          {activeTab === "requests" && canViewAccessRequests && (
             <OrgAccessRequestsTab
               accessRequests={accessRequests}
+              canManageAccessRequests={canManageAccessRequests}
               onApprove={handleApproveRequest}
               onOpenRejectModal={setRejectReqId}
             />
           )}
 
-          {activeTab === "cohorts" && canManageCohorts && (
+          {activeTab === "cohorts" && canViewCohorts && (
             <OrgCohortsTab
               cohorts={cohorts}
-              canInvite={canManageInvitations}
-              onOpenCohortModal={() => setShowCohortModal(true)}
+              canManageCohorts={canManageCohorts}
+              onOpenCohortModal={() => router.push(`/org/${orgSlug}/cohorts/new`)}
+              onEditCohort={(c) => router.push(`/org/${orgSlug}/cohorts/${c.id}`)}
               onViewRoster={handleViewCohortRoster}
-              onInviteToCohort={(cohortId) => {
-                setInviteCohortId(cohortId);
-                setShowInviteModal(true);
-              }}
             />
           )}
 
-          {activeTab === "paths" && canManagePaths && (
-            <OrgLearningPathsTab learningPaths={learningPaths} />
+          {activeTab === "paths" && canViewPaths && (
+            <OrgLearningPathsTab
+              learningPaths={learningPaths}
+              canManagePaths={canManagePaths}
+              onCreatePath={() => router.push(`/org/${orgSlug}/paths/new`)}
+              onEditPath={(lp) => router.push(`/org/${orgSlug}/paths/${lp.id}`)}
+            />
           )}
 
           {activeTab === "curriculum" && canViewCurriculum && (
@@ -1043,7 +1087,10 @@ export default function OrgAdminPage() {
               loading={curriculumLoading}
               isPlatform={isPlatform}
               canPublish={canPublishCurriculum}
-              verifyingModuleId={verifyingModuleId}
+              canManageStatus={canManageContentStatus}
+              canVerify={canVerifyCurriculum}
+              updatingModuleId={updatingModuleId}
+              statusError={curriculumStatusError}
               onOpenAdoptModal={() => {
                 setSelectedAdoptModule(null);
                 setCustomAdoptId("");
@@ -1053,7 +1100,8 @@ export default function OrgAdminPage() {
                 loadAvailableTLD();
               }}
               onViewModule={(moduleId) => router.push(`/modules/${moduleId}`)}
-              onVerifyModule={canVerifyCurriculum ? handleVerifyModule : undefined}
+              onToggleActive={canManageContentStatus ? handleToggleModuleActive : undefined}
+              onToggleVerify={canVerifyCurriculum ? handleToggleModuleVerify : undefined}
               onRemoveModule={(moduleId) =>
                 setDeleteConfirm({ kind: "module", id: moduleId, name: moduleId })
               }
@@ -1073,22 +1121,8 @@ export default function OrgAdminPage() {
               orgRoles={orgRoles}
               rolesLoading={rolesLoading}
               canManageRoles={canManageRoles}
-              onCreateRole={() => {
-                setEditingRole(null);
-                setRoleFormName("");
-                setRoleFormDesc("");
-                setRoleFormPerms(["members.view"]);
-                setRoleFormError(null);
-                setShowRoleModal(true);
-              }}
-              onEditRole={(role) => {
-                setEditingRole(role);
-                setRoleFormName(role.name);
-                setRoleFormDesc(role.description || "");
-                setRoleFormPerms([...(role.permissions || [])]);
-                setRoleFormError(null);
-                setShowRoleModal(true);
-              }}
+              onCreateRole={() => router.push(`/org/${orgSlug}/roles/new`)}
+              onEditRole={(role) => router.push(`/org/${orgSlug}/roles/${role.id}`)}
               onDeleteRole={(role) =>
                 setDeleteConfirm({ kind: "role", id: role.id, name: role.name })
               }
