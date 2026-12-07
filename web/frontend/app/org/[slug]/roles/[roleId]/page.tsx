@@ -34,17 +34,19 @@ import {
   X,
 } from "lucide-react";
 
-type OrgDomainKey = "all" | "workspace" | "people" | "learning" | "settings";
+type OrgDomainKey = "all" | "workspace" | "people" | "learning" | "portal" | "settings";
 
 const ORG_DOMAIN_SECTIONS: { id: OrgDomainKey; label: string; icon: any }[] = [
   { id: "all", label: "All Capabilities", icon: SlidersHorizontal },
   { id: "workspace", label: "Workspace & Analytics", icon: BarChart3 },
   { id: "people", label: "People & Access", icon: Users },
   { id: "learning", label: "Learning & Content", icon: BookOpen },
+  { id: "portal", label: "Learner Portal", icon: KeyRound },
   { id: "settings", label: "Settings & Governance", icon: Settings },
 ];
 
 function getPermissionDomain(key: string): OrgDomainKey {
+  if (key.startsWith("portal.")) return "portal";
   if (key.startsWith("workspace.") || key.startsWith("analytics.")) return "workspace";
   if (
     key.startsWith("members.") ||
@@ -314,6 +316,7 @@ export default function OrgRoleEditorPage() {
       workspace: { granted: 0, total: 0 },
       people: { granted: 0, total: 0 },
       learning: { granted: 0, total: 0 },
+      portal: { granted: 0, total: 0 },
       settings: { granted: 0, total: 0 },
     };
     catalog.forEach((item) => {
@@ -463,41 +466,44 @@ export default function OrgRoleEditorPage() {
         )}
 
         {/* Role Details */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 border border-border bg-card">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">Role Name</label>
-            <Input
-              value={roleName}
-              onChange={(e) => setRoleName(e.target.value)}
-              placeholder="e.g. Cohort Manager"
-              required
-              className="rounded-none text-xs h-9"
-            />
+        <div className="relative pb-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground">Role Name</label>
+              <Input
+                value={roleName}
+                onChange={(e) => setRoleName(e.target.value)}
+                placeholder="e.g. Cohort Manager"
+                required
+                className="rounded-none text-xs h-9"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-foreground">
+                Description (Optional)
+              </label>
+              <Input
+                value={roleDesc}
+                onChange={(e) => setRoleDesc(e.target.value)}
+                placeholder="Short summary of what this role manages"
+                className="rounded-none text-xs h-9"
+              />
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">
-              Description (Optional)
-            </label>
-            <Input
-              value={roleDesc}
-              onChange={(e) => setRoleDesc(e.target.value)}
-              placeholder="Short summary of what this role manages"
-              className="rounded-none text-xs h-9"
-            />
-          </div>
+          <div className="matrix-line-h bottom-0" />
         </div>
 
         {/* Permissions Matrix */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-4 relative overflow-visible">
           {/* Left Column: Domain Selector */}
-          <div className="space-y-6">
-            <div className="rounded-none border border-border bg-card">
-              <div className="p-4 pb-3">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                  <Sliders className="h-4 w-4 text-[var(--accent-primary)]" /> Capability Domains
+          <div className="relative lg:pr-6 pb-6 lg:pb-0 space-y-6">
+            <div>
+              <div className="pb-3">
+                <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                  <Sliders className="h-3.5 w-3.5 text-[var(--accent-primary)]" /> Capability Domains
                 </h3>
               </div>
-              <div className="space-y-1.5 p-3 pt-0">
+              <div className="space-y-1">
                 {ORG_DOMAIN_SECTIONS.map((sec) => {
                   const Icon = sec.icon;
                   const count = domainCounts[sec.id] || { granted: 0, total: 0 };
@@ -509,7 +515,7 @@ export default function OrgRoleEditorPage() {
                       className={`w-full flex items-center justify-between p-2.5 rounded-none border text-xs font-medium transition-all text-left cursor-pointer ${
                         isSelected
                           ? "bg-[var(--accent-primary)]/10 text-foreground border-[var(--accent-primary)]"
-                          : "bg-transparent text-muted-foreground border-transparent hover:text-foreground hover:border-border"
+                          : "bg-transparent text-muted-foreground border-transparent hover:text-foreground hover:bg-muted/30"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 truncate">
@@ -550,11 +556,13 @@ export default function OrgRoleEditorPage() {
                 )}
               </div>
             )}
+            <div className="matrix-line-v right-0 hidden lg:block" />
+            <div className="matrix-line-h bottom-0 lg:hidden" />
           </div>
 
           {/* Right Column: Filter Bar & Permissions List */}
-          <div className="lg:col-span-3 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 border border-border bg-card">
+          <div className="lg:col-span-3 lg:pl-6 pt-6 lg:pt-0 space-y-4">
+            <div className="relative pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
@@ -597,87 +605,99 @@ export default function OrgRoleEditorPage() {
                   Revoke Domain
                 </Button>
               </div>
+              <div className="matrix-line-h bottom-0" />
             </div>
 
             {filteredCatalog.length === 0 ? (
               <EmptyState
                 description="No permissions match your current filters."
-                actionLabel="Clear Filters"
-                onAction={() => {
-                  setSearchQuery("");
-                  setSelectedDomain("all");
-                  setStatusFilter("all");
-                }}
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedDomain("all");
+                      setStatusFilter("all");
+                    }}
+                    className="rounded-none text-xs font-semibold cursor-pointer"
+                  >
+                    Clear Filters
+                  </Button>
+                }
               />
             ) : (
-              <div className="border border-border divide-y divide-border bg-card">
-                {filteredCatalog.map((perm) => {
+              <div className="relative overflow-visible">
+                {filteredCatalog.map((perm, idx) => {
                   const checked = activePerms.has(perm.key);
                   const isLocked =
                     perm.key === "roles.manage" && checked && isRolesManageLocked;
+                  const isLast = idx === filteredCatalog.length - 1;
 
                   return (
-                    <div
-                      key={perm.key}
-                      onClick={() => !isLocked && handleTogglePerm(perm.key)}
-                      className={`flex items-start justify-between gap-4 p-4 transition-colors ${
-                        isLocked
-                          ? "opacity-80 cursor-not-allowed bg-muted/20"
-                          : "cursor-pointer hover:bg-muted/30"
-                      }`}
-                    >
-                      <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                        <MatrixCheckbox
-                          size="sm"
-                          checked={checked}
-                          disabled={isLocked}
-                          onCheckedChange={() => !isLocked && handleTogglePerm(perm.key)}
-                          className="mt-0.5"
-                        />
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-bold text-foreground">
-                              {formatPermTitle(perm.key)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                copyKeyToClipboard(perm.key);
-                              }}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono bg-muted text-muted-foreground hover:text-foreground border border-border cursor-pointer"
-                              title="Copy permission key"
-                            >
-                              <span>{perm.key}</span>
-                              {copiedKey === perm.key ? (
-                                <Check className="h-2.5 w-2.5 text-[var(--accent-primary)]" />
-                              ) : (
-                                <Copy className="h-2.5 w-2.5" />
-                              )}
-                            </button>
-                            {isLocked && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                                <Lock className="h-2.5 w-2.5" />
-                                {role?.is_caller_role
-                                  ? "Locked (Your Role)"
-                                  : "Locked (Critical Role)"}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">{perm.description}</p>
-                        </div>
-                      </div>
-
-                      <Badge
-                        variant="outline"
-                        className={`rounded-none text-[10px] font-mono uppercase shrink-0 ${
-                          checked
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
-                            : "border-border text-muted-foreground"
+                    <div key={perm.key} className="relative py-1.5">
+                      <div
+                        onClick={() => !isLocked && handleTogglePerm(perm.key)}
+                        className={`matrix-hover-cell flex items-start justify-between gap-4 p-4 transition-colors ${
+                          isLocked
+                            ? "opacity-80 cursor-not-allowed bg-muted/20"
+                            : "cursor-pointer"
                         }`}
                       >
-                        {checked ? "Granted" : "Revoked"}
-                      </Badge>
+                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                          <MatrixCheckbox
+                            size="sm"
+                            checked={checked}
+                            disabled={isLocked}
+                            onCheckedChange={() => !isLocked && handleTogglePerm(perm.key)}
+                            className="mt-0.5"
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-bold text-foreground">
+                                {formatPermTitle(perm.key)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  copyKeyToClipboard(perm.key);
+                                }}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono bg-muted text-muted-foreground hover:text-foreground border border-border cursor-pointer"
+                                title="Copy permission key"
+                              >
+                                <span>{perm.key}</span>
+                                {copiedKey === perm.key ? (
+                                  <Check className="h-2.5 w-2.5 text-[var(--accent-primary)]" />
+                                ) : (
+                                  <Copy className="h-2.5 w-2.5" />
+                                )}
+                              </button>
+                              {isLocked && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                                  <Lock className="h-2.5 w-2.5" />
+                                  {role?.is_caller_role
+                                    ? "Locked (Your Role)"
+                                    : "Locked (Critical Role)"}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">{perm.description}</p>
+                          </div>
+                        </div>
+
+                        <Badge
+                          variant="outline"
+                          className={`rounded-none text-[10px] font-mono uppercase shrink-0 ${
+                            checked
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                              : "border-border text-muted-foreground"
+                          }`}
+                        >
+                          {checked ? "Granted" : "Revoked"}
+                        </Badge>
+                      </div>
+                      {!isLast && <div className="matrix-line-h bottom-0" />}
                     </div>
                   );
                 })}

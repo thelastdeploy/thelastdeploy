@@ -17,6 +17,7 @@ import { CohortLearningPathsCard } from "@/components/org/cohorts/cohort-learnin
 import { CohortRosterManager } from "@/components/org/cohorts/cohort-roster-manager";
 import { InviteMemberModal } from "@/components/org/modals/invite-member-modal";
 import type {
+  CohortEnrollmentRequestResponse,
   CohortMemberResponse,
   CohortResponse,
   LearningPathResponse,
@@ -66,6 +67,7 @@ export default function OrgCohortEditorPage() {
   const [cohort, setCohort] = useState<CohortResponse | null>(null);
   const [allPaths, setAllPaths] = useState<LearningPathResponse[]>([]);
   const [roster, setRoster] = useState<CohortMemberResponse[]>([]);
+  const [enrollmentRequests, setEnrollmentRequests] = useState<CohortEnrollmentRequestResponse[]>([]);
   const [orgMembers, setOrgMembers] = useState<OrganizationMemberResponse[]>([]);
 
   const [name, setName] = useState("");
@@ -79,6 +81,7 @@ export default function OrgCohortEditorPage() {
   const [memberSearch, setMemberSearch] = useState("");
   const [addingUserId, setAddingUserId] = useState<number | null>(null);
   const [removingUserId, setRemovingUserId] = useState<number | null>(null);
+  const [processingRequestId, setProcessingRequestId] = useState<number | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -171,6 +174,11 @@ export default function OrgCohortEditorPage() {
           buildCohortSnapshot(found.name, found.description || "", found.status, sDate, eDate, lps)
         );
         setRoster(await api.getCohortMembers(orgSlug, found.id).catch(() => []));
+        if (canRoster) {
+          setEnrollmentRequests(
+            await api.getCohortEnrollmentRequests(orgSlug, found.id).catch(() => [])
+          );
+        }
       }
     } catch (err: any) {
       setError(err.message || "Failed to load cohort.");
@@ -332,6 +340,35 @@ export default function OrgCohortEditorPage() {
     }
   };
 
+  const handleApproveRequest = async (requestId: number) => {
+    if (!cohort) return;
+    setProcessingRequestId(requestId);
+    setError(null);
+    try {
+      await api.approveCohortEnrollmentRequest(orgSlug, cohort.id, requestId);
+      setEnrollmentRequests((prev) => prev.filter((r) => r.id !== requestId));
+      setRoster(await api.getCohortMembers(orgSlug, cohort.id).catch(() => roster));
+    } catch (err: any) {
+      setError(err.message || "Failed to approve request.");
+    } finally {
+      setProcessingRequestId(null);
+    }
+  };
+
+  const handleRejectRequest = async (requestId: number) => {
+    if (!cohort) return;
+    setProcessingRequestId(requestId);
+    setError(null);
+    try {
+      await api.rejectCohortEnrollmentRequest(orgSlug, cohort.id, requestId);
+      setEnrollmentRequests((prev) => prev.filter((r) => r.id !== requestId));
+    } catch (err: any) {
+      setError(err.message || "Failed to reject request.");
+    } finally {
+      setProcessingRequestId(null);
+    }
+  };
+
   if (authLoading || loading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
@@ -372,7 +409,7 @@ export default function OrgCohortEditorPage() {
         onSave={handleSave}
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {error && (
           <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-mono">
             {error}
@@ -404,15 +441,19 @@ export default function OrgCohortEditorPage() {
           <CohortRosterManager
             orgName={org?.name}
             roster={roster}
+            enrollmentRequests={enrollmentRequests}
             availableOrgMembers={availableOrgMembers}
             memberSearch={memberSearch}
             canManageRoster={canManageRoster}
             canInvite={canInviteMembers}
             addingUserId={addingUserId}
             removingUserId={removingUserId}
+            processingRequestId={processingRequestId}
             onMemberSearchChange={setMemberSearch}
             onAddMember={handleAddMember}
             onRemoveMember={handleRemoveMember}
+            onApproveRequest={handleApproveRequest}
+            onRejectRequest={handleRejectRequest}
             onOpenInviteModal={() => setShowInviteModal(true)}
           />
         )}

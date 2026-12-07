@@ -3,23 +3,22 @@
 import { useEffect, useState } from "react";
 
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [theme, setTheme] = useState<"dark" | "light">("light");
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("tld-theme");
-      if (saved === "light" || (!saved && window.matchMedia("(prefers-color-scheme: light)").matches)) {
-        document.documentElement.classList.add("light");
-        document.documentElement.classList.remove("dark");
-        setTheme("light");
-      } else {
+      if (saved === "dark") {
         document.documentElement.classList.add("dark");
         document.documentElement.classList.remove("light");
         setTheme("dark");
+      } else {
+        document.documentElement.classList.add("light");
+        document.documentElement.classList.remove("dark");
+        setTheme("light");
       }
     } catch {
-      // fallback to dark
-      setTheme("dark");
+      setTheme("light");
     }
   }, []);
 
@@ -50,7 +49,7 @@ export default function ThemeToggle() {
         width: "34px",
         height: "34px",
         padding: "0",
-        borderRadius: "8px",
+        borderRadius: "0px",
         border: "1px solid var(--color-border)",
         background: "var(--color-card)",
         color: "var(--color-muted-foreground)",

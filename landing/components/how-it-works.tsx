@@ -111,60 +111,62 @@ export default function HowItWorks() {
           </p>
         </div>
 
-        {/* Steps grid */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-          gap: "12px",
-          marginBottom: "64px",
-        }}>
-          {steps.map((step, i) => (
-            <div
-              key={step.label}
-              className="card-glass card-glass-hover"
-              style={{
-                borderRadius: "14px",
-                padding: "20px",
-                textAlign: "center",
-                cursor: "default",
-              }}
-            >
-              <div style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "44px",
-                height: "44px",
-                borderRadius: "12px",
-                background: "rgba(34,197,94,0.08)",
-                border: "1px solid rgba(34,197,94,0.15)",
-                color: "#22c55e",
-                marginBottom: "14px",
-              }}>
-                {step.icon}
+        {/* Steps matrix */}
+        <div className="relative overflow-visible" style={{ marginBottom: "64px" }}>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+          }}>
+            {steps.map((step, i) => (
+              <div key={step.label} className="relative p-2">
+                <div
+                  className="matrix-hover-cell"
+                  style={{
+                    padding: "20px",
+                    textAlign: "center",
+                    cursor: "default",
+                    height: "100%",
+                  }}
+                >
+                  <div style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "44px",
+                    height: "44px",
+                    borderRadius: "0px",
+                    background: "rgba(22,163,74,0.08)",
+                    border: "1px solid rgba(22,163,74,0.2)",
+                    color: "#16a34a",
+                    marginBottom: "14px",
+                  }}>
+                    {step.icon}
+                  </div>
+                  <div style={{
+                    fontSize: "10px",
+                    fontFamily: "var(--font-mono)",
+                    color: "var(--color-landing-subtext)",
+                    letterSpacing: "0.1em",
+                    marginBottom: "4px",
+                  }}>
+                    {step.num}
+                  </div>
+                  <h3 style={{
+                    fontSize: "15px",
+                    fontWeight: 700,
+                    color: "var(--color-landing-heading)",
+                    marginBottom: "8px",
+                  }}>
+                    {step.label}
+                  </h3>
+                  <p style={{ fontSize: "12px", color: "var(--color-landing-subtext)", lineHeight: 1.55 }}>
+                    {step.description}
+                  </p>
+                </div>
+                {i < steps.length - 1 && <div className="matrix-line-v right-0 hidden lg:block" />}
               </div>
-              <div style={{
-                fontSize: "10px",
-                fontFamily: "JetBrains Mono, monospace",
-                color: "var(--color-landing-subtext, #4a4a6a)",
-                letterSpacing: "0.1em",
-                marginBottom: "4px",
-              }}>
-                {step.num}
-              </div>
-              <h3 style={{
-                fontSize: "14px",
-                fontWeight: 700,
-                color: "var(--color-landing-heading, #f0f0ff)",
-                marginBottom: "8px",
-              }}>
-                {step.label}
-              </h3>
-              <p style={{ fontSize: "12px", color: "var(--color-landing-subtext, #6a6a8a)", lineHeight: 1.55 }}>
-                {step.description}
-              </p>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
         {/* Terminal demo */}

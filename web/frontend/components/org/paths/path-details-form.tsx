@@ -42,7 +42,7 @@ export function PathDetailsForm({
   onStatusChange,
 }: PathDetailsFormProps) {
   return (
-    <div className="border border-border bg-card p-5 space-y-4">
+    <div className="relative pb-6 space-y-4">
       <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
         Path Details
       </h2>
@@ -103,6 +103,7 @@ export function PathDetailsForm({
           />
         </div>
       </div>
+      <div className="matrix-line-h bottom-0" />
     </div>
   );
 }

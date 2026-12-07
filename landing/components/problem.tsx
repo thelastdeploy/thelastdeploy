@@ -106,77 +106,63 @@ export default function Problem() {
           </p>
         </div>
 
-        {/* Pain cards */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-          gap: "16px",
-        }}>
-          {pains.map((pain) => (
-            <div
-              key={pain.title}
-              className="card-glass card-glass-hover"
-              style={{
-                borderRadius: "14px",
-                padding: "24px",
-                cursor: "default",
-              }}
-            >
-              <div style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "36px",
-                height: "36px",
-                borderRadius: "8px",
-                background: `${pain.color}12`,
-                border: `1px solid ${pain.color}30`,
-                fontFamily: "JetBrains Mono, monospace",
-                fontSize: "11px",
-                fontWeight: 700,
-                color: pain.color,
-                marginBottom: "16px",
-                letterSpacing: "-0.02em",
-              }}>
-                {pain.icon}
+        {/* Pain matrix (open architectural grid) */}
+        <div className="relative overflow-visible">
+          <div className="matrix-line-v left-1/2 hidden md:block" />
+          <div className="grid grid-cols-1 md:grid-cols-2">
+            {pains.map((pain, idx) => (
+              <div key={pain.title} className="relative p-2.5">
+                <div className="matrix-hover-cell" style={{ padding: "24px", height: "100%", cursor: "default" }}>
+                  <div style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "0px",
+                    background: `${pain.color}12`,
+                    border: `1px solid ${pain.color}30`,
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    color: pain.color,
+                    marginBottom: "16px",
+                    letterSpacing: "-0.02em",
+                  }}>
+                    {pain.icon}
+                  </div>
+                  <h3 style={{
+                    fontSize: "16px",
+                    fontWeight: 700,
+                    color: "var(--color-landing-heading)",
+                    marginBottom: "8px",
+                    lineHeight: 1.3,
+                  }}>
+                    {pain.title}
+                  </h3>
+                  <p style={{
+                    fontSize: "13px",
+                    color: "var(--color-landing-subtext)",
+                    lineHeight: 1.65,
+                  }}>
+                    {pain.description}
+                  </p>
+                </div>
+                {idx < 2 && <div className="matrix-line-h bottom-0 hidden md:block" />}
               </div>
-              <h3 style={{
-                fontSize: "15px",
-                fontWeight: 600,
-                color: "var(--color-landing-heading, #f0f0ff)",
-                marginBottom: "8px",
-                lineHeight: 1.3,
-              }}>
-                {pain.title}
-              </h3>
-              <p style={{
-                fontSize: "13px",
-                color: "var(--color-landing-subtext, #7a7a9a)",
-                lineHeight: 1.65,
-              }}>
-                {pain.description}
-              </p>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
         {/* Bridge callout */}
         <div style={{
           marginTop: "48px",
-          padding: "24px 32px",
-          borderRadius: "14px",
-          background: "linear-gradient(135deg, rgba(34,197,94,0.06) 0%, rgba(168,85,247,0.06) 100%)",
-          border: "1px solid rgba(34,197,94,0.12)",
+          paddingTop: "24px",
+          borderTop: "1px solid var(--color-border)",
           textAlign: "center",
         }}>
-          <p style={{ fontSize: "16px", color: "#a0a0cc", lineHeight: 1.6 }}>
-            <span style={{
-              background: "linear-gradient(135deg, #22c55e, #86efac)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-              fontWeight: 700,
-            }}>
+          <p style={{ fontSize: "16px", color: "var(--color-landing-body)", lineHeight: 1.6 }}>
+            <span style={{ color: "var(--color-primary)", fontWeight: 700 }}>
               The Last Deploy
             </span>{" "}
             is the missing bridge between passive tutorials and real-world systems mastery.

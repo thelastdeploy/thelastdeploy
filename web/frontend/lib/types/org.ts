@@ -50,6 +50,21 @@ export interface CohortResponse {
   starts_at: string;
   ends_at: string;
   created_at: string;
+  enrollment_status?: "enrolled" | "pending" | "rejected" | "none" | null;
+}
+
+export interface CohortEnrollmentRequestResponse {
+  id: number;
+  cohort_id: number;
+  cohort_name?: string | null;
+  organization_membership_id: number;
+  user_id: number;
+  username: string;
+  email: string;
+  status: string;
+  reviewed_by?: number | null;
+  reviewed_at?: string | null;
+  created_at: string;
 }
 
 export interface LearningPathResponse {
@@ -82,11 +97,12 @@ export interface InvitationResponse {
 }
 
 export interface InvitationStatsResponse {
-  total: number;
-  pending: number;
-  accepted: number;
-  expired: number;
-  revoked: number;
+  total_invitations: number;
+  pending_invitations: number;
+  accepted_invitations: number;
+  expired_invitations: number;
+  revoked_invitations: number;
+  pending_access_requests: number;
 }
 
 export interface AccessRequestResponse {
@@ -106,6 +122,7 @@ export interface OrgSettingItemResponse {
   category: string;
   description: string;
   data_type: string;
+  allowed_values?: (string | number | boolean)[] | null;
   can_edit?: boolean;
   required_permission?: string | null;
 }

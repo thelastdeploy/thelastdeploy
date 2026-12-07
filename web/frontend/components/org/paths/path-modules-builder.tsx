@@ -34,9 +34,11 @@ export function PathModulesBuilder({
   onMoveModule,
 }: PathModulesBuilderProps) {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 relative overflow-visible">
+      {canManage && <div className="matrix-line-v left-1/2 hidden lg:block" />}
+
       {/* Selected Ordered Modules */}
-      <div className="border border-border bg-card p-5 space-y-4">
+      <div className="lg:pr-6 pb-6 lg:pb-0 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
@@ -49,64 +51,64 @@ export function PathModulesBuilder({
         </div>
 
         {selectedModules.length === 0 ? (
-          <div className="p-6 text-center text-xs font-mono text-muted-foreground border border-border/60">
+          <div className="py-6 text-center text-xs font-mono text-muted-foreground">
             No modules added yet. Add modules from your organization&apos;s catalog.
           </div>
         ) : (
-          <div className="border border-border divide-y divide-border">
+          <div className="relative">
             {selectedModules.map((modId, idx) => {
               const mod = moduleMap[modId];
               return (
-                <div
-                  key={modId}
-                  className="flex items-center justify-between gap-3 p-3 text-xs"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-6 h-6 border border-border bg-muted/40 flex items-center justify-center font-mono text-[11px] font-bold shrink-0">
-                      {idx + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-bold text-foreground truncate">
-                        {mod?.title || modId}
-                      </p>
-                      <p className="text-[11px] font-mono text-muted-foreground truncate">
-                        {modId} {mod?.is_active === false ? "• inactive" : ""}
-                      </p>
+                <div key={modId} className="relative py-1">
+                  <div className="matrix-hover-cell flex items-center justify-between gap-3 p-3 text-xs">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-6 h-6 bg-muted/60 flex items-center justify-center font-mono text-[11px] font-bold shrink-0">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-bold text-foreground truncate">
+                          {mod?.title || modId}
+                        </p>
+                        <p className="text-[11px] font-mono text-muted-foreground truncate">
+                          {modId} {mod?.is_active === false ? "• inactive" : ""}
+                        </p>
+                      </div>
                     </div>
+                    {canManage && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={idx === 0}
+                          onClick={() => onMoveModule(idx, -1)}
+                          className="h-7 w-7 p-0 rounded-none cursor-pointer"
+                          title="Move up"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={idx === selectedModules.length - 1}
+                          onClick={() => onMoveModule(idx, 1)}
+                          className="h-7 w-7 p-0 rounded-none cursor-pointer"
+                          title="Move down"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => onRemoveModule(modId)}
+                          className="h-7 w-7 p-0 rounded-none text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                          title="Remove from path"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                  {canManage && (
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={idx === 0}
-                        onClick={() => onMoveModule(idx, -1)}
-                        className="h-7 w-7 p-0 rounded-none cursor-pointer"
-                        title="Move up"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={idx === selectedModules.length - 1}
-                        onClick={() => onMoveModule(idx, 1)}
-                        className="h-7 w-7 p-0 rounded-none cursor-pointer"
-                        title="Move down"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => onRemoveModule(modId)}
-                        className="h-7 w-7 p-0 rounded-none text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
-                        title="Remove from path"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  )}
+                  {idx < selectedModules.length - 1 && <div className="matrix-line-h bottom-0" />}
                 </div>
               );
             })}
@@ -116,13 +118,14 @@ export function PathModulesBuilder({
 
       {/* Available Org Curriculum Modules */}
       {canManage && (
-        <div className="border border-border bg-card p-5 space-y-4">
+        <div className="lg:pl-6 pt-6 lg:pt-0 space-y-4 relative">
+          <div className="matrix-line-h top-0 lg:hidden" />
           <div>
             <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
               Organization Curriculum Modules
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Only modules adopted or published in {orgName} can be added. Adopt platform modules in Curriculum first.
+              Only active modules in {orgName} can be added. Adopt platform modules in Curriculum first.
             </p>
           </div>
 
@@ -137,31 +140,31 @@ export function PathModulesBuilder({
           </div>
 
           {availableModules.length === 0 ? (
-            <div className="p-6 text-center text-xs font-mono text-muted-foreground border border-border/60">
-              No additional modules available in this organization&apos;s catalog.
+            <div className="py-6 text-center text-xs font-mono text-muted-foreground">
+              No additional active modules available in this organization&apos;s catalog.
             </div>
           ) : (
-            <div className="border border-border divide-y divide-border max-h-80 overflow-y-auto">
-              {availableModules.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-3 p-3 text-xs"
-                >
-                  <div className="min-w-0">
-                    <p className="font-bold text-foreground truncate">{m.title}</p>
-                    <p className="text-[11px] font-mono text-muted-foreground truncate">
-                      {m.id} • {m.total_sections} sections
-                    </p>
+            <div className="relative max-h-80 overflow-y-auto">
+              {availableModules.map((m, idx) => (
+                <div key={m.id} className="relative py-1">
+                  <div className="matrix-hover-cell flex items-center justify-between gap-3 p-3 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground truncate">{m.title}</p>
+                      <p className="text-[11px] font-mono text-muted-foreground truncate">
+                        {m.id} • {m.total_sections} sections
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onAddModule(m.id)}
+                      className="h-7 px-2.5 text-xs font-semibold rounded-none cursor-pointer gap-1 shrink-0"
+                    >
+                      <Plus className="h-3 w-3" />
+                      <span>Add</span>
+                    </Button>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onAddModule(m.id)}
-                    className="h-7 px-2.5 text-xs font-semibold rounded-none cursor-pointer gap-1 shrink-0"
-                  >
-                    <Plus className="h-3 w-3" />
-                    <span>Add</span>
-                  </Button>
+                  {idx < availableModules.length - 1 && <div className="matrix-line-h bottom-0" />}
                 </div>
               ))}
             </div>

@@ -34,7 +34,6 @@ interface OrgMembersTabProps {
   onDraftRoleChange: (userId: number, roleSlug: string) => void;
   onResetMemberRoles: () => void;
   onSaveMemberRoles: () => void;
-  onOpenInviteModal: () => void;
   onSelectMembersChange: (ids: number[]) => void;
   onBulkRoleSelect: (roleSlug: string) => void;
   onOpenBulkDeleteConfirm: () => void;
@@ -48,7 +47,6 @@ export function OrgMembersTab({
   currentUserId,
   canManageMembers = false,
   canAssignRoles = false,
-  canInviteMembers = false,
   memberSearch,
   memberRoleFilter,
   memberJoinedFrom,
@@ -66,7 +64,6 @@ export function OrgMembersTab({
   onDraftRoleChange,
   onResetMemberRoles,
   onSaveMemberRoles,
-  onOpenInviteModal,
   onSelectMembersChange,
   onBulkRoleSelect,
   onOpenBulkDeleteConfirm,
@@ -122,16 +119,6 @@ export function OrgMembersTab({
                 <span>{savingMemberRoles ? "Saving..." : "Save Changes"}</span>
               </Button>
             </>
-          )}
-          {canInviteMembers && (
-            <Button
-              size="sm"
-              onClick={onOpenInviteModal}
-              className="rounded-none border border-border bg-card text-foreground hover:bg-muted/40 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              <span>Invite</span>
-            </Button>
           )}
         </div>
       </div>

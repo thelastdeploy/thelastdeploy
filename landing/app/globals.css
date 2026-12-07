@@ -1,39 +1,87 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #070710;
-  --color-foreground: #f0f0ff;
-  --color-muted: #1a1a2e;
-  --color-muted-foreground: #8888aa;
-  --color-border: #1e1e38;
-  --color-border-bright: #2a2a4a;
-  --color-primary: #22c55e;
-  --color-primary-foreground: #030a04;
-  --color-primary-hover: #16a34a;
-  --color-primary-glow: rgba(34, 197, 94, 0.15);
-  --color-card: #0d0d1f;
-  --color-card-hover: #13132a;
-  --color-accent: #a855f7;
-  --color-accent-glow: rgba(168, 85, 247, 0.12);
+  --color-background: #f8fafc;
+  --color-foreground: #0f172a;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-border: #e2e8f0;
+  --color-border-bright: #cbd5e1;
+  --color-primary: #16a34a;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #15803d;
+  --color-primary-glow: rgba(22, 163, 74, 0.12);
+  --color-card: #ffffff;
+  --color-card-hover: #f1f5f9;
+  --color-accent: #16a34a;
+  --color-accent-glow: rgba(22, 163, 74, 0.1);
 
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-sans: var(--font-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-:root {
-  --color-landing-heading: #f0f0ff;
-  --color-landing-subtext: #8888aa;
-  --color-landing-body: #a0a0cc;
-  --color-landing-card: rgba(13, 13, 31, 0.75);
-  --color-landing-card-border: rgba(255, 255, 255, 0.08);
-  --color-landing-card-gradient: linear-gradient(135deg, rgba(13,13,31,0.95) 0%, rgba(10,10,22,0.98) 100%);
-  --color-landing-nav-bg: rgba(7, 7, 16, 0.92);
-  --color-landing-nav-border: rgba(255, 255, 255, 0.06);
-  --color-landing-btn-secondary-bg: rgba(255, 255, 255, 0.04);
-  --color-landing-btn-secondary-border: rgba(255, 255, 255, 0.1);
-  --color-landing-btn-secondary-text: #c8c8e0;
-  --color-landing-badge-bg: rgba(34, 197, 94, 0.08);
-  --color-landing-badge-border: rgba(34, 197, 94, 0.25);
+:root,
+html.light {
+  --color-background: #f8fafc;
+  --color-foreground: #0f172a;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-border: #e2e8f0;
+  --color-border-bright: #cbd5e1;
+  --color-primary: #16a34a;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #15803d;
+  --color-primary-glow: rgba(22, 163, 74, 0.12);
+  --color-card: #ffffff;
+  --color-card-hover: #f1f5f9;
+  --color-accent: #16a34a;
+  --color-accent-glow: rgba(22, 163, 74, 0.1);
+
+  --color-landing-heading: #0f172a;
+  --color-landing-subtext: #64748b;
+  --color-landing-body: #334155;
+  --color-landing-card: #ffffff;
+  --color-landing-card-border: #e2e8f0;
+  --color-landing-card-gradient: #ffffff;
+  --color-landing-nav-bg: rgba(248, 250, 252, 0.94);
+  --color-landing-nav-border: #e2e8f0;
+  --color-landing-btn-secondary-bg: #ffffff;
+  --color-landing-btn-secondary-border: #e2e8f0;
+  --color-landing-btn-secondary-text: #0f172a;
+  --color-landing-badge-bg: rgba(22, 163, 74, 0.08);
+  --color-landing-badge-border: rgba(22, 163, 74, 0.25);
+  --color-landing-badge-text: #15803d;
+}
+
+html.dark {
+  --color-background: #09090b;
+  --color-foreground: #f4f4f5;
+  --color-muted: #27272a;
+  --color-muted-foreground: #a1a1aa;
+  --color-border: #27272a;
+  --color-border-bright: #3f3f46;
+  --color-primary: #16a34a;
+  --color-primary-foreground: #09090b;
+  --color-primary-hover: #22c55e;
+  --color-primary-glow: rgba(22, 163, 74, 0.18);
+  --color-card: #18181b;
+  --color-card-hover: #27272a;
+  --color-accent: #16a34a;
+  --color-accent-glow: rgba(22, 163, 74, 0.12);
+
+  --color-landing-heading: #f4f4f5;
+  --color-landing-subtext: #a1a1aa;
+  --color-landing-body: #d4d4d8;
+  --color-landing-card: #18181b;
+  --color-landing-card-border: #27272a;
+  --color-landing-card-gradient: #18181b;
+  --color-landing-nav-bg: rgba(9, 9, 11, 0.92);
+  --color-landing-nav-border: #27272a;
+  --color-landing-btn-secondary-bg: #18181b;
+  --color-landing-btn-secondary-border: #27272a;
+  --color-landing-btn-secondary-text: #f4f4f5;
+  --color-landing-badge-bg: rgba(22, 163, 74, 0.1);
+  --color-landing-badge-border: rgba(22, 163, 74, 0.25);
   --color-landing-badge-text: #4ade80;
 }
 
@@ -56,49 +104,19 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-html.light {
-  --color-background: #ffffff;
-  --color-foreground: #0f172a;
-  --color-muted: #f8fafc;
-  --color-muted-foreground: #475569;
-  --color-border: #e2e8f0;
-  --color-border-bright: #cbd5e1;
-  --color-primary: #16a34a;
-  --color-primary-foreground: #ffffff;
-  --color-primary-hover: #15803d;
-  --color-primary-glow: rgba(22, 163, 74, 0.15);
-  --color-card: #ffffff;
-  --color-card-hover: #f1f5f9;
-  --color-accent: #9333ea;
-  --color-accent-glow: rgba(147, 51, 234, 0.12);
-
-  --color-landing-heading: #0f172a;
-  --color-landing-subtext: #475569;
-  --color-landing-body: #334155;
-  --color-landing-card: #ffffff;
-  --color-landing-card-border: #e2e8f0;
-  --color-landing-card-gradient: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
-  --color-landing-nav-bg: rgba(255, 255, 255, 0.94);
-  --color-landing-nav-border: #e2e8f0;
-  --color-landing-btn-secondary-bg: #f1f5f9;
-  --color-landing-btn-secondary-border: #cbd5e1;
-  --color-landing-btn-secondary-text: #1e293b;
-  --color-landing-badge-bg: rgba(22, 163, 74, 0.08);
-  --color-landing-badge-border: rgba(22, 163, 74, 0.25);
-  --color-landing-badge-text: #15803d;
-}
-
 /* Light mode overrides for landing page */
 html.light .card-glass {
-  background: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04) !important;
+  background: transparent !important;
+  border-color: var(--color-border) !important;
+  border-radius: 0px !important;
+  box-shadow: none !important;
 }
 
 html.light .card-glass-hover:hover {
-  background: #ffffff !important;
-  border-color: rgba(22, 163, 74, 0.35) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08) !important;
+  background: rgba(22, 163, 74, 0.04) !important;
+  border-color: rgba(22, 163, 74, 0.7) !important;
+  box-shadow: inset 0 0 0 1px rgba(22, 163, 74, 0.5) !important;
+  transform: none !important;
 }
 
 html.light .section-badge {
@@ -109,13 +127,15 @@ html.light .section-badge {
 
 html.light .landing-card {
   background: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04) !important;
+  border-color: var(--color-border) !important;
+  border-radius: 0px !important;
+  box-shadow: none !important;
 }
 
 html.light .landing-subcard {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
+  background: var(--color-muted) !important;
+  border-color: var(--color-border) !important;
+  border-radius: 0px !important;
 }
 
 /* Light mode overrides for docs components */
@@ -487,21 +507,48 @@ html.light .docs-toc-item.active a {
 }
 
 .card-glass {
-  background: rgba(13, 13, 31, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 0 !important;
 }
 
 .card-glass-hover {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: box-shadow 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 
 .card-glass-hover:hover {
-  background: rgba(19, 19, 42, 0.9);
-  border-color: rgba(34, 197, 94, 0.2);
-  box-shadow: 0 0 20px rgba(34, 197, 94, 0.06), 0 20px 40px rgba(0, 0, 0, 0.3);
-  transform: translateY(-2px);
+  background: var(--color-card-hover);
+  border-color: rgba(22, 163, 74, 0.7);
+  box-shadow: inset 0 0 0 1px rgba(22, 163, 74, 0.5);
+}
+
+.matrix-line-h {
+  position: absolute;
+  left: -5rem;
+  right: -5rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0px, var(--color-border) 80px, var(--color-border) calc(100% - 80px), transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.matrix-line-v {
+  position: absolute;
+  top: -1.5rem;
+  bottom: -5rem;
+  width: 1px;
+  background: linear-gradient(180deg, transparent 0px, var(--color-border) 24px, var(--color-border) calc(100% - 80px), transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.matrix-hover-cell {
+  transition: box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.matrix-hover-cell:hover {
+  box-shadow: inset 0 0 0 2px rgba(22, 163, 74, 0.7);
+  background-color: rgba(22, 163, 74, 0.04);
 }
 
 .noise-overlay {
@@ -535,11 +582,16 @@ html.light .docs-toc-item.active a {
 
 /* Terminal styles */
 .terminal-window {
-  background: #0a0a16;
-  border: 1px solid rgba(34, 197, 94, 0.15);
-  border-radius: 12px;
+  background: #09090b;
+  border: 1px solid var(--color-border);
+  border-radius: 0px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03), 0 30px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(34, 197, 94, 0.05);
+  box-shadow: none;
+}
+
+.section-badge {
+  border-radius: 0px !important;
+  font-family: var(--font-mono) !important;
 }
 
 .terminal-header {

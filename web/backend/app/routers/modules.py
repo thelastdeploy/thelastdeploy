@@ -31,6 +31,7 @@ from app.services.curriculum.catalog import (
     author_info as _author_info,
     export_module_for_pull_service,
     get_visible_org_ids as _get_visible_org_ids,
+    resolve_learner_module_scope as _resolve_learner_module_scope,
 )
 from app.services.curriculum.helpers import (
     ACTIVE_MODULE_STATUSES,
@@ -65,6 +66,9 @@ async def list_modules(
         response.headers["Cache-Control"] = "public, max-age=30, stale-while-revalidate=120"
 
     visible_org_ids = await _get_visible_org_ids(request, db, current_user)
+    allow_unverified, allowed_mod_ids = await _resolve_learner_module_scope(db, current_user, visible_org_ids)
+    if allowed_mod_ids is not None and not allowed_mod_ids:
+        return ModuleListResponse(modules=[])
 
     # 1. Retrieve completed section IDs for the current user
     completed_section_ids: set[str] = set()
@@ -100,11 +104,10 @@ async def list_modules(
         Module.status.in_(ACTIVE_MODULE_STATUSES),
         Module.owner_organization_id.in_(visible_org_ids),
     )
-    if visible_org_ids:
-        from app.settings.service import SettingsService
-        show_unverified = await SettingsService.get_effective_setting(db, visible_org_ids[0], "content.show_unverified")
-        if show_unverified is False:
-            stmt = stmt.where(Module.status == "verified")
+    if not allow_unverified:
+        stmt = stmt.where(Module.status == "verified")
+    if allowed_mod_ids is not None:
+        stmt = stmt.where(Module.id.in_(allowed_mod_ids))
     result = await db.execute(stmt)
     rows = result.all()
 
@@ -162,18 +165,24 @@ async def get_all_modules_full(
     from sqlalchemy.orm import selectinload
 
     visible_org_ids = await _get_visible_org_ids(request, db, current_user)
+    allow_unverified, allowed_mod_ids = await _resolve_learner_module_scope(db, current_user, visible_org_ids)
+    if allowed_mod_ids is not None and not allowed_mod_ids:
+        return []
 
     # 1. Eagerly load all visible modules
-    result = await db.execute(
+    stmt = (
         select(Module)
         .where(
             Module.status.in_(ACTIVE_MODULE_STATUSES),
             Module.owner_organization_id.in_(visible_org_ids),
         )
-        .options(
-            selectinload(Module.author),
-        )
+        .options(selectinload(Module.author))
     )
+    if not allow_unverified:
+        stmt = stmt.where(Module.status == "verified")
+    if allowed_mod_ids is not None:
+        stmt = stmt.where(Module.id.in_(allowed_mod_ids))
+    result = await db.execute(stmt)
     modules = result.scalars().all()
 
     platform_org_id = await db.scalar(select(Organization.id).where(Organization.type == "platform"))
@@ -301,12 +310,16 @@ async def get_module_full(
     from sqlalchemy.orm import selectinload
 
     visible_org_ids = await _get_visible_org_ids(request, db, current_user)
+    allow_unverified, allowed_mod_ids = await _resolve_learner_module_scope(db, current_user, visible_org_ids)
+    if allowed_mod_ids is not None and module_id not in allowed_mod_ids:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Module is restricted to enrolled cohorts.")
+
     platform_org_id = await db.scalar(select(Organization.id).where(Organization.type == "platform"))
     allowed_content_orgs = set(visible_org_ids)
     if platform_org_id:
         allowed_content_orgs.add(platform_org_id)
 
-    result = await db.execute(
+    stmt = (
         select(Module)
         .options(selectinload(Module.author))
         .where(
@@ -315,6 +328,9 @@ async def get_module_full(
             Module.status.in_(ACTIVE_MODULE_STATUSES),
         )
     )
+    if not allow_unverified:
+        stmt = stmt.where(Module.status == "verified")
+    result = await db.execute(stmt)
     module = result.scalar_one_or_none()
     if not module:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")
@@ -430,12 +446,16 @@ async def get_module_summary(
 ):
     from sqlalchemy.orm import selectinload
     visible_org_ids = await _get_visible_org_ids(request, db, current_user)
+    allow_unverified, allowed_mod_ids = await _resolve_learner_module_scope(db, current_user, visible_org_ids)
+    if allowed_mod_ids is not None and module_id not in allowed_mod_ids:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Module is restricted to enrolled cohorts.")
+
     platform_org_id = await db.scalar(select(Organization.id).where(Organization.type == "platform"))
     allowed_content_orgs = set(visible_org_ids)
     if platform_org_id:
         allowed_content_orgs.add(platform_org_id)
 
-    result = await db.execute(
+    stmt = (
         select(Module)
         .options(selectinload(Module.author))
         .where(
@@ -444,6 +464,9 @@ async def get_module_summary(
             Module.status.in_(ACTIVE_MODULE_STATUSES),
         )
     )
+    if not allow_unverified:
+        stmt = stmt.where(Module.status == "verified")
+    result = await db.execute(stmt)
     module = result.scalar_one_or_none()
     if not module:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")

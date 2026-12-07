@@ -10,7 +10,6 @@ interface OrgInvitationsTabProps {
   invitations: InvitationResponse[];
   invitationStats: InvitationStatsResponse | null;
   canManageInvitations?: boolean;
-  onOpenInviteModal: () => void;
   onRevokeInvite: (id: number, email?: string) => void;
 }
 
@@ -18,7 +17,6 @@ export function OrgInvitationsTab({
   invitations,
   invitationStats,
   canManageInvitations = false,
-  onOpenInviteModal,
   onRevokeInvite,
 }: OrgInvitationsTabProps) {
   return (
@@ -26,26 +24,16 @@ export function OrgInvitationsTab({
       {invitationStats && (
         <KpiStrip
           items={[
-            { label: "Total Issued", value: invitationStats.total },
-            { label: "Pending", value: invitationStats.pending, valueClassName: "text-amber-500" },
-            { label: "Accepted", value: invitationStats.accepted, valueClassName: "text-emerald-500" },
-            { label: "Expired", value: invitationStats.expired, valueClassName: "text-zinc-500" },
+            { label: "Total Issued", value: invitationStats.total_invitations ?? 0 },
+            { label: "Pending", value: invitationStats.pending_invitations ?? 0, valueClassName: "text-amber-500" },
+            { label: "Accepted", value: invitationStats.accepted_invitations ?? 0, valueClassName: "text-emerald-500" },
+            { label: "Expired", value: invitationStats.expired_invitations ?? 0, valueClassName: "text-zinc-500" },
           ]}
         />
       )}
 
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-foreground">Active &amp; Past Invitations</h3>
-        {canManageInvitations && (
-          <Button
-            size="sm"
-            onClick={onOpenInviteModal}
-            className="rounded-none bg-[var(--accent-primary)] text-black hover:opacity-90 font-bold text-xs h-8 cursor-pointer gap-1.5"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>New Invite</span>
-          </Button>
-        )}
       </div>
 
       <div className="relative overflow-visible">

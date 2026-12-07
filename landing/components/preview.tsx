@@ -21,7 +21,6 @@ const previews = [
               width: "82%",
               background: "linear-gradient(90deg, #22c55e, #86efac)",
               borderRadius: "999px",
-              boxShadow: "0 0 8px rgba(34,197,94,0.5)",
             }} />
           </div>
         </div>
@@ -39,8 +38,8 @@ const previews = [
               border: "1px solid rgba(255,255,255,0.05)",
               textAlign: "center",
             }}>
-              <div style={{ fontSize: "18px", fontWeight: 700, color: "#f0f0ff", lineHeight: 1 }}>{s.value}</div>
-              <div style={{ fontSize: "10px", color: "#6a6a8a", marginTop: "4px" }}>{s.label}</div>
+              <div style={{ fontSize: "18px", fontWeight: 700, color: "#f8fafc", lineHeight: 1 }}>{s.value}</div>
+              <div style={{ fontSize: "10px", color: "#94a3b8", marginTop: "4px" }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -85,7 +84,7 @@ const previews = [
             }}>
               {lab.done ? "✓" : "○"}
             </span>
-            <span style={{ color: lab.done ? "#8888aa" : "#c0c0d8", flex: 1, fontSize: "11px" }}>{lab.name}</span>
+            <span style={{ color: lab.done ? "#94a3b8" : "#e2e8f0", flex: 1, fontSize: "11px" }}>{lab.name}</span>
             <span style={{ fontSize: "10px", color: "#22c55e" }}>+{lab.xp}</span>
           </div>
         ))}
@@ -100,10 +99,10 @@ const previews = [
     glow: "rgba(245,158,11,0.12)",
     content: (
       <div style={{ padding: "16px 20px", fontFamily: "JetBrains Mono, monospace", fontSize: "12px", lineHeight: 1.9 }}>
-        <div style={{ color: "#4a4a6a" }}># Checking your solution...</div>
+        <div style={{ color: "#94a3b8" }}># Checking your solution...</div>
         <div>
           <span style={{ color: "#f59e0b" }}>❯</span>
-          {" "}<span style={{ color: "#f0f0ff" }}>tld check --verbose</span>
+          {" "}<span style={{ color: "#f8fafc" }}>tld check --verbose</span>
         </div>
         <div style={{ color: "#22c55e", paddingLeft: "12px" }}>✓ nginx service running</div>
         <div style={{ color: "#22c55e", paddingLeft: "12px" }}>✓ port 443 responding</div>
@@ -111,7 +110,7 @@ const previews = [
         <div style={{ color: "#22c55e", paddingLeft: "12px" }}>✓ redirect http → https</div>
         <div style={{ color: "#f87171", paddingLeft: "12px" }}>✗ rate limiting not configured</div>
         <div style={{ marginTop: "4px" }}>
-          <span style={{ color: "#4a4a6a" }}>4/5 checks passed — </span>
+          <span style={{ color: "#94a3b8" }}>4/5 checks passed — </span>
           <span style={{ color: "#f59e0b" }}>almost there!</span>
         </div>
       </div>
@@ -165,85 +164,73 @@ export default function Preview() {
           </p>
         </div>
 
-        {/* Preview cards */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-          gap: "20px",
-        }}>
-          {previews.map((preview) => (
-            <div
-              key={preview.id}
-              className="card-glass card-glass-hover"
-              style={{
-                borderRadius: "16px",
-                overflow: "hidden",
-                border: `1px solid ${preview.accent}30`,
-                cursor: "default",
-              }}
-              onMouseEnter={e => {
-                const el = e.currentTarget as HTMLElement;
-                el.style.borderColor = preview.accent + "60";
-                el.style.boxShadow = `0 0 30px ${preview.glow}, 0 20px 40px rgba(0,0,0,0.15)`;
-                el.style.transform = "translateY(-4px)";
-              }}
-              onMouseLeave={e => {
-                const el = e.currentTarget as HTMLElement;
-                el.style.borderColor = preview.accent + "30";
-                el.style.boxShadow = "none";
-                el.style.transform = "none";
-              }}
-            >
-              {/* Fake screen header */}
-              <div style={{
-                background: "#080814",
-                borderBottom: `1px solid ${preview.accent}18`,
-                padding: "10px 14px",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-              }}>
-                <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#ff5f57" }} />
-                <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#febc2e" }} />
-                <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#28c840" }} />
-                <span style={{
-                  marginLeft: "8px",
-                  fontSize: "11px",
-                  fontFamily: "JetBrains Mono, monospace",
-                  color: "#4a4a6a",
-                }}>
-                  tld — {preview.label.toLowerCase()}
-                </span>
-                <div style={{
-                  marginLeft: "auto",
-                  width: "6px",
-                  height: "6px",
-                  borderRadius: "50%",
-                  background: preview.accent,
-                  boxShadow: `0 0 6px ${preview.accent}`,
-                }} />
-              </div>
+        {/* Preview matrix */}
+        <div className="relative overflow-visible">
+          <div className="matrix-line-h top-0" />
+          <div className="matrix-line-v left-1/3 hidden lg:block" />
+          <div className="matrix-line-v left-2/3 hidden lg:block" />
+          <div className="grid grid-cols-1 lg:grid-cols-3">
+            {previews.map((preview) => (
+              <div key={preview.id} className="p-2.5">
+                <div className="matrix-hover-cell h-full flex flex-col p-4">
+                  {/* Dark terminal/app frame */}
+                  <div
+                    style={{
+                      background: "#0a0a14",
+                      border: `1px solid ${preview.accent}35`,
+                      borderRadius: "0px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {/* Fake screen header */}
+                    <div style={{
+                      background: "#06060e",
+                      borderBottom: `1px solid ${preview.accent}20`,
+                      padding: "10px 14px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}>
+                      <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#ff5f57" }} />
+                      <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#febc2e" }} />
+                      <div style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#28c840" }} />
+                      <span style={{
+                        marginLeft: "8px",
+                        fontSize: "11px",
+                        fontFamily: "JetBrains Mono, monospace",
+                        color: "#94a3b8",
+                      }}>
+                        tld — {preview.label.toLowerCase()}
+                      </span>
+                      <div style={{
+                        marginLeft: "auto",
+                        width: "6px",
+                        height: "6px",
+                        borderRadius: "50%",
+                        background: preview.accent,
+                      }} />
+                    </div>
 
-              {/* Preview content */}
-              <div style={{ minHeight: "160px" }}>
-                {preview.content}
-              </div>
+                    {/* Preview content */}
+                    <div style={{ minHeight: "172px", background: "#0a0a14" }}>
+                      {preview.content}
+                    </div>
+                  </div>
 
-              {/* Caption */}
-              <div style={{
-                padding: "16px 20px",
-                borderTop: `1px solid ${preview.accent}12`,
-                background: "rgba(0,0,0,0.08)",
-              }}>
-                <h3 style={{ fontSize: "14px", fontWeight: 600, color: "var(--color-landing-heading, #f0f0ff)", marginBottom: "4px" }}>
-                  {preview.label}
-                </h3>
-                <p style={{ fontSize: "12px", color: "var(--color-landing-subtext, #6a6a8a)", lineHeight: 1.55 }}>
-                  {preview.description}
-                </p>
+                  {/* Clean caption */}
+                  <div style={{ paddingTop: "16px" }}>
+                    <h3 style={{ fontSize: "15px", fontWeight: 700, color: "var(--color-landing-heading)", marginBottom: "4px" }}>
+                      {preview.label}
+                    </h3>
+                    <p style={{ fontSize: "13px", color: "var(--color-landing-subtext)", lineHeight: 1.55 }}>
+                      {preview.description}
+                    </p>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+          <div className="matrix-line-h bottom-0" />
         </div>
       </div>
     </section>

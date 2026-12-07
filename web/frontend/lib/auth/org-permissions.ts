@@ -36,6 +36,12 @@ export const WORKSPACE_MANAGEMENT_PERMISSIONS = [
   "audit.view",
 ] as const;
 
+export const LEARNER_PORTAL_PERMISSIONS = [
+  "portal.modules.view",
+  "portal.paths.view",
+  "portal.cohorts.view",
+] as const;
+
 export function hasPlatformOrgAdmin(user: User | null | undefined): boolean {
   if (!user) return false;
   return Boolean(
@@ -63,5 +69,20 @@ export function canManageWorkspace(
   if (hasPlatformOrgAdmin(user)) return true;
   if (!org) return false;
   return hasOrgPerm(user, org, ...WORKSPACE_MANAGEMENT_PERMISSIONS);
+}
+
+/** Check whether the caller can access a learner portal page (Modules, Paths, Cohorts).
+ * Platform orgs (e.g. default 'tld') are always publicly accessible; non-platform orgs require portal.*.view. */
+export function canAccessPortalPage(
+  user: User | null | undefined,
+  org: OrganizationResponse | OrganizationMembershipInfo | null | undefined,
+  permission: (typeof LEARNER_PORTAL_PERMISSIONS)[number]
+): boolean {
+  if (!org || org.type === "platform" || ("is_platform" in org && org.is_platform)) {
+    return true;
+  }
+  if (hasPlatformOrgAdmin(user)) return true;
+  const perms = org.permissions || [];
+  return perms.includes(permission);
 }
 

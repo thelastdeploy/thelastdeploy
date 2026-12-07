@@ -86,21 +86,17 @@ export default function OpenSource() {
                   padding: "11px 20px",
                   fontSize: "14px",
                   fontWeight: 600,
-                  color: "#030a04",
-                  background: "linear-gradient(135deg, #22c55e, #16a34a)",
-                  borderRadius: "9px",
+                  color: "#ffffff",
+                  background: "var(--color-primary)",
+                  borderRadius: "0px",
                   textDecoration: "none",
-                  border: "1px solid rgba(34,197,94,0.3)",
-                  boxShadow: "0 0 16px rgba(34,197,94,0.2)",
-                  transition: "all 0.2s ease",
+                  transition: "opacity 0.15s ease",
                 }}
                 onMouseEnter={e => {
-                  (e.currentTarget as HTMLElement).style.boxShadow = "0 0 24px rgba(34,197,94,0.35), 0 4px 16px rgba(0,0,0,0.4)";
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
+                  (e.currentTarget as HTMLElement).style.opacity = "0.9";
                 }}
                 onMouseLeave={e => {
-                  (e.currentTarget as HTMLElement).style.boxShadow = "0 0 16px rgba(34,197,94,0.2)";
-                  (e.currentTarget as HTMLElement).style.transform = "none";
+                  (e.currentTarget as HTMLElement).style.opacity = "1";
                 }}
               >
                 <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
@@ -121,18 +117,16 @@ export default function OpenSource() {
                   fontWeight: 500,
                   color: "var(--color-landing-btn-secondary-text, #a0a0cc)",
                   background: "var(--color-landing-btn-secondary-bg, rgba(255,255,255,0.04))",
-                  borderRadius: "9px",
+                  borderRadius: "0px",
                   textDecoration: "none",
-                  border: "1px solid var(--color-landing-btn-secondary-border, rgba(255,255,255,0.08))",
-                  transition: "all 0.2s ease",
+                  border: "1px solid var(--color-border)",
+                  transition: "border-color 0.15s ease",
                 }}
                 onMouseEnter={e => {
                   (e.currentTarget as HTMLElement).style.borderColor = "var(--color-primary)";
-                  (e.currentTarget as HTMLElement).style.color = "var(--color-landing-heading, #f0f0ff)";
                 }}
                 onMouseLeave={e => {
-                  (e.currentTarget as HTMLElement).style.borderColor = "var(--color-landing-btn-secondary-border, rgba(255,255,255,0.08))";
-                  (e.currentTarget as HTMLElement).style.color = "var(--color-landing-btn-secondary-text, #a0a0cc)";
+                  (e.currentTarget as HTMLElement).style.borderColor = "var(--color-border)";
                 }}
               >
                 Contribute →
@@ -140,42 +134,44 @@ export default function OpenSource() {
             </div>
           </div>
 
-          {/* Right: principles */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          {/* Right: principles (open matrix rows) */}
+          <div className="relative overflow-visible">
+            <div className="matrix-line-h top-0" />
             {principles.map((p) => (
-              <div
-                key={p.title}
-                className="card-glass card-glass-hover"
-                style={{
-                  borderRadius: "14px",
-                  padding: "20px",
-                  display: "flex",
-                  gap: "16px",
-                  alignItems: "flex-start",
-                }}
-              >
-                <div style={{
-                  width: "36px",
-                  height: "36px",
-                  borderRadius: "9px",
-                  background: "rgba(34,197,94,0.08)",
-                  border: "1px solid rgba(34,197,94,0.15)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#22c55e",
-                  flexShrink: 0,
-                }}>
-                  {p.icon}
+              <div key={p.title} className="relative p-2.5">
+                <div
+                  className="matrix-hover-cell"
+                  style={{
+                    padding: "20px",
+                    display: "flex",
+                    gap: "16px",
+                    alignItems: "flex-start",
+                  }}
+                >
+                  <div style={{
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "0px",
+                    background: "rgba(34,197,94,0.08)",
+                    border: "1px solid rgba(34,197,94,0.2)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: "#22c55e",
+                    flexShrink: 0,
+                  }}>
+                    {p.icon}
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: "15px", fontWeight: 700, color: "var(--color-landing-heading, #f0f0ff)", marginBottom: "6px" }}>
+                      {p.title}
+                    </h3>
+                    <p style={{ fontSize: "13px", color: "var(--color-landing-subtext, #6a6a8a)", lineHeight: 1.6 }}>
+                      {p.desc}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 style={{ fontSize: "14px", fontWeight: 600, color: "var(--color-landing-heading, #f0f0ff)", marginBottom: "6px" }}>
-                    {p.title}
-                  </h3>
-                  <p style={{ fontSize: "13px", color: "var(--color-landing-subtext, #6a6a8a)", lineHeight: 1.6 }}>
-                    {p.desc}
-                  </p>
-                </div>
+                <div className="matrix-line-h bottom-0" />
               </div>
             ))}
           </div>

@@ -13,6 +13,21 @@ interface OrgSettingsTabProps {
   onSaveSettings: (updates: { key: string; value: any }[]) => Promise<void>;
 }
 
+const SETTING_VALUE_LABELS: Record<string, string> = {
+  automatic: "Automatic",
+  manual: "Manual (Review Queue)",
+  public: "Public",
+  private: "Private",
+  all_active: "All Active",
+  enrolled_cohorts: "Enrolled Cohorts Only",
+  enrolled_only: "Enrolled Only",
+};
+
+function formatSettingOptionLabel(val: unknown): string {
+  const str = String(val);
+  return SETTING_VALUE_LABELS[str] || str.replace(/_/g, " ");
+}
+
 export function OrgSettingsTab({
   settingsList,
   savingSettings,
@@ -150,37 +165,26 @@ export function OrgSettingsTab({
                         disabled={!canEdit || savingSettings}
                         onClick={() => handleDraftChange(st.key, !currentVal)}
                         className={`rounded-none text-xs font-bold h-8 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                          currentVal ? "bg-[var(--accent-primary)] text-black" : ""
+                          currentVal ? "bg-[var(--accent-primary)] text-white dark:text-black" : ""
                         }`}
                       >
                         {currentVal ? "Enabled" : "Disabled"}
                       </Button>
-                    ) : st.key === "onboarding.access_approval_mode" ? (
+                    ) : st.allowed_values && st.allowed_values.length > 0 ? (
                       <Select
                         value={String(currentVal)}
                         disabled={!canEdit || savingSettings}
                         onValueChange={(val) => handleDraftChange(st.key, val)}
                       >
-                        <SelectTrigger className="h-8 w-48 text-xs font-mono rounded-none">
+                        <SelectTrigger className="h-8 w-52 text-xs font-mono rounded-none">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="automatic">Automatic</SelectItem>
-                          <SelectItem value="manual">Manual (Review Queue)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    ) : st.key === "learning_paths.default_visibility" ? (
-                      <Select
-                        value={String(currentVal)}
-                        disabled={!canEdit || savingSettings}
-                        onValueChange={(val) => handleDraftChange(st.key, val)}
-                      >
-                        <SelectTrigger className="h-8 w-40 text-xs font-mono rounded-none">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="public">Public</SelectItem>
-                          <SelectItem value="private">Private</SelectItem>
+                          {st.allowed_values.map((opt) => (
+                            <SelectItem key={String(opt)} value={String(opt)}>
+                              {formatSettingOptionLabel(opt)}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     ) : st.data_type === "integer" ? (

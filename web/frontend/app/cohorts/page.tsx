@@ -7,12 +7,14 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { useWorkspaceSync } from "@/lib/hooks/use-workspace-sync";
+import { usePortalAccess } from "@/lib/hooks/use-portal-access";
 import { CohortResponse, LearningPathResponse } from "@/lib/types";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { AccessRestricted } from "@/components/shared/access-restricted";
 import { EmptyState } from "@/components/shared/empty-state";
 import { 
   Users, Calendar, Clock, ArrowRight, ShieldCheck, CheckCircle2, 
-  Sparkles, Layers, BookOpen, KeyRound, ExternalLink 
+  Sparkles, Layers, BookOpen, KeyRound, ExternalLink, ShieldAlert
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,8 @@ export default function CohortsPage() {
   const [paths, setPaths] = useState<LearningPathResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const selectedOrg = useWorkspaceSync() || "tld";
+  const { allowed, checking } = usePortalAccess("portal.cohorts.view", selectedOrg);
+  const [applyingId, setApplyingId] = useState<number | null>(null);
   const [activeOrg, setActiveOrg] = useState<string>("tld");
   const [orgName, setOrgName] = useState<string>("Personal");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -62,11 +66,43 @@ export default function CohortsPage() {
     router.push(`/join?code=${encodeURIComponent(inviteCode.trim())}`);
   };
 
-  if (authLoading || loading) {
+  const handleApplyCohort = async (e: React.MouseEvent, cohortId: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setApplyingId(cohortId);
+    try {
+      const res = await api.applyToCohort(activeOrg, cohortId);
+      setCohorts((prev) =>
+        prev.map((c) =>
+          c.id === cohortId
+            ? { ...c, enrollment_status: res.enrollment_status as CohortResponse["enrollment_status"] }
+            : c
+        )
+      );
+    } catch (err) {
+      console.error("Failed to apply to cohort:", err);
+    } finally {
+      setApplyingId(null);
+    }
+  };
+
+  if (authLoading || checking || loading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
         <LoadingSpinner />
       </div>
+    );
+  }
+
+  if (!allowed) {
+    return (
+      <AccessRestricted
+        title="Cohorts Access Restricted"
+        message="Your role in this organization does not include permission to access Cohorts."
+        backHref="/dashboard"
+        backLabel="Return to Dashboard"
+        icon={<ShieldAlert className="h-7 w-7 text-destructive" />}
+      />
     );
   }
 
@@ -189,6 +225,29 @@ export default function CohortsPage() {
                                       </p>
                                     </div>
                                   </div>
+                                  {user && activeOrg !== "tld" && (
+                                    <div className="shrink-0">
+                                      {cohort.enrollment_status === "enrolled" ? (
+                                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 bg-emerald-500/10 text-emerald-500 border border-emerald-500/25 font-bold">
+                                          Enrolled
+                                        </span>
+                                      ) : cohort.enrollment_status === "pending" ? (
+                                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 bg-amber-500/10 text-amber-500 border border-amber-500/25 font-bold">
+                                          Pending Approval
+                                        </span>
+                                      ) : (
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          disabled={applyingId === cohort.id}
+                                          onClick={(e) => handleApplyCohort(e, cohort.id)}
+                                          className="h-7 px-2.5 text-[11px] font-mono font-bold rounded-none border-[var(--accent-primary)]/40 text-[var(--accent-primary)] hover:bg-[var(--accent-primary)]/10 cursor-pointer"
+                                        >
+                                          {applyingId === cohort.id ? "Applying..." : "Apply to Enroll"}
+                                        </Button>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
 
                                 <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">

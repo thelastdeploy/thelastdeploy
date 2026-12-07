@@ -67,7 +67,7 @@ export function AdoptModuleModal({
               />
             </div>
 
-            <div className="space-y-2 mt-3 max-h-[400px] overflow-y-auto pr-1">
+            <div className="mt-3 max-h-[400px] overflow-y-auto divide-y divide-border border-t border-b border-border">
               {availableModules
                 .filter(
                   (m) =>
@@ -82,12 +82,12 @@ export function AdoptModuleModal({
                       onCustomIdChange(mod.id);
                       onCustomTitleChange(mod.title);
                     }}
-                    className="p-4 rounded-none border border-border hover:border-[var(--accent-primary)]/60 bg-muted/20 hover:bg-muted/40 transition-all cursor-pointer flex items-center justify-between gap-4"
+                    className="py-3.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer flex items-center justify-between gap-4"
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-foreground">{mod.title}</span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded-none border border-border bg-muted font-bold text-muted-foreground">
+                        <span className="text-sm font-bold text-foreground truncate">{mod.title}</span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 bg-muted font-bold text-muted-foreground shrink-0">
                           {mod.topic}
                         </span>
                       </div>

@@ -49,14 +49,6 @@ export default function QuickInstall() {
       >
         {/* Section Header */}
         <div style={{ textAlign: "center", marginBottom: "40px" }}>
-          <div style={{ marginBottom: "16px" }}>
-            <span className="section-badge" style={{ background: "rgba(34,197,94,0.1)", borderColor: "rgba(34,197,94,0.3)", color: "#4ade80", display: "inline-flex", alignItems: "center", gap: "6px" }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-              </svg>
-              One-Line CLI Installation
-            </span>
-          </div>
           <h2
             style={{
               fontSize: "clamp(28px, 4vw, 48px)",
@@ -102,13 +94,16 @@ export default function QuickInstall() {
               onClick={() => setActiveTab(tab.id)}
               style={{
                 padding: "8px 18px",
-                borderRadius: "8px",
-                fontSize: "13px",
+                borderRadius: "0px",
+                fontSize: "12px",
+                fontFamily: "var(--font-mono)",
+                textTransform: "uppercase",
+                letterSpacing: "0.04em",
                 fontWeight: 600,
                 cursor: "pointer",
                 transition: "all 0.2s ease",
-                border: activeTab === tab.id ? "1px solid rgba(34,197,94,0.4)" : "1px solid var(--color-border, rgba(255,255,255,0.06))",
-                background: activeTab === tab.id ? "var(--color-primary-glow, rgba(34,197,94,0.15))" : "var(--color-landing-card, rgba(13,13,31,0.6))",
+                border: activeTab === tab.id ? "1px solid var(--color-primary, #22c55e)" : "1px solid var(--color-border, rgba(255,255,255,0.08))",
+                background: activeTab === tab.id ? "var(--color-primary-glow, rgba(34,197,94,0.12))" : "transparent",
                 color: activeTab === tab.id ? "var(--color-primary, #4ade80)" : "var(--color-landing-subtext, #8888aa)",
               }}
             >
@@ -122,9 +117,8 @@ export default function QuickInstall() {
           style={{
             background: "linear-gradient(135deg, rgba(13,13,31,0.95) 0%, rgba(10,10,22,0.98) 100%)",
             border: "1px solid rgba(34,197,94,0.25)",
-            borderRadius: "16px",
+            borderRadius: "0px",
             padding: "24px 28px",
-            boxShadow: "0 20px 40px rgba(0,0,0,0.4), 0 0 40px rgba(34,197,94,0.05)",
             position: "relative",
           }}
         >
@@ -161,7 +155,7 @@ export default function QuickInstall() {
                 color: copied ? "#22c55e" : "#e2e8f0",
                 background: copied ? "rgba(34,197,94,0.15)" : "rgba(255,255,255,0.05)",
                 border: copied ? "1px solid rgba(34,197,94,0.4)" : "1px solid rgba(255,255,255,0.1)",
-                borderRadius: "6px",
+                borderRadius: "0px",
                 cursor: "pointer",
                 transition: "all 0.2s ease",
               }}
@@ -235,14 +229,14 @@ export default function QuickInstall() {
         {/* Safety Callout */}
         <div
           style={{
-            marginTop: "16px",
+            marginTop: "20px",
             display: "flex",
             alignItems: "center",
             gap: "10px",
-            padding: "12px 18px",
-            borderRadius: "10px",
+            padding: "12px 16px",
+            borderRadius: "0px",
             background: "var(--color-landing-badge-bg, rgba(34,197,94,0.04))",
-            border: "1px solid var(--color-landing-badge-border, rgba(34,197,94,0.15))",
+            borderLeft: "2px solid var(--color-primary, #22c55e)",
             fontSize: "13px",
             color: "var(--color-landing-subtext, #8888aa)",
           }}
@@ -255,56 +249,45 @@ export default function QuickInstall() {
           </span>
         </div>
 
-        {/* Post Install Guidance */}
-        <div
-          style={{
-            marginTop: "24px",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: "16px",
-          }}
-        >
-          <div
-            style={{
-              background: "var(--color-landing-card, rgba(13,13,31,0.5))",
-              border: "1px solid var(--color-landing-card-border, rgba(255,255,255,0.06))",
-              borderRadius: "12px",
-              padding: "16px 20px",
-              boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
-            }}
-          >
-            <div style={{ fontSize: "11px", color: "var(--color-landing-subtext, #5a5a7a)", marginBottom: "4px", fontWeight: 600, letterSpacing: "0.05em" }}>STEP 1 · VERIFY SETUP</div>
-            <div style={{ fontFamily: "monospace", fontSize: "14px", color: "var(--color-primary, #4ade80)" }}>tld doctor</div>
-            <div style={{ fontSize: "12px", color: "var(--color-landing-subtext, #8888aa)", marginTop: "4px" }}>Validates Docker daemon and container runtime</div>
+        {/* Post Install Guidance (open matrix) */}
+        <div className="relative overflow-visible mt-8">
+          <div className="matrix-line-h top-0" />
+          <div className="matrix-line-v left-1/3 hidden md:block" />
+          <div className="matrix-line-v left-2/3 hidden md:block" />
+          <div className="grid grid-cols-1 md:grid-cols-3">
+            {[
+              {
+                step: "STEP 1 · VERIFY SETUP",
+                cmd: "tld doctor",
+                desc: "Validates Docker daemon and container runtime",
+              },
+              {
+                step: "STEP 2 · LINK ACCOUNT",
+                cmd: "tld login",
+                desc: "Pairs CLI with your free account to track verified XP",
+              },
+              {
+                step: "STEP 3 · PULL CHALLENGES",
+                cmd: "tld sync --all",
+                desc: "Downloads practice labs into your container library",
+              },
+            ].map((item) => (
+              <div key={item.step} className="p-2.5">
+                <div className="matrix-hover-cell p-4 h-full">
+                  <div style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: "var(--color-landing-subtext, #5a5a7a)", marginBottom: "6px", fontWeight: 600, letterSpacing: "0.05em" }}>
+                    {item.step}
+                  </div>
+                  <div style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "14px", fontWeight: 700, color: "var(--color-primary, #4ade80)" }}>
+                    {item.cmd}
+                  </div>
+                  <div style={{ fontSize: "12px", color: "var(--color-landing-subtext, #8888aa)", marginTop: "6px", lineHeight: 1.5 }}>
+                    {item.desc}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-
-          <div
-            style={{
-              background: "var(--color-landing-card, rgba(13,13,31,0.5))",
-              border: "1px solid var(--color-landing-card-border, rgba(255,255,255,0.06))",
-              borderRadius: "12px",
-              padding: "16px 20px",
-              boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
-            }}
-          >
-            <div style={{ fontSize: "11px", color: "var(--color-landing-subtext, #5a5a7a)", marginBottom: "4px", fontWeight: 600, letterSpacing: "0.05em" }}>STEP 2 · LINK ACCOUNT</div>
-            <div style={{ fontFamily: "monospace", fontSize: "14px", color: "var(--color-primary, #4ade80)" }}>tld login</div>
-            <div style={{ fontSize: "12px", color: "var(--color-landing-subtext, #8888aa)", marginTop: "4px" }}>Pairs CLI with your free account to track verified XP</div>
-          </div>
-
-          <div
-            style={{
-              background: "var(--color-landing-card, rgba(13,13,31,0.5))",
-              border: "1px solid var(--color-landing-card-border, rgba(255,255,255,0.06))",
-              borderRadius: "12px",
-              padding: "16px 20px",
-              boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
-            }}
-          >
-            <div style={{ fontSize: "11px", color: "var(--color-landing-subtext, #5a5a7a)", marginBottom: "4px", fontWeight: 600, letterSpacing: "0.05em" }}>STEP 3 · PULL CHALLENGES</div>
-            <div style={{ fontFamily: "monospace", fontSize: "14px", color: "var(--color-primary, #4ade80)" }}>tld sync --all</div>
-            <div style={{ fontSize: "12px", color: "var(--color-landing-subtext, #8888aa)", marginTop: "4px" }}>Downloads practice labs into your container library</div>
-          </div>
+          <div className="matrix-line-h bottom-0" />
         </div>
       </div>
     </section>

@@ -33,6 +33,9 @@ class Cohort(Base):
     organization: Mapped["Organization"] = relationship("Organization", back_populates="cohorts")
     memberships: Mapped[list["CohortMembership"]] = relationship("CohortMembership", back_populates="cohort", cascade="all, delete-orphan", overlaps="cohort,memberships")
     invites: Mapped[list["CohortInvite"]] = relationship("CohortInvite", back_populates="cohort", cascade="all, delete-orphan")
+    enrollment_requests: Mapped[list["CohortEnrollmentRequest"]] = relationship(
+        "CohortEnrollmentRequest", back_populates="cohort", cascade="all, delete-orphan"
+    )
 
 
 class CohortMembership(Base):
@@ -76,6 +79,35 @@ class CohortInvite(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     cohort: Mapped["Cohort"] = relationship("Cohort", back_populates="invites")
+
+
+class CohortEnrollmentRequest(Base):
+    __tablename__ = "cohort_enrollment_requests"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["cohort_id", "organization_id"],
+            ["cohorts.id", "cohorts.organization_id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["organization_membership_id", "organization_id"],
+            ["organization_memberships.id", "organization_memberships.organization_id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("cohort_id", "organization_membership_id", name="uq_cohort_enrollment_req"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    organization_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    cohort_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    organization_membership_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending", nullable=False)
+    reviewed_by: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    cohort: Mapped["Cohort"] = relationship("Cohort", back_populates="enrollment_requests")
+    membership: Mapped["OrganizationMembership"] = relationship("OrganizationMembership")
 
 
 class LearningPath(Base):

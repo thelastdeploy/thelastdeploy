@@ -15,25 +15,9 @@ export const metadata: Metadata = {
   },
 };
 
-const themeInitScript = `
-(function() {
-  try {
-    var saved = localStorage.getItem("tld:theme");
-    if (saved === "light") {
-      document.documentElement.classList.remove("dark");
-    } else if (saved === "dark") {
-      document.documentElement.classList.add("dark");
-    }
-  } catch (e) {}
-})();
-`;
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
+    <html lang="en" suppressHydrationWarning>
       <body suppressHydrationWarning className={`${GeistSerif.variable} ${GeistMono.variable} font-sans antialiased min-h-screen bg-background text-foreground`}>
         <AuthProvider>
           <Navbar />
