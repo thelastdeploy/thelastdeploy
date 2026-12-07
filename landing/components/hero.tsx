@@ -18,20 +18,20 @@ export default function Hero() {
     >
       {/* ── Background layers ──────────────────── */}
 
-      {/* Deep space grid */}
+      {/* Subtle architectural grid */}
       <div style={{
         position: "absolute",
         inset: 0,
         backgroundImage: `
-          linear-gradient(rgba(34,197,94,0.04) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(34,197,94,0.04) 1px, transparent 1px)
+          linear-gradient(rgba(22,163,74,0.06) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(22,163,74,0.06) 1px, transparent 1px)
         `,
         backgroundSize: "60px 60px",
         maskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, black 60%, transparent 110%)",
         WebkitMaskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, black 60%, transparent 110%)",
       }} />
 
-      {/* Primary glow orb */}
+      {/* Subtle emerald glow */}
       <div
         className="animate-float-slow"
         style={{
@@ -42,43 +42,9 @@ export default function Hero() {
           width: "600px",
           height: "600px",
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(34,197,94,0.12) 0%, rgba(34,197,94,0.03) 50%, transparent 70%)",
+          background: "radial-gradient(circle, rgba(22,163,74,0.09) 0%, rgba(22,163,74,0.02) 50%, transparent 70%)",
           filter: "blur(40px)",
           pointerEvents: "none",
-        }}
-      />
-
-      {/* Secondary purple orb */}
-      <div
-        className="animate-float"
-        style={{
-          position: "absolute",
-          top: "30%",
-          right: "10%",
-          width: "300px",
-          height: "300px",
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(168,85,247,0.08) 0%, transparent 70%)",
-          filter: "blur(30px)",
-          pointerEvents: "none",
-          animationDelay: "2s",
-        }}
-      />
-
-      {/* Tertiary cyan orb */}
-      <div
-        className="animate-float"
-        style={{
-          position: "absolute",
-          top: "20%",
-          left: "5%",
-          width: "250px",
-          height: "250px",
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(6,182,212,0.06) 0%, transparent 70%)",
-          filter: "blur(25px)",
-          pointerEvents: "none",
-          animationDelay: "4s",
         }}
       />
 
@@ -92,20 +58,6 @@ export default function Hero() {
           width: "100%",
         }}
       >
-        {/* Trust Badge */}
-        <div className="animate-fade-in-up" style={{ marginBottom: "24px" }}>
-          <span className="section-badge animate-pulse-glow" style={{ background: "rgba(34,197,94,0.08)", borderColor: "rgba(34,197,94,0.25)", color: "#4ade80" }}>
-            <span style={{
-              width: "6px",
-              height: "6px",
-              borderRadius: "50%",
-              background: "#22c55e",
-              display: "inline-block",
-              boxShadow: "0 0 6px rgba(34,197,94,0.8)",
-            }} />
-            Free &amp; Open Source DevOps Practice Platform
-          </span>
-        </div>
 
         {/* Headline */}
         <h1
@@ -160,23 +112,23 @@ export default function Hero() {
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              padding: "16px 36px",
-              fontSize: "16px",
+              padding: "14px 30px",
+              fontSize: "13px",
+              fontFamily: "var(--font-mono)",
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
               fontWeight: 700,
-              color: "#030a04",
-              background: "linear-gradient(135deg, #22c55e 0%, #4ade80 100%)",
-              borderRadius: "12px",
+              color: "#ffffff",
+              background: "var(--color-primary)",
+              borderRadius: "0px",
               textDecoration: "none",
-              boxShadow: "0 0 24px rgba(34,197,94,0.35)",
-              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              transition: "opacity 0.15s ease",
             }}
             onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.transform = "translateY(-2px) scale(1.02)";
-              (e.currentTarget as HTMLElement).style.boxShadow = "0 0 32px rgba(34,197,94,0.5)";
+              (e.currentTarget as HTMLElement).style.opacity = "0.9";
             }}
             onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.transform = "none";
-              (e.currentTarget as HTMLElement).style.boxShadow = "0 0 24px rgba(34,197,94,0.35)";
+              (e.currentTarget as HTMLElement).style.opacity = "1";
             }}
           >
             <span>Start Practicing Free</span>
@@ -194,24 +146,24 @@ export default function Hero() {
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              padding: "16px 28px",
-              fontSize: "15px",
+              padding: "14px 26px",
+              fontSize: "13px",
+              fontFamily: "var(--font-mono)",
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
               fontWeight: 600,
-              color: "var(--color-landing-btn-secondary-text, #f0f0ff)",
-              background: "var(--color-landing-btn-secondary-bg, rgba(255,255,255,0.05))",
-              borderRadius: "12px",
+              color: "var(--color-landing-btn-secondary-text)",
+              background: "var(--color-landing-btn-secondary-bg)",
+              borderRadius: "0px",
               textDecoration: "none",
-              border: "1px solid var(--color-landing-btn-secondary-border, rgba(255,255,255,0.12))",
-              backdropFilter: "blur(10px)",
-              transition: "all 0.2s ease",
+              border: "1px solid var(--color-border)",
+              transition: "border-color 0.15s ease",
             }}
             onMouseEnter={e => {
               (e.currentTarget as HTMLElement).style.borderColor = "var(--color-primary)";
-              (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
             }}
             onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.borderColor = "var(--color-landing-btn-secondary-border, rgba(255,255,255,0.12))";
-              (e.currentTarget as HTMLElement).style.transform = "none";
+              (e.currentTarget as HTMLElement).style.borderColor = "var(--color-border)";
             }}
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -231,15 +183,18 @@ export default function Hero() {
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              padding: "16px 24px",
-              fontSize: "15px",
+              padding: "14px 22px",
+              fontSize: "13px",
+              fontFamily: "var(--font-mono)",
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
               fontWeight: 500,
-              color: "var(--color-landing-subtext, #8888aa)",
+              color: "var(--color-landing-subtext)",
               background: "transparent",
-              borderRadius: "12px",
+              borderRadius: "0px",
               textDecoration: "none",
               border: "1px solid transparent",
-              transition: "all 0.2s ease",
+              transition: "color 0.15s ease, border-color 0.15s ease",
             }}
             onMouseEnter={e => {
               (e.currentTarget as HTMLElement).style.color = "var(--color-landing-heading, #f0f0ff)";

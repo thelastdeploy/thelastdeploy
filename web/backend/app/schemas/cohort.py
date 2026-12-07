@@ -46,6 +46,21 @@ class CohortResponse(BaseModel):
     starts_at: datetime
     ends_at: datetime
     created_at: datetime
+    enrollment_status: str | None = None  # "enrolled" | "pending" | "rejected" | "none"
+
+
+class CohortEnrollmentRequestResponse(BaseModel):
+    id: int
+    cohort_id: int
+    cohort_name: str | None = None
+    organization_membership_id: int
+    user_id: int
+    username: str
+    email: str
+    status: str
+    reviewed_by: int | None = None
+    reviewed_at: datetime | None = None
+    created_at: datetime
 
 
 class LearningPathCreateRequest(BaseModel):

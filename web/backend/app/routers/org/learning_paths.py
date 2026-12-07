@@ -8,7 +8,10 @@ from app.core import (
     get_current_organization,
     get_current_user,
     get_db,
+    get_optional_user,
     has_org_permission,
+    has_platform_permission,
+    is_user_platform_admin,
     require_permission,
 )
 from app.models import Cohort, CohortMembership, LearningPath, Module, Organization, OrganizationMembership, User
@@ -29,20 +32,73 @@ router = APIRouter()
 async def list_learning_paths(
     org_slug: str,
     include_inactive: bool = False,
-    org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
     List learning paths for the organization.
-    Instructors/Admins with view/manage permissions see all learning paths (including inactive when include_inactive=True).
-    Learners view active public paths plus active private paths assigned to cohorts they belong to.
+    Platform org ('tld') allows unauthenticated/authenticated public path browsing.
+    Non-platform orgs require portal.paths.view for learners, or learning_paths.view/manage for managers.
     """
-    organization, caller_mem = org_and_mem
-    is_manager = (
+    organization = await db.scalar(select(Organization).where(Organization.slug == org_slug))
+    if not organization:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found.")
+
+    is_platform_org = organization.type == "platform"
+    if is_platform_org and not include_inactive:
+        stmt = (
+            select(LearningPath)
+            .where(
+                LearningPath.organization_id == organization.id,
+                LearningPath.status == "active",
+                LearningPath.visibility == "public",
+            )
+            .order_by(LearningPath.created_at.desc())
+        )
+        paths = (await db.execute(stmt)).scalars().all()
+        return [
+            LearningPathResponse(
+                id=p.id,
+                organization_id=p.organization_id,
+                name=p.name,
+                slug=p.slug,
+                description=p.description,
+                visibility=p.visibility,
+                status=p.status,
+                modules=p.modules or [],
+                module_count=len(p.modules or []),
+                created_at=p.created_at,
+            )
+            for p in paths
+        ]
+
+    if not current_user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
+
+    is_admin = await is_user_platform_admin(current_user, db) or await has_platform_permission(
+        current_user, "platform.organizations.manage", db
+    )
+    caller_mem = await db.scalar(
+        select(OrganizationMembership).where(
+            OrganizationMembership.organization_id == organization.id,
+            OrganizationMembership.user_id == current_user.id,
+            OrganizationMembership.status == "active",
+        )
+    )
+    if not caller_mem and not is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not an active member of this organization.")
+
+    is_manager = is_admin or (
         await has_org_permission(caller_mem, "learning_paths.manage", current_user, db)
         or await has_org_permission(caller_mem, "learning_paths.view", current_user, db)
     )
+    if include_inactive and not is_manager:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Requires learning_paths.view or learning_paths.manage.")
+
+    if not include_inactive and not is_admin and not await has_org_permission(
+        caller_mem, "portal.paths.view", current_user, db
+    ):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Requires 'portal.paths.view' permission.")
 
     stmt = select(LearningPath).where(LearningPath.organization_id == organization.id)
     if not (include_inactive and is_manager):

@@ -1,6 +1,6 @@
 # web/backend/app/models/__init__.py
 
-from app.models.cohort import Cohort, CohortInvite, CohortMembership, LearningPath
+from app.models.cohort import Cohort, CohortEnrollmentRequest, CohortInvite, CohortMembership, LearningPath
 from app.models.curriculum import Lab, LabProgress, Module, Section, SectionProgress
 from app.models.onboarding import OrganizationAccessRequest, OrganizationInvitation
 from app.models.org import AuditLog, Organization, OrganizationMembership
@@ -12,6 +12,7 @@ __all__ = [
     "AuditLog",
     "CLIDeviceAuth",
     "Cohort",
+    "CohortEnrollmentRequest",
     "CohortInvite",
     "CohortMembership",
     "Lab",

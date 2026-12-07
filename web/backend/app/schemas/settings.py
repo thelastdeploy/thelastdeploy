@@ -11,6 +11,7 @@ class OrgSettingItemResponse(BaseModel):
     category: str
     description: str
     data_type: str
+    allowed_values: list[Any] | None = None
     can_edit: bool = True
     required_permission: str | None = None
     updated_at: datetime | None = None

@@ -91,6 +91,7 @@ class SettingsService:
                 "category": defn.category,
                 "description": defn.description,
                 "data_type": defn.data_type.value,
+                "allowed_values": defn.allowed_values,
                 "required_permission": defn.required_permission,
                 "updated_at": setting.updated_at,
             })

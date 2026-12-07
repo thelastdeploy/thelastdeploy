@@ -297,9 +297,8 @@ export default function Comparison() {
               fontWeight: 700,
               color: "#030a04",
               background: "linear-gradient(135deg, #22c55e 0%, #4ade80 100%)",
-              borderRadius: "10px",
+              borderRadius: "0px",
               textDecoration: "none",
-              boxShadow: "0 0 20px rgba(34,197,94,0.3)",
               transition: "transform 0.2s ease",
             }}
             onMouseEnter={e => {

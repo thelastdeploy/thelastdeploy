@@ -64,7 +64,7 @@ export function OrgOverviewTab({
           },
           {
             label: "Pending Invites",
-            value: invitationStats?.pending || 0,
+            value: invitationStats?.pending_invitations || 0,
             valueClassName: "text-amber-500",
           },
           {

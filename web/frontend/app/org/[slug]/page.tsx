@@ -15,6 +15,7 @@ import type {
   InvitationResponse,
   InvitationStatsResponse,
   AccessRequestResponse,
+  CohortEnrollmentRequestResponse,
   OrgSettingItemResponse,
   OrgPermissionItem,
   OrgRole,
@@ -91,6 +92,7 @@ export default function OrgAdminPage() {
   const [invitations, setInvitations] = useState<InvitationResponse[]>([]);
   const [invitationStats, setInvitationStats] = useState<InvitationStatsResponse | null>(null);
   const [accessRequests, setAccessRequests] = useState<AccessRequestResponse[]>([]);
+  const [cohortEnrollmentRequests, setCohortEnrollmentRequests] = useState<CohortEnrollmentRequestResponse[]>([]);
   const [cohorts, setCohorts] = useState<CohortResponse[]>([]);
   const [learningPaths, setLearningPaths] = useState<LearningPathResponse[]>([]);
   const [curriculumModules, setCurriculumModules] = useState<Module[]>([]);
@@ -205,7 +207,10 @@ export default function OrgAdminPage() {
       }
       if (hasOrgPerm(user, org, "roles.view", "roles.manage", "roles.assign")) loadRolesAndPerms();
     }
-    if (activeTab === "requests" && hasOrgPerm(user, org, "access_requests.view", "access_requests.manage")) loadAccessRequests();
+    if (activeTab === "requests") {
+      if (hasOrgPerm(user, org, "access_requests.view", "access_requests.manage")) loadAccessRequests();
+      if (hasOrgPerm(user, org, "cohorts.members.manage", "cohorts.manage")) loadCohortEnrollmentRequests();
+    }
     if (activeTab === "cohorts" && hasOrgPerm(user, org, "cohorts.view", "cohorts.manage", "cohorts.members.manage")) loadCohorts();
     if (activeTab === "paths" && hasOrgPerm(user, org, "learning_paths.view", "learning_paths.manage")) loadLearningPaths();
     if (activeTab === "curriculum" && hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage")) loadCurriculum();
@@ -260,6 +265,7 @@ export default function OrgAdminPage() {
       const canViewInvites = hasOrgPerm(user, orgData, "invitations.view", "invitations.manage");
       const canManageInvites = hasOrgPerm(user, orgData, "invitations.manage");
       const canViewRequests = hasOrgPerm(user, orgData, "access_requests.view", "access_requests.manage");
+      const canManageCohortReqs = hasOrgPerm(user, orgData, "cohorts.members.manage", "cohorts.manage");
       const canViewCurriculum = hasOrgPerm(user, orgData, "content.view", "content.publish", "content.verify", "content.status.manage");
       const canViewRoles = hasOrgPerm(user, orgData, "roles.view", "roles.manage", "roles.assign");
 
@@ -272,7 +278,7 @@ export default function OrgAdminPage() {
           ? "roles"
           : canViewInvites
           ? "invitations"
-          : canViewRequests
+          : canViewRequests || canManageCohortReqs
           ? "requests"
           : canViewCohorts
           ? "cohorts"
@@ -290,13 +296,15 @@ export default function OrgAdminPage() {
         }
       }
 
-      const [membersData, cohortsData, pathsData, invStats, currData, rolesData] = await Promise.all([
+      const [membersData, cohortsData, pathsData, invStats, currData, rolesData, accessReqsData, cohortReqsData] = await Promise.all([
         canViewMembers ? api.getOrganizationMembers(orgSlug).catch(() => []) : Promise.resolve([]),
         canViewCohorts || canManageInvites ? api.getCohorts(orgSlug, canViewCohorts).catch(() => []) : Promise.resolve([]),
         canViewPaths || canManageInvites ? api.getLearningPaths(orgSlug, canViewPaths).catch(() => []) : Promise.resolve([]),
         canViewInvites || canViewRequests ? api.getInvitationStats(orgSlug).catch(() => null) : Promise.resolve(null),
         canViewCurriculum ? api.getOrgCurriculum(orgSlug).catch(() => []) : Promise.resolve([]),
         canViewRoles ? api.getOrgRoles(orgSlug).catch(() => []) : Promise.resolve([]),
+        canViewRequests ? api.getAccessRequests(orgSlug).catch(() => []) : Promise.resolve([]),
+        canManageCohortReqs ? api.getOrgCohortEnrollmentRequests(orgSlug).catch(() => []) : Promise.resolve([]),
       ]);
       setMembers(membersData);
       setCohorts(cohortsData);
@@ -304,6 +312,8 @@ export default function OrgAdminPage() {
       setInvitationStats(invStats);
       setCurriculumModules(currData);
       setOrgRoles(rolesData);
+      setAccessRequests(accessReqsData);
+      setCohortEnrollmentRequests(cohortReqsData);
     } catch (err: any) {
       setError(err.message || "Failed to load organization.");
     } finally {
@@ -376,6 +386,15 @@ export default function OrgAdminPage() {
     if (!orgSlug) return;
     try {
       setAccessRequests(await api.getAccessRequests(orgSlug));
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const loadCohortEnrollmentRequests = async () => {
+    if (!orgSlug) return;
+    try {
+      setCohortEnrollmentRequests(await api.getOrgCohortEnrollmentRequests(orgSlug));
     } catch (err) {
       console.error(err);
     }
@@ -582,6 +601,25 @@ export default function OrgAdminPage() {
     }
   };
 
+  const handleApproveCohortRequest = async (cohortId: number, requestId: number) => {
+    try {
+      await api.approveCohortEnrollmentRequest(orgSlug, cohortId, requestId);
+      setCohortEnrollmentRequests((prev) => prev.filter((r) => r.id !== requestId));
+      loadCohorts();
+    } catch (err: any) {
+      alert("Failed to approve cohort enrollment request: " + err.message);
+    }
+  };
+
+  const handleRejectCohortRequest = async (cohortId: number, requestId: number) => {
+    try {
+      await api.rejectCohortEnrollmentRequest(orgSlug, cohortId, requestId);
+      setCohortEnrollmentRequests((prev) => prev.filter((r) => r.id !== requestId));
+    } catch (err: any) {
+      alert("Failed to reject cohort enrollment request: " + err.message);
+    }
+  };
+
   const handleCreateCohort = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cohortName.trim() || !cohortStartsAt || !cohortEndsAt) return;
@@ -734,6 +772,7 @@ export default function OrgAdminPage() {
   const canManageAccessRequests = hasOrgPerm(user, org, "access_requests.manage");
   const canViewCohorts = hasOrgPerm(user, org, "cohorts.view", "cohorts.manage", "cohorts.members.manage");
   const canManageCohorts = hasOrgPerm(user, org, "cohorts.manage");
+  const canManageCohortRequests = hasOrgPerm(user, org, "cohorts.members.manage", "cohorts.manage");
   const canViewPaths = hasOrgPerm(user, org, "learning_paths.view", "learning_paths.manage");
   const canManagePaths = hasOrgPerm(user, org, "learning_paths.manage");
   const canViewCurriculum = hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage");
@@ -788,16 +827,16 @@ export default function OrgAdminPage() {
         {
           key: "invitations",
           label: "Invitations",
-          count: invitationStats?.pending,
+          count: invitationStats?.pending_invitations,
           icon: Mail,
           visible: canViewInvitations,
         },
         {
           key: "requests",
           label: "Access Requests",
-          count: accessRequests.filter((r) => r.status === "pending").length,
+          count: accessRequests.filter((r) => r.status === "pending").length + cohortEnrollmentRequests.length,
           icon: ShieldCheck,
-          visible: canViewAccessRequests,
+          visible: canViewAccessRequests || canManageCohortRequests,
         },
       ],
     },
@@ -937,7 +976,7 @@ export default function OrgAdminPage() {
                 <Button
                   size="sm"
                   onClick={() => setShowInviteModal(true)}
-                  className="rounded-none bg-[var(--accent-primary)] text-black hover:opacity-90 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
+                  className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black hover:opacity-90 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
                 >
                   <UserPlus className="h-4 w-4" />
                   <span>Invite Member</span>
@@ -1000,7 +1039,6 @@ export default function OrgAdminPage() {
               currentUserId={user?.id}
               canManageMembers={canManageMembers}
               canAssignRoles={canAssignRoles}
-              canInviteMembers={canManageInvitations}
               memberSearch={memberSearch}
               memberRoleFilter={memberRoleFilter}
               memberJoinedFrom={memberJoinedFrom}
@@ -1025,7 +1063,6 @@ export default function OrgAdminPage() {
               }
               onResetMemberRoles={() => setDraftRoles({})}
               onSaveMemberRoles={handleSaveMemberRoles}
-              onOpenInviteModal={() => setShowInviteModal(true)}
               onSelectMembersChange={setSelectedMemberIds}
               onBulkRoleSelect={(val) => {
                 setDraftRoles((prev) => {
@@ -1046,19 +1083,23 @@ export default function OrgAdminPage() {
               invitations={invitations}
               invitationStats={invitationStats}
               canManageInvitations={canManageInvitations}
-              onOpenInviteModal={() => setShowInviteModal(true)}
               onRevokeInvite={(id, email) =>
                 setDeleteConfirm({ kind: "invite", id, name: email || `#${id}` })
               }
             />
           )}
 
-          {activeTab === "requests" && canViewAccessRequests && (
+          {activeTab === "requests" && (canViewAccessRequests || canManageCohortRequests) && (
             <OrgAccessRequestsTab
               accessRequests={accessRequests}
+              canViewAccessRequests={canViewAccessRequests}
               canManageAccessRequests={canManageAccessRequests}
               onApprove={handleApproveRequest}
               onOpenRejectModal={setRejectReqId}
+              cohortEnrollmentRequests={cohortEnrollmentRequests}
+              canManageCohortRequests={canManageCohortRequests}
+              onApproveCohortRequest={handleApproveCohortRequest}
+              onRejectCohortRequest={handleRejectCohortRequest}
             />
           )}
 

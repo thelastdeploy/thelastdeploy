@@ -6,9 +6,19 @@ from fastapi import HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import has_platform_permission, is_user_platform_admin
+from app.core import has_org_permission, has_platform_permission, is_user_platform_admin
 from app.hashing import compute_lab_hash, compute_module_hash, compute_section_hash
-from app.models import Lab, Module, Organization, OrganizationMembership, Section, User
+from app.models import (
+    Cohort,
+    CohortMembership,
+    Lab,
+    LearningPath,
+    Module,
+    Organization,
+    OrganizationMembership,
+    Section,
+    User,
+)
 from app.schemas import (
     AuthorInfo,
     LabExportItem,
@@ -91,6 +101,81 @@ async def get_visible_org_ids(request: Request, db: AsyncSession, current_user: 
         return [target_org_id]
 
     return [platform_org_id] if platform_org_id else []
+
+
+async def resolve_learner_module_scope(
+    db: AsyncSession,
+    current_user: User | None,
+    visible_org_ids: list[int],
+) -> tuple[bool, set[str] | None]:
+    """
+    Enforce portal.modules.view and content.learner_scope for non-platform orgs.
+    Returns (show_unverified, allowed_module_ids_or_none).
+    Platform orgs ('tld') remain publicly readable without portal.*.view.
+    """
+    if not visible_org_ids:
+        return True, None
+
+    org = await db.scalar(select(Organization).where(Organization.id == visible_org_ids[0]))
+    if not org or org.type == "platform":
+        return True, None
+
+    from app.settings.service import SettingsService
+
+    if not current_user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
+
+    is_admin = await is_user_platform_admin(current_user, db) or await has_platform_permission(
+        current_user, "platform.organizations.manage", db
+    )
+    caller_mem = await db.scalar(
+        select(OrganizationMembership).where(
+            OrganizationMembership.organization_id == org.id,
+            OrganizationMembership.user_id == current_user.id,
+            OrganizationMembership.status == "active",
+        )
+    )
+    if not is_admin and not await has_org_permission(caller_mem, "portal.modules.view", current_user, db):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Requires 'portal.modules.view' permission.",
+        )
+
+    show_unverified = await SettingsService.get_effective_setting(db, org.id, "content.show_unverified")
+    allow_unverified = show_unverified is not False
+
+    learner_scope = await SettingsService.get_effective_setting(db, org.id, "content.learner_scope")
+    if learner_scope == "enrolled_cohorts" and not is_admin:
+        if not caller_mem:
+            return allow_unverified, set()
+        lp_rows = (
+            await db.scalars(
+                select(Cohort.learning_paths)
+                .join(CohortMembership, CohortMembership.cohort_id == Cohort.id)
+                .where(
+                    CohortMembership.organization_membership_id == caller_mem.id,
+                    CohortMembership.removed_at.is_(None),
+                    Cohort.organization_id == org.id,
+                    Cohort.status == "active",
+                )
+            )
+        ).all()
+        lp_ids = {int(pid) for row in lp_rows if isinstance(row, list) for pid in row if str(pid).isdigit()}
+        if not lp_ids:
+            return allow_unverified, set()
+        mod_lists = (
+            await db.scalars(
+                select(LearningPath.modules).where(
+                    LearningPath.organization_id == org.id,
+                    LearningPath.status == "active",
+                    LearningPath.id.in_(lp_ids),
+                )
+            )
+        ).all()
+        allowed_mods = {str(mid) for mlist in mod_lists if isinstance(mlist, list) for mid in mlist}
+        return allow_unverified, allowed_mods
+
+    return allow_unverified, None
 
 
 async def export_module_for_pull_service(module_id: str, db: AsyncSession) -> ModuleExportResponse:

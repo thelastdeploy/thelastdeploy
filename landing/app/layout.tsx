@@ -1,6 +1,18 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Newsreader, JetBrains_Mono, Inter } from "next/font/google";
 import "./globals.css";
+
+const serif = Newsreader({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const mono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 
 const inter = Inter({
   variable: "--font-inter",
@@ -27,8 +39,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body className={`${inter.className} antialiased bg-background text-foreground`} suppressHydrationWarning>
+    <html lang="en" className="light" suppressHydrationWarning>
+      <body
+        className={`${serif.variable} ${mono.variable} ${inter.variable} font-sans antialiased bg-background text-foreground`}
+        suppressHydrationWarning
+      >
         {children}
       </body>
     </html>

@@ -24,28 +24,12 @@ export default function Navbar() {
         zIndex: 50,
         transition: "all 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
         background: scrolled
-          ? "var(--color-landing-nav-bg, rgba(7, 7, 16, 0.92))"
-          : "transparent",
-        backdropFilter: scrolled ? "blur(20px)" : "none",
-        WebkitBackdropFilter: scrolled ? "blur(20px)" : "none",
-        borderBottom: scrolled
-          ? "1px solid var(--color-landing-nav-border, rgba(255,255,255,0.06))"
-          : "1px solid transparent",
+          ? "var(--color-landing-nav-bg)"
+          : "var(--color-background)",
+        borderBottom: "1px solid var(--color-border)",
       }}
     >
-      {/* Top accent line */}
-      {scrolled && (
-        <div style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: "1px",
-          background: "linear-gradient(90deg, transparent, rgba(34,197,94,0.4), transparent)",
-        }} />
-      )}
-
-      <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 24px" }}>
+      <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 24px" }}>
         <div style={{ display: "flex", height: "64px", alignItems: "center", justifyContent: "space-between" }}>
 
           {/* Logo */}
@@ -79,12 +63,15 @@ export default function Navbar() {
                 display: "inline-flex",
                 alignItems: "center",
                 padding: "8px 12px",
-                fontSize: "13px",
-                fontWeight: 500,
-                color: "var(--color-landing-subtext, #8888aa)",
+                fontSize: "12px",
+                fontFamily: "var(--font-mono)",
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+                fontWeight: 600,
+                color: "var(--color-landing-subtext)",
                 textDecoration: "none",
-                borderRadius: "8px",
-                transition: "all 0.2s ease",
+                borderRadius: "0px",
+                transition: "color 0.15s ease",
               }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLElement).style.color = "var(--color-landing-heading, #f0f0ff)";
@@ -103,12 +90,15 @@ export default function Navbar() {
                 display: "inline-flex",
                 alignItems: "center",
                 padding: "8px 12px",
-                fontSize: "13px",
-                fontWeight: 500,
-                color: "var(--color-landing-subtext, #8888aa)",
+                fontSize: "12px",
+                fontFamily: "var(--font-mono)",
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+                fontWeight: 600,
+                color: "var(--color-landing-subtext)",
                 textDecoration: "none",
-                borderRadius: "8px",
-                transition: "all 0.2s ease",
+                borderRadius: "0px",
+                transition: "color 0.15s ease",
               }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLElement).style.color = "var(--color-landing-heading, #f0f0ff)";
@@ -129,12 +119,15 @@ export default function Navbar() {
                 display: "inline-flex",
                 alignItems: "center",
                 padding: "8px 12px",
-                fontSize: "13px",
-                fontWeight: 500,
-                color: "var(--color-landing-subtext, #8888aa)",
+                fontSize: "12px",
+                fontFamily: "var(--font-mono)",
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+                fontWeight: 600,
+                color: "var(--color-landing-subtext)",
                 textDecoration: "none",
-                borderRadius: "8px",
-                transition: "all 0.2s ease",
+                borderRadius: "0px",
+                transition: "color 0.15s ease",
               }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLElement).style.color = "var(--color-landing-heading, #f0f0ff)";
@@ -156,12 +149,15 @@ export default function Navbar() {
                 alignItems: "center",
                 gap: "6px",
                 padding: "8px 12px",
-                fontSize: "13px",
-                fontWeight: 500,
-                color: "var(--color-landing-subtext, #8888aa)",
+                fontSize: "12px",
+                fontFamily: "var(--font-mono)",
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
+                fontWeight: 600,
+                color: "var(--color-landing-subtext)",
                 textDecoration: "none",
-                borderRadius: "8px",
-                transition: "all 0.2s ease",
+                borderRadius: "0px",
+                transition: "color 0.15s ease",
               }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLElement).style.color = "var(--color-landing-heading, #f0f0ff)";
@@ -185,12 +181,15 @@ export default function Navbar() {
                 display: "inline-flex",
                 alignItems: "center",
                 padding: "8px 14px",
-                fontSize: "13px",
+                fontSize: "12px",
+                fontFamily: "var(--font-mono)",
+                textTransform: "uppercase",
+                letterSpacing: "0.05em",
                 fontWeight: 600,
-                color: "var(--color-landing-subtext, #c0c0d8)",
+                color: "var(--color-landing-subtext)",
                 textDecoration: "none",
-                borderRadius: "8px",
-                transition: "all 0.2s ease",
+                borderRadius: "0px",
+                transition: "color 0.15s ease",
               }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLElement).style.color = "var(--color-landing-heading, #f0f0ff)";
@@ -210,22 +209,22 @@ export default function Navbar() {
                 alignItems: "center",
                 gap: "6px",
                 padding: "8px 18px",
-                fontSize: "13px",
+                fontSize: "12px",
+                fontFamily: "var(--font-mono)",
+                textTransform: "uppercase",
+                letterSpacing: "0.04em",
                 fontWeight: 700,
-                color: "#030a04",
-                background: "linear-gradient(135deg, #22c55e 0%, #4ade80 100%)",
-                borderRadius: "9px",
+                color: "#ffffff",
+                background: "var(--color-primary)",
+                borderRadius: "0px",
                 textDecoration: "none",
-                boxShadow: "0 0 16px rgba(34,197,94,0.3)",
-                transition: "transform 0.2s ease, box-shadow 0.2s ease",
+                transition: "opacity 0.15s ease",
               }}
               onMouseEnter={e => {
-                (e.currentTarget as HTMLElement).style.transform = "translateY(-1px)";
-                (e.currentTarget as HTMLElement).style.boxShadow = "0 0 24px rgba(34,197,94,0.45)";
+                (e.currentTarget as HTMLElement).style.opacity = "0.9";
               }}
               onMouseLeave={e => {
-                (e.currentTarget as HTMLElement).style.transform = "none";
-                (e.currentTarget as HTMLElement).style.boxShadow = "0 0 16px rgba(34,197,94,0.3)";
+                (e.currentTarget as HTMLElement).style.opacity = "1";
               }}
             >
               <span>Start Free</span>

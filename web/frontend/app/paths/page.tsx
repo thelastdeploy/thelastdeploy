@@ -7,11 +7,13 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { useWorkspaceSync } from "@/lib/hooks/use-workspace-sync";
+import { usePortalAccess } from "@/lib/hooks/use-portal-access";
 import { LearningPathResponse, Module } from "@/lib/types";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
+import { AccessRestricted } from "@/components/shared/access-restricted";
 import { EmptyState } from "@/components/shared/empty-state";
 import { 
-  BookOpen, Layers, ArrowRight, ExternalLink 
+  BookOpen, Layers, ArrowRight, ExternalLink, ShieldAlert
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,7 @@ export default function LearningPathsPage() {
   const [modules, setModules] = useState<Module[]>([]);
   const [loading, setLoading] = useState(true);
   const selectedOrg = useWorkspaceSync() || "tld";
+  const { allowed, checking } = usePortalAccess("portal.paths.view", selectedOrg);
   const [activeOrg, setActiveOrg] = useState<string>("tld");
   const [orgName, setOrgName] = useState<string>("Personal");
 
@@ -48,11 +51,23 @@ export default function LearningPathsPage() {
       .finally(() => setLoading(false));
   }, [user, selectedOrg]);
 
-  if (authLoading || loading) {
+  if (authLoading || checking || loading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
         <LoadingSpinner />
       </div>
+    );
+  }
+
+  if (!allowed) {
+    return (
+      <AccessRestricted
+        title="Learning Paths Access Restricted"
+        message="Your role in this organization does not include permission to access Learning Paths."
+        backHref="/dashboard"
+        backLabel="Return to Dashboard"
+        icon={<ShieldAlert className="h-7 w-7 text-destructive" />}
+      />
     );
   }
 

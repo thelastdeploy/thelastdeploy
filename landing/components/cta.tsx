@@ -58,24 +58,6 @@ export default function CTA() {
         margin: "0 auto",
         textAlign: "center",
       }}>
-        {/* Badge */}
-        <div style={{ marginBottom: "24px" }}>
-          <span className="section-badge" style={{
-            borderColor: "rgba(34,197,94,0.3)",
-            background: "rgba(34,197,94,0.08)",
-            color: "#4ade80",
-          }}>
-            <span style={{
-              width: "6px",
-              height: "6px",
-              borderRadius: "50%",
-              background: "#22c55e",
-              display: "inline-block",
-              boxShadow: "0 0 6px rgba(34,197,94,0.8)",
-            }} />
-            Free &amp; Open Source Platform
-          </span>
-        </div>
 
         <h2 style={{
           fontSize: "clamp(32px, 5vw, 56px)",
@@ -110,23 +92,23 @@ export default function CTA() {
               alignItems: "center",
               justifyContent: "center",
               gap: "10px",
-              padding: "16px 36px",
-              fontSize: "16px",
+              padding: "14px 32px",
+              fontSize: "13px",
+              fontFamily: "var(--font-mono)",
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
               fontWeight: 700,
-              color: "#030a04",
-              background: "linear-gradient(135deg, #22c55e 0%, #4ade80 100%)",
-              borderRadius: "12px",
+              color: "#ffffff",
+              background: "var(--color-primary)",
+              borderRadius: "0px",
               textDecoration: "none",
-              boxShadow: "0 0 24px rgba(34,197,94,0.35)",
-              transition: "transform 0.2s ease, box-shadow 0.2s ease",
+              transition: "opacity 0.15s ease",
             }}
             onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.transform = "translateY(-2px) scale(1.02)";
-              (e.currentTarget as HTMLElement).style.boxShadow = "0 0 36px rgba(34,197,94,0.5)";
+              (e.currentTarget as HTMLElement).style.opacity = "0.9";
             }}
             onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.transform = "none";
-              (e.currentTarget as HTMLElement).style.boxShadow = "0 0 24px rgba(34,197,94,0.35)";
+              (e.currentTarget as HTMLElement).style.opacity = "1";
             }}
           >
             <span>Create Free Account</span>
@@ -143,24 +125,24 @@ export default function CTA() {
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              padding: "16px 28px",
-              fontSize: "15px",
+              padding: "14px 28px",
+              fontSize: "13px",
+              fontFamily: "var(--font-mono)",
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
               fontWeight: 600,
-              color: "var(--color-landing-btn-secondary-text, #f0f0ff)",
-              background: "var(--color-landing-btn-secondary-bg, rgba(255,255,255,0.05))",
-              borderRadius: "12px",
+              color: "var(--color-landing-btn-secondary-text)",
+              background: "var(--color-landing-btn-secondary-bg)",
+              borderRadius: "0px",
               textDecoration: "none",
-              border: "1px solid var(--color-landing-btn-secondary-border, rgba(255,255,255,0.12))",
-              backdropFilter: "blur(10px)",
-              transition: "all 0.2s ease",
+              border: "1px solid var(--color-border)",
+              transition: "border-color 0.15s ease",
             }}
             onMouseEnter={e => {
               (e.currentTarget as HTMLElement).style.borderColor = "var(--color-primary)";
-              (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
             }}
             onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.borderColor = "var(--color-landing-btn-secondary-border, rgba(255,255,255,0.12))";
-              (e.currentTarget as HTMLElement).style.transform = "none";
+              (e.currentTarget as HTMLElement).style.borderColor = "var(--color-border)";
             }}
           >
             <span>Log in to Dashboard</span>

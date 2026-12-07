@@ -71,10 +71,21 @@ async def get_org_setting(
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-    _perm: OrganizationMembership = Depends(require_any_permission(*_SETTINGS_VIEW_PERMS)),
+    _perm: OrganizationMembership = Depends(require_any_permission(*_SETTINGS_VIEW_PERMS, "learning_paths.manage")),
 ):
     """Get a single setting if enabled for the organization."""
     organization, mem = org_and_mem
+    if setting_key != "learning_paths.default_visibility":
+        has_view = False
+        for p in _SETTINGS_VIEW_PERMS:
+            if await has_org_permission(mem, p, current_user, db):
+                has_view = True
+                break
+        if not has_view:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Requires settings view permission.",
+            )
     defn = SettingsService.get_definition(setting_key)
     avail = await db.scalar(
         select(OrganizationSetting.is_enabled).where(
@@ -95,6 +106,7 @@ async def get_org_setting(
         "category": defn.category,
         "description": defn.description,
         "data_type": defn.data_type.value,
+        "allowed_values": defn.allowed_values,
         "can_edit": can_edit,
         "required_permission": defn.required_permission,
     }

@@ -121,156 +121,113 @@ export default function Tracks() {
           </p>
         </div>
 
-        {/* Tracks grid */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-          gap: "16px",
-        }}>
-          {TRACKS.map((track) => {
-            const accent = TRACK_ACCENT[track.color] ?? TRACK_ACCENT.green;
-            return (
-              <div
-                key={track.name}
-                className="card-glass card-glass-hover"
-                style={{
-                  borderRadius: "16px",
-                  padding: "28px",
-                  border: `1px solid ${accent.border}`,
-                  cursor: "default",
-                  position: "relative",
-                  overflow: "hidden",
-                }}
-                onMouseEnter={e => {
-                  const el = e.currentTarget as HTMLElement;
-                  el.style.transform = "translateY(-3px)";
-                  el.style.boxShadow = `0 0 30px ${accent.glow}, 0 20px 40px rgba(0,0,0,0.15)`;
-                  el.style.borderColor = accent.icon + "60";
-                }}
-                onMouseLeave={e => {
-                  const el = e.currentTarget as HTMLElement;
-                  el.style.transform = "none";
-                  el.style.boxShadow = "none";
-                  el.style.borderColor = accent.border;
-                }}
-              >
-                {/* Background accent glow */}
-                <div style={{
-                  position: "absolute",
-                  top: 0,
-                  right: 0,
-                  width: "120px",
-                  height: "120px",
-                  background: `radial-gradient(circle at top right, ${accent.glow}, transparent)`,
-                  pointerEvents: "none",
-                }} />
+        {/* Tracks open matrix grid */}
+        <div className="relative overflow-visible">
+          <div className="matrix-line-v left-1/3 hidden lg:block" />
+          <div className="matrix-line-v left-2/3 hidden lg:block" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+            {TRACKS.map((track, idx) => {
+              const accent = TRACK_ACCENT[track.color] ?? TRACK_ACCENT.green;
+              const isLastRow = idx >= TRACKS.length - 3;
+              return (
+                <div key={track.name} className="relative p-2.5">
+                  <div
+                    className="matrix-hover-cell"
+                    style={{
+                      borderRadius: "0px",
+                      padding: "26px",
+                      cursor: "default",
+                      position: "relative",
+                      height: "100%",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "18px" }}>
+                      <div style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: "44px",
+                        height: "44px",
+                        borderRadius: "0px",
+                        background: accent.bg,
+                        border: `1px solid ${accent.border}`,
+                        color: accent.icon,
+                      }}>
+                        {TRACK_ICONS[track.name]}
+                      </div>
 
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "20px" }}>
-                  <div style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "48px",
-                    height: "48px",
-                    borderRadius: "12px",
-                    background: accent.bg,
-                    border: `1px solid ${accent.border}`,
-                    color: accent.icon,
-                  }}>
-                    {TRACK_ICONS[track.name]}
+                      {track.status === "coming-soon" ? (
+                        <span style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          padding: "3px 8px",
+                          borderRadius: "0px",
+                          border: "1px solid var(--color-border)",
+                          background: "var(--color-muted)",
+                          fontFamily: "var(--font-mono)",
+                          fontSize: "10px",
+                          fontWeight: 600,
+                          letterSpacing: "0.06em",
+                          textTransform: "uppercase",
+                          color: "var(--color-landing-subtext)",
+                        }}>
+                          Coming Soon
+                        </span>
+                      ) : (
+                        <span style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          padding: "3px 8px",
+                          borderRadius: "0px",
+                          border: `1px solid ${accent.border}`,
+                          background: accent.bg,
+                          fontFamily: "var(--font-mono)",
+                          fontSize: "10px",
+                          fontWeight: 600,
+                          letterSpacing: "0.06em",
+                          textTransform: "uppercase",
+                          color: accent.text,
+                        }}>
+                          Available
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 style={{
+                      fontSize: "17px",
+                      fontWeight: 700,
+                      color: "var(--color-landing-heading)",
+                      marginBottom: "8px",
+                      letterSpacing: "-0.01em",
+                    }}>
+                      {track.name}
+                    </h3>
+                    <p style={{
+                      fontSize: "13px",
+                      color: "var(--color-landing-subtext)",
+                      lineHeight: 1.65,
+                    }}>
+                      {track.description}
+                    </p>
                   </div>
-
-                  {track.status === "coming-soon" ? (
-                    <span style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      padding: "3px 10px",
-                      borderRadius: "999px",
-                      border: "1px solid var(--color-border, rgba(255,255,255,0.08))",
-                      background: "var(--color-muted, rgba(255,255,255,0.04))",
-                      fontSize: "10px",
-                      fontWeight: 600,
-                      letterSpacing: "0.06em",
-                      textTransform: "uppercase",
-                      color: "var(--color-landing-subtext, #6a6a8a)",
-                    }}>
-                      Coming Soon
-                    </span>
-                  ) : (
-                    <span style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "5px",
-                      padding: "3px 10px",
-                      borderRadius: "999px",
-                      border: `1px solid ${accent.border}`,
-                      background: accent.bg,
-                      fontSize: "10px",
-                      fontWeight: 600,
-                      letterSpacing: "0.06em",
-                      textTransform: "uppercase",
-                      color: accent.text,
-                    }}>
-                      <span style={{
-                        width: "5px",
-                        height: "5px",
-                        borderRadius: "50%",
-                        background: accent.icon,
-                        display: "inline-block",
-                        boxShadow: `0 0 4px ${accent.icon}`,
-                      }} />
-                      Available
-                    </span>
-                  )}
+                  {!isLastRow && <div className="matrix-line-h bottom-0 hidden lg:block" />}
                 </div>
-
-                <h3 style={{
-                  fontSize: "17px",
-                  fontWeight: 700,
-                  color: "var(--color-landing-heading, #f0f0ff)",
-                  marginBottom: "8px",
-                  letterSpacing: "-0.01em",
-                }}>
-                  {track.name}
-                </h3>
-                <p style={{
-                  fontSize: "13px",
-                  color: "var(--color-landing-subtext, #6a6a8a)",
-                  lineHeight: 1.65,
-                }}>
-                  {track.description}
-                </p>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
-        {/* "And many more" hint */}
+        {/* Footer note */}
         <div style={{
-          marginTop: "24px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "12px",
+          marginTop: "28px",
+          paddingTop: "16px",
+          borderTop: "1px solid var(--color-border)",
+          textAlign: "center",
         }}>
-          <div style={{ flex: 1, height: "1px", background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.06))" }} />
-          <div style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "8px 20px",
-            borderRadius: "999px",
-            border: "1px dashed rgba(255,255,255,0.08)",
-            background: "rgba(255,255,255,0.02)",
-          }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4a4a6a" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
-            </svg>
-            <span style={{ fontSize: "13px", color: "#4a4a6a", fontWeight: 500 }}>
-              and many more tracks coming soon
-            </span>
-          </div>
-          <div style={{ flex: 1, height: "1px", background: "linear-gradient(90deg, rgba(255,255,255,0.06), transparent)" }} />
+          <span style={{ fontSize: "12px", fontFamily: "var(--font-mono)", color: "var(--color-landing-subtext)" }}>
+            + additional tracks added continuously
+          </span>
         </div>
       </div>
     </section>

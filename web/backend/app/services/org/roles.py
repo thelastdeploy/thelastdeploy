@@ -24,6 +24,7 @@ DEFAULT_ORG_ROLE_SPECS: list[tuple[str, str, str, list[str]]] = [
             "invitations.view", "invitations.manage", "access_requests.view", "access_requests.manage",
             "learning_paths.view", "learning_paths.manage",
             "members.view", "members.delete",
+            "portal.modules.view", "portal.paths.view", "portal.cohorts.view",
             "roles.view", "roles.manage", "roles.assign",
             "settings.view", "settings.analytics.manage", "settings.cohorts.manage",
             "settings.content.manage", "settings.learning_paths.manage",
@@ -41,6 +42,7 @@ DEFAULT_ORG_ROLE_SPECS: list[tuple[str, str, str, list[str]]] = [
             "invitations.view", "invitations.manage", "access_requests.view", "access_requests.manage",
             "learning_paths.view", "learning_paths.manage",
             "members.view", "members.delete",
+            "portal.modules.view", "portal.paths.view", "portal.cohorts.view",
             "roles.view", "roles.assign",
             "settings.view", "settings.analytics.manage", "settings.cohorts.manage",
             "settings.content.manage", "settings.learning_paths.manage",
@@ -55,13 +57,14 @@ DEFAULT_ORG_ROLE_SPECS: list[tuple[str, str, str, list[str]]] = [
             "analytics.view", "cohorts.view", "cohorts.manage", "cohorts.members.manage",
             "content.view", "content.publish", "content.status.manage",
             "learning_paths.view", "learning_paths.manage", "members.view",
+            "portal.modules.view", "portal.paths.view", "portal.cohorts.view",
         ],
     ),
     (
         "Learner",
         "learner",
         "Standard organization learner",
-        [],
+        ["portal.modules.view", "portal.paths.view", "portal.cohorts.view"],
     ),
 ]
 

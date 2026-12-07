@@ -33,6 +33,7 @@ from app.schemas.cohort import (
     CohortMemberAddRequest,
     CohortMemberResponse,
     CohortResponse,
+    CohortEnrollmentRequestResponse,
     CohortUpdateRequest,
     LearningPathCreateRequest,
     LearningPathResponse,

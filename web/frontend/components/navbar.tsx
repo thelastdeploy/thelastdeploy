@@ -18,13 +18,16 @@ import {
 import { useRouter, usePathname } from "next/navigation";
 import { Sun, Moon, Hammer, Shield, Building2, GraduationCap, ChevronDown, Globe, Check, Settings, User as UserIcon, LogOut } from "lucide-react";
 import { OrganizationMembershipInfo } from "@/lib/types";
-import { canManageWorkspace as checkCanManageWorkspace } from "@/lib/auth/org-permissions";
+import {
+  canAccessPortalPage,
+  canManageWorkspace as checkCanManageWorkspace,
+} from "@/lib/auth/org-permissions";
 
 export function Navbar() {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [activeOrg, setActiveOrg] = useState<string | null>(null);
   const [orgs, setOrgs] = useState<OrganizationMembershipInfo[]>([]);
 
@@ -230,15 +233,20 @@ export function Navbar() {
         </div>
 
         {/* Center: Nav links with vertical lines on both sides */}
-        <div className="hidden md:flex items-center h-16 border-x border-border divide-x divide-border">
-          {navLink("/modules", "MODULES")}
-          {user && (
-            <>
-              {navLink("/paths", "LEARNING PATHS")}
-              {navLink("/cohorts", "COHORTS")}
-            </>
-          )}
-        </div>
+        {(() => {
+          const currentOrgObj = orgs.find((o) => o.slug === activeOrg) || null;
+          const showModules = canAccessPortalPage(user, currentOrgObj, "portal.modules.view");
+          const showPaths = canAccessPortalPage(user, currentOrgObj, "portal.paths.view");
+          const showCohorts = canAccessPortalPage(user, currentOrgObj, "portal.cohorts.view");
+          if (!showModules && !showPaths && !showCohorts) return <div className="hidden md:block" />;
+          return (
+            <div className="hidden md:flex items-center h-16 border-x border-border divide-x divide-border">
+              {showModules && navLink("/modules", "MODULES")}
+              {showPaths && navLink("/paths", "LEARNING PATHS")}
+              {showCohorts && navLink("/cohorts", "COHORTS")}
+            </div>
+          );
+        })()}
 
         {/* Right: Theme toggle (exact square h-16 w-16) + User menu / Auth with vertical lines on both sides */}
         <div className="flex items-center h-16 border-x border-border divide-x divide-border">
@@ -265,7 +273,7 @@ export function Navbar() {
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-2.5 px-4 h-16 min-w-[140px] justify-center rounded-none hover:bg-muted/50 active:bg-muted/80 transition-colors text-foreground cursor-pointer outline-none">
                   <Avatar className="h-6 w-6 rounded-none shrink-0">
-                    <AvatarFallback className="rounded-none text-[10px] font-mono font-bold text-black" style={{ backgroundColor: "var(--accent-primary)" }}>
+                    <AvatarFallback className="rounded-none text-[10px] font-mono font-bold text-white dark:text-black" style={{ backgroundColor: "var(--accent-primary)" }}>
                       {user.username.slice(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>

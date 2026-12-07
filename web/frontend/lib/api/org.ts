@@ -4,6 +4,7 @@ import type {
   AnalyticsTrendsResponse,
   AuditLogResponse,
   CohortAnalyticsItem,
+  CohortEnrollmentRequestResponse,
   CohortMemberResponse,
   CohortResponse,
   ContentAnalyticsResponse,
@@ -114,6 +115,34 @@ export const orgApi = {
     request<{ detail: string }>(`/organizations/${orgSlug}/cohorts/${cohortId}/members/${userId}`, {
       method: "DELETE",
     }),
+
+  applyToCohort: (orgSlug: string, cohortId: number) =>
+    request<{ enrollment_status: string; detail: string }>(
+      `/organizations/${orgSlug}/cohorts/${cohortId}/apply`,
+      { method: "POST" }
+    ),
+
+  getOrgCohortEnrollmentRequests: (orgSlug: string) =>
+    request<CohortEnrollmentRequestResponse[]>(
+      `/organizations/${orgSlug}/cohort-enrollment-requests`
+    ),
+
+  getCohortEnrollmentRequests: (orgSlug: string, cohortId: number) =>
+    request<CohortEnrollmentRequestResponse[]>(
+      `/organizations/${orgSlug}/cohorts/${cohortId}/requests`
+    ),
+
+  approveCohortEnrollmentRequest: (orgSlug: string, cohortId: number, requestId: number) =>
+    request<{ detail: string }>(
+      `/organizations/${orgSlug}/cohorts/${cohortId}/requests/${requestId}/approve`,
+      { method: "POST" }
+    ),
+
+  rejectCohortEnrollmentRequest: (orgSlug: string, cohortId: number, requestId: number) =>
+    request<{ detail: string }>(
+      `/organizations/${orgSlug}/cohorts/${cohortId}/requests/${requestId}/reject`,
+      { method: "POST" }
+    ),
 
   getOrganization: (orgSlug: string) =>
     request<OrganizationResponse>(`/organizations/${orgSlug}`),
@@ -309,6 +338,9 @@ export const orgApi = {
 
   getOrgSettings: (orgSlug: string) =>
     request<OrgSettingItemResponse[]>(`/organizations/${orgSlug}/settings`),
+
+  getOrgSetting: (orgSlug: string, settingKey: string) =>
+    request<OrgSettingItemResponse>(`/organizations/${orgSlug}/settings/${settingKey}`),
 
   updateOrgSetting: (orgSlug: string, key: string, value: any) =>
     request<OrgSettingItemResponse>(`/organizations/${orgSlug}/settings/${key}`, {

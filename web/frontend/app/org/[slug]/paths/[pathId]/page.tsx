@@ -92,22 +92,29 @@ export default function OrgLearningPathEditorPage() {
       }
       setOrg(orgData);
 
-      const [pathsData, modsData] = await Promise.all([
+      const [pathsData, modsData, defaultVisSetting] = await Promise.all([
         api.getLearningPaths(orgSlug, true),
         api.getOrgCurriculum(orgSlug).catch(() => []),
+        isNew
+          ? api.getOrgSetting(orgSlug, "learning_paths.default_visibility").catch(() => null)
+          : Promise.resolve(null),
       ]);
       setOrgModules(modsData);
 
       if (isNew) {
+        const defaultVis =
+          defaultVisSetting?.value === "private" || defaultVisSetting?.value === "public"
+            ? defaultVisSetting.value
+            : "public";
         setLearningPath(null);
         setName("");
         setSlug("");
         setSlugTouched(false);
         setDescription("");
-        setVisibility("public");
+        setVisibility(defaultVis);
         setStatusVal("active");
         setSelectedModules([]);
-        setInitialSnapshot(buildPathSnapshot("", "", "public", "active", []));
+        setInitialSnapshot(buildPathSnapshot("", "", defaultVis, "active", []));
       } else {
         const found = pathsData.find((p) => p.id === targetPathId);
         if (!found) {
@@ -305,7 +312,7 @@ export default function OrgLearningPathEditorPage() {
         onSave={handleSave}
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {error && (
           <div className="p-3 bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-mono">
             {error}

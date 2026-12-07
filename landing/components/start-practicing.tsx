@@ -39,17 +39,11 @@ export default function StartPracticing() {
           margin: "0 auto",
         }}
       >
-        {/* Card */}
+        {/* Open architectural CTA block */}
         <div
-          className="landing-card"
           style={{
-            background: "var(--color-landing-card-gradient, linear-gradient(135deg, rgba(13,13,31,0.9) 0%, rgba(10,10,22,0.95) 100%))",
-            border: "1px solid var(--color-landing-card-border, rgba(34,197,94,0.2))",
-            borderRadius: "20px",
-            padding: "clamp(40px, 6vw, 72px)",
-            boxShadow: "0 0 0 1px rgba(255,255,255,0.03), 0 40px 80px rgba(0,0,0,0.3), 0 0 60px rgba(34,197,94,0.06)",
+            padding: "clamp(24px, 4vw, 48px) 0",
             position: "relative",
-            overflow: "hidden",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -57,51 +51,6 @@ export default function StartPracticing() {
             gap: "0",
           }}
         >
-          {/* Inner grid pattern */}
-          <div style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage: `
-              linear-gradient(rgba(34,197,94,0.025) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(34,197,94,0.025) 1px, transparent 1px)
-            `,
-            backgroundSize: "40px 40px",
-            borderRadius: "20px",
-            maskImage: "radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%)",
-            WebkitMaskImage: "radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%)",
-          }} />
-
-          {/* Top accent line */}
-          <div style={{
-            position: "absolute",
-            top: 0,
-            left: "10%",
-            right: "10%",
-            height: "1px",
-            background: "linear-gradient(90deg, transparent, rgba(34,197,94,0.6), transparent)",
-            borderRadius: "1px",
-          }} />
-
-          {/* Badge */}
-          <div style={{ marginBottom: "28px", position: "relative", zIndex: 1 }}>
-            <span className="section-badge" style={{
-              background: "var(--color-landing-badge-bg, rgba(34,197,94,0.1))",
-              borderColor: "var(--color-landing-badge-border, rgba(34,197,94,0.3))",
-              color: "var(--color-landing-badge-text, #4ade80)",
-              fontSize: "12px",
-              padding: "6px 16px",
-            }}>
-              <span style={{
-                width: "7px",
-                height: "7px",
-                borderRadius: "50%",
-                background: "#22c55e",
-                display: "inline-block",
-                boxShadow: "0 0 8px rgba(34,197,94,0.9)",
-              }} />
-              Now Live · Free to Use
-            </span>
-          </div>
 
           {/* Headline */}
           <h2
@@ -188,27 +137,23 @@ export default function StartPracticing() {
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "10px",
-                  padding: "16px 36px",
-                  fontSize: "16px",
+                  padding: "14px 32px",
+                  fontSize: "13px",
+                  fontFamily: "var(--font-mono)",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
                   fontWeight: 700,
-                  color: "#030a04",
-                  background: "linear-gradient(135deg, #22c55e 0%, #4ade80 50%, #22c55e 100%)",
-                  backgroundSize: "200% auto",
-                  animation: "gradient-shift 3s ease infinite",
-                  borderRadius: "12px",
+                  color: "#ffffff",
+                  background: "var(--color-primary)",
+                  borderRadius: "0px",
                   textDecoration: "none",
-                  border: "1px solid rgba(34,197,94,0.5)",
-                  boxShadow: "0 0 30px rgba(34,197,94,0.3), 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(34,197,94,0.1)",
-                  transition: "transform 0.25s cubic-bezier(0.16,1,0.3,1), box-shadow 0.25s ease",
-                  letterSpacing: "-0.01em",
+                  transition: "opacity 0.15s ease",
                 }}
                 onMouseEnter={e => {
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(-2px) scale(1.02)";
-                  (e.currentTarget as HTMLElement).style.boxShadow = "0 0 50px rgba(34,197,94,0.45), 0 16px 48px rgba(0,0,0,0.5)";
+                  (e.currentTarget as HTMLElement).style.opacity = "0.9";
                 }}
                 onMouseLeave={e => {
-                  (e.currentTarget as HTMLElement).style.transform = "none";
-                  (e.currentTarget as HTMLElement).style.boxShadow = "0 0 30px rgba(34,197,94,0.3), 0 8px 32px rgba(0,0,0,0.4)";
+                  (e.currentTarget as HTMLElement).style.opacity = "1";
                 }}
               >
                 {/* Arrow icon */}
@@ -226,30 +171,31 @@ export default function StartPracticing() {
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "8px",
-                  padding: "16px 28px",
-                  fontSize: "15px",
+                  padding: "14px 28px",
+                  fontSize: "13px",
+                  fontFamily: "var(--font-mono)",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.04em",
                   fontWeight: 600,
-                  color: "var(--color-landing-btn-secondary-text, #c8c8e0)",
-                  background: "var(--color-landing-btn-secondary-bg, rgba(255,255,255,0.04))",
-                  border: "1px solid var(--color-landing-btn-secondary-border, rgba(255,255,255,0.1))",
-                  borderRadius: "12px",
+                  color: "var(--color-landing-btn-secondary-text)",
+                  background: "var(--color-landing-btn-secondary-bg)",
+                  border: "1px solid var(--color-border)",
+                  borderRadius: "0px",
                   textDecoration: "none",
-                  transition: "all 0.2s ease",
+                  transition: "border-color 0.15s ease",
                 }}
                 onMouseEnter={e => {
                   (e.currentTarget as HTMLElement).style.borderColor = "var(--color-primary)";
-                  (e.currentTarget as HTMLElement).style.color = "var(--color-landing-heading)";
                 }}
                 onMouseLeave={e => {
-                  (e.currentTarget as HTMLElement).style.borderColor = "var(--color-landing-btn-secondary-border, rgba(255,255,255,0.1))";
-                  (e.currentTarget as HTMLElement).style.color = "var(--color-landing-btn-secondary-text, #c8c8e0)";
+                  (e.currentTarget as HTMLElement).style.borderColor = "var(--color-border)";
                 }}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <polyline points="4 17 10 11 4 5" />
                   <line x1="12" y1="19" x2="20" y2="19" />
                 </svg>
-                Install CLI (`tld`)
+                Install CLI (tld)
               </a>
             </div>
 

@@ -21,7 +21,7 @@ export function CohortLearningPathsCard({
   onTogglePath,
 }: CohortLearningPathsCardProps) {
   return (
-    <div className="border border-border bg-card p-5 space-y-4">
+    <div className="relative pb-6 space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
@@ -37,46 +37,52 @@ export function CohortLearningPathsCard({
       </div>
 
       {allPaths.length === 0 ? (
-        <div className="p-4 border border-border/60 text-xs text-muted-foreground font-mono">
+        <div className="py-6 text-xs text-muted-foreground font-mono">
           No learning paths exist in this organization yet.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {allPaths.map((lp) => {
-            const checked = selectedPathIds.includes(lp.id);
-            return (
-              <div
-                key={lp.id}
-                onClick={() => onTogglePath(lp.id)}
-                className={`flex items-start gap-3 p-3.5 border transition-colors ${
-                  canManage ? "cursor-pointer hover:bg-muted/30" : "opacity-80"
-                } ${
-                  checked
-                    ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]/5"
-                    : "border-border"
-                }`}
-              >
-                <MatrixCheckbox
-                  size="sm"
-                  checked={checked}
-                  disabled={!canManage}
-                  onCheckedChange={() => onTogglePath(lp.id)}
-                  className="mt-0.5"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-foreground truncate">{lp.name}</span>
-                    <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-muted text-muted-foreground">
-                      {lp.status}
-                    </span>
+        <div className="relative overflow-visible">
+          <div className="matrix-line-v left-1/2 hidden md:block" />
+          <div className="grid grid-cols-1 md:grid-cols-2">
+            {allPaths.map((lp, idx) => {
+              const checked = selectedPathIds.includes(lp.id);
+              const isLastItem = idx === allPaths.length - 1;
+              const isLastRowMd = idx >= allPaths.length - (allPaths.length % 2 === 0 ? 2 : 1);
+
+              return (
+                <div key={lp.id} className="relative p-2">
+                  <div
+                    onClick={() => onTogglePath(lp.id)}
+                    className={`matrix-hover-cell flex items-start gap-3 p-4 transition-colors ${
+                      canManage ? "cursor-pointer" : "opacity-80"
+                    } ${checked ? "bg-[var(--accent-primary)]/5" : ""}`}
+                  >
+                    <MatrixCheckbox
+                      size="sm"
+                      checked={checked}
+                      disabled={!canManage}
+                      onCheckedChange={() => onTogglePath(lp.id)}
+                      className="mt-0.5"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground truncate">{lp.name}</span>
+                        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 bg-muted text-muted-foreground">
+                          {lp.status}
+                        </span>
+                      </div>
+                      <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                        {lp.module_count} modules • {lp.visibility}
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
-                    {lp.module_count} modules • {lp.visibility}
-                  </p>
+                  {!isLastItem && (
+                    <div className={`matrix-line-h bottom-0 ${isLastRowMd ? "md:hidden" : ""}`} />
+                  )}
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

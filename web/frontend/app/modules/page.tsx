@@ -3,9 +3,11 @@
 "use client";
 
 import { useModules } from "@/hooks/use-modules";
+import { usePortalAccess } from "@/lib/hooks/use-portal-access";
 import { ModuleGrid } from "@/components/modules/module-grid";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
-import { Container, Server, Monitor, GitBranch, Zap, Infinity, Layers, Globe } from "lucide-react";
+import { AccessRestricted } from "@/components/shared/access-restricted";
+import { ShieldAlert, Container, Server, Monitor, GitBranch, Zap, Infinity, Layers, Globe } from "lucide-react";
 
 const topicStats = [
   { key: "docker",     label: "Docker",     icon: Container, bg: "var(--topic-docker)",     borderColorVar: "var(--topic-docker-border)",     color: "var(--topic-docker-text)" },
@@ -17,7 +19,28 @@ const topicStats = [
 ];
 
 export default function ModulesPage() {
+  const { allowed, checking } = usePortalAccess("portal.modules.view");
   const { modules, loading, error } = useModules();
+
+  if (checking) {
+    return (
+      <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
+        <LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (!allowed) {
+    return (
+      <AccessRestricted
+        title="Modules Access Restricted"
+        message="Your role in this organization does not include permission to access the Modules page."
+        backHref="/dashboard"
+        backLabel="Return to Dashboard"
+        icon={<ShieldAlert className="h-7 w-7 text-destructive" />}
+      />
+    );
+  }
 
   return (
     <div>

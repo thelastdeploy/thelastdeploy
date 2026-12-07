@@ -78,64 +78,53 @@ export default function Community() {
         </div>
 
         {/* Social cards */}
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-          gap: "16px",
-          maxWidth: "720px",
-          margin: "0 auto",
-        }}>
-          {socials.map((social) => (
-            <a
-              key={social.name}
-              href={social.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="card-glass card-glass-hover"
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "12px",
-                padding: "28px",
-                borderRadius: "16px",
-                border: "1px solid var(--color-landing-card-border, " + social.border + ")",
-                textDecoration: "none",
-                cursor: "pointer",
-              }}
-              onMouseEnter={e => {
-                const el = e.currentTarget as HTMLElement;
-                el.style.transform = "translateY(-3px)";
-                el.style.boxShadow = `0 16px 32px rgba(0,0,0,0.1)`;
-                el.style.borderColor = "var(--color-primary)";
-              }}
-              onMouseLeave={e => {
-                const el = e.currentTarget as HTMLElement;
-                el.style.transform = "none";
-                el.style.boxShadow = "none";
-                el.style.borderColor = "var(--color-landing-card-border, " + social.border + ")";
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <div style={{ color: "var(--color-primary, #22c55e)" }}>
-                  {social.icon}
-                </div>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-landing-subtext, #4a4a6a)" }}>
-                  <path d="M7 17l9.2-9.2M17 17V7H7" />
-                </svg>
+        <div className="relative overflow-visible" style={{ maxWidth: "760px", margin: "0 auto" }}>
+          <div className="matrix-line-v left-1/2 hidden sm:block" />
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          }}>
+            {socials.map((social) => (
+              <div key={social.name} className="relative p-2.5">
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="matrix-hover-cell"
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                    padding: "28px",
+                    borderRadius: "0px",
+                    textDecoration: "none",
+                    cursor: "pointer",
+                    height: "100%",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div style={{ color: "var(--color-primary)" }}>
+                      {social.icon}
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: "var(--color-landing-subtext)" }}>
+                      <path d="M7 17l9.2-9.2M17 17V7H7" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: "16px", fontWeight: 700, color: "var(--color-landing-heading)", marginBottom: "4px" }}>
+                      {social.name}
+                    </h3>
+                    <p style={{ fontSize: "12px", color: "var(--color-landing-subtext)", fontFamily: "var(--font-mono)", marginBottom: "8px" }}>
+                      {social.handle}
+                    </p>
+                    <p style={{ fontSize: "13px", color: "var(--color-landing-subtext)", lineHeight: 1.55 }}>
+                      {social.description}
+                    </p>
+                  </div>
+                </a>
               </div>
-              <div>
-                <h3 style={{ fontSize: "16px", fontWeight: 700, color: "var(--color-landing-heading, #f0f0ff)", marginBottom: "4px" }}>
-                  {social.name}
-                </h3>
-                <p style={{ fontSize: "12px", color: "var(--color-landing-subtext, #4a4a6a)", fontFamily: "JetBrains Mono, monospace", marginBottom: "8px" }}>
-                  {social.handle}
-                </p>
-                <p style={{ fontSize: "13px", color: "var(--color-landing-subtext, #6a6a8a)", lineHeight: 1.55 }}>
-                  {social.description}
-                </p>
-              </div>
-            </a>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </section>
