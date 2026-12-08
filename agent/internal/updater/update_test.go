@@ -1,5 +1,4 @@
-// cmd/update_test.go
-package cmd
+package updater
 
 import (
 	"os"
@@ -37,7 +36,7 @@ ce06deacd553399f7162dd07e8d71dc201c0a10dd715821748dfa7369e7b2ae1  tld-linux-arm6
 	}
 
 	for _, tt := range tests {
-		hash, err := parseChecksum(content, tt.binary)
+		hash, err := ParseChecksum(content, tt.binary)
 		if tt.wantErr && err == nil {
 			t.Errorf("expected error for %s, got nil", tt.binary)
 		}
@@ -51,13 +50,9 @@ ce06deacd553399f7162dd07e8d71dc201c0a10dd715821748dfa7369e7b2ae1  tld-linux-arm6
 }
 
 func TestFindAssetURL(t *testing.T) {
-	release := &githubRelease{
+	release := &GithubRelease{
 		TagName: "v1.1.2",
-		Assets: []struct {
-			Name               string `json:"name"`
-			BrowserDownloadURL string `json:"browser_download_url"`
-			Size               int64  `json:"size"`
-		}{
+		Assets: []ReleaseAsset{
 			{
 				Name:               "checksums.txt",
 				BrowserDownloadURL: "https://example.com/checksums.txt",
@@ -71,7 +66,7 @@ func TestFindAssetURL(t *testing.T) {
 		},
 	}
 
-	url, err := findAssetURL(release, "tld-linux-amd64")
+	url, err := FindAssetURL(release, "tld-linux-amd64")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -79,7 +74,7 @@ func TestFindAssetURL(t *testing.T) {
 		t.Errorf("unexpected url: %s", url)
 	}
 
-	_, err = findAssetURL(release, "tld-nonexistent")
+	_, err = FindAssetURL(release, "tld-nonexistent")
 	if err == nil {
 		t.Error("expected error for nonexistent asset, got nil")
 	}
@@ -92,7 +87,8 @@ func TestCheckWritePermission(t *testing.T) {
 	}
 	defer os.RemoveAll(tempDir)
 
-	if err := checkWritePermission(tempDir); err != nil {
+	if err := CheckWritePermission(tempDir); err != nil {
 		t.Errorf("expected temp dir to be writable, got error: %v", err)
 	}
 }
+

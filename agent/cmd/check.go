@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/thelastdeploy/agent/internal/api"
 	"github.com/thelastdeploy/agent/internal/config"
 	"github.com/thelastdeploy/agent/internal/lab"
 	"github.com/thelastdeploy/agent/internal/queue"
@@ -125,7 +126,7 @@ func postResult(apiBaseURL, authToken, activeOrg, labID, sectionID string, r *va
 		ValidatorHash: r.ValidatorHash,
 	}
 
-	err, retry, respBody := postJSONRequest(apiBaseURL, "/results", authToken, payload, 30*time.Second, activeOrg)
+	err, retry, respBody := api.NewRawClient(apiBaseURL, authToken, activeOrg, 30*time.Second).PostJSON("/results", payload)
 	if err != nil {
 		return err, retry
 	}

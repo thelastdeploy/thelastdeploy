@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/thelastdeploy/agent/internal/api"
 	"github.com/thelastdeploy/agent/internal/config"
 )
 
@@ -113,7 +114,7 @@ func printUsage() {
 	showPublish := false
 	showPull := false
 	if cfg, err := config.Load(); err == nil && cfg.AuthToken != "" {
-		if ws, err := resolveActiveWorkspace(cfg); err == nil && hasWorkspacePermission(ws, "content.publish") {
+		if ws, err := api.ResolveActiveWorkspace(cfg); err == nil && api.HasPermission(ws, "content.publish") {
 			showPublish = true
 			if ws.Type != "platform" && !ws.IsPlatform && ws.Slug != "tld" {
 				showPull = true
