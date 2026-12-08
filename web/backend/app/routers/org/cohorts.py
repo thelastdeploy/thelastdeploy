@@ -143,7 +143,7 @@ async def list_cohorts(
     if include_inactive and not can_view_all:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Requires cohorts.view or cohorts.manage permission.")
 
-    if not include_inactive and not is_admin and not await has_org_permission(
+    if not include_inactive and not can_view_all and not await has_org_permission(
         caller_mem, "portal.cohorts.view", current_user, db
     ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Requires 'portal.cohorts.view' permission.")
@@ -176,7 +176,7 @@ async def list_cohorts(
         ).all()
         req_status_map = {cid: st for cid, st in req_rows}
 
-    if not include_inactive and not is_admin:
+    if not include_inactive and not can_view_all:
         vis = await SettingsService.get_effective_setting(db, organization.id, "cohorts.learner_visibility")
         if vis == "enrolled_only":
             cohorts = [c for c in cohorts if c.id in enrolled_ids]

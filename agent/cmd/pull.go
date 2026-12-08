@@ -91,6 +91,17 @@ func runPull(args []string) error {
 		return fmt.Errorf("you must be logged in to pull. Run 'tld login' first")
 	}
 
+	ws, err := resolveActiveWorkspace(cfg)
+	if err != nil {
+		return fmt.Errorf("resolve active workspace: %w", err)
+	}
+	if ws.Type == "platform" || ws.IsPlatform || ws.Slug == "tld" {
+		return fmt.Errorf("'tld pull' is not available in the platform workspace (%s). Switch to an organization workspace first", ws.Slug)
+	}
+	if !hasWorkspacePermission(ws, "content.publish") {
+		return fmt.Errorf("permission denied: 'content.publish' is required in workspace '%s' to pull modules", ws.Slug)
+	}
+
 	fmt.Printf("Fetching official verified curriculum module: %s ...\n", moduleID)
 
 	client := &http.Client{Timeout: 30 * time.Second}

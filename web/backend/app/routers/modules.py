@@ -1,5 +1,9 @@
 # web/backend/app/routers/modules.py
 
+import hashlib
+import io
+import json
+import tarfile
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,6 +12,8 @@ from app.core import (
     get_db,
     get_current_user,
     get_optional_user,
+    has_org_permission,
+    has_platform_permission,
     is_user_maintainer,
     is_user_platform_admin,
 )
@@ -515,14 +521,40 @@ async def get_module_summary(
 
 @router.get("/modules/{module_id}/export", response_model=ModuleExportResponse)
 async def export_module_for_pull(
+    request: Request,
     module_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
     Export a public, verified TLD official curriculum module for local customization (tld pull).
-    Enforces that only public verified modules owned by the TLD platform organization can be pulled.
+    Requires 'content.publish' in a non-platform organization workspace.
     """
+    visible_org_ids = await _get_visible_org_ids(request, db, current_user)
+    org = await db.scalar(select(Organization).where(Organization.id == visible_org_ids[0])) if visible_org_ids else None
+    if not org or org.type == "platform":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot pull official TLD modules into the platform workspace.",
+        )
+
+    is_admin = await is_user_platform_admin(current_user, db) or await has_platform_permission(
+        current_user, "platform.organizations.manage", db
+    )
+    if not is_admin:
+        caller_mem = await db.scalar(
+            select(OrganizationMembership).where(
+                OrganizationMembership.organization_id == org.id,
+                OrganizationMembership.user_id == current_user.id,
+                OrganizationMembership.status == "active",
+            )
+        )
+        if not caller_mem or not await has_org_permission(caller_mem, "content.publish", current_user, db):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Requires 'content.publish' permission to pull modules.",
+            )
+
     return await export_module_for_pull_service(module_id, db)
 
 
@@ -562,18 +594,37 @@ async def reject_module(
 )
 async def complete_reading_section(
     section_id: str,
+    request: Request,
     module_id: str | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    visible_org_ids = await _get_visible_org_ids(request, db, current_user)
+
     if module_id:
-        result = await db.execute(select(Module).where(Module.id == module_id))
-        module = result.scalar_one_or_none()
+        module = (
+            await db.scalars(
+                select(Module).where(
+                    Module.id == module_id,
+                    Module.owner_organization_id.in_(visible_org_ids),
+                )
+            )
+        ).first()
+        if not module:
+            module = (await db.scalars(select(Module).where(Module.id == module_id))).first()
         if not module:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")
 
-    sec_result = await db.execute(select(Section).where(Section.id == section_id))
-    section = sec_result.scalar_one_or_none()
+    section = (
+        await db.scalars(
+            select(Section).where(
+                Section.id == section_id,
+                Section.owner_organization_id.in_(visible_org_ids),
+            )
+        )
+    ).first()
+    if not section:
+        section = (await db.scalars(select(Section).where(Section.id == section_id))).first()
     if not section:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Section not found")
 
@@ -652,8 +703,208 @@ async def complete_reading_section(
     if module_id:
         await check_and_track_module_completion(current_user.id, module_id, db)
 
-    reported_total_xp = eligible_memberships[0].total_xp if eligible_memberships else 0
+    preferred_mem = next((m for m in eligible_memberships if m.organization_id in visible_org_ids), None)
+    reported_total_xp = (preferred_mem or eligible_memberships[0]).total_xp if eligible_memberships else 0
     return CompleteSectionResponse(xp_awarded=xp if any_new_completion else 0, total_xp=reported_total_xp)
+
+
+def _add_tar_bytes(tar: tarfile.TarFile, arcname: str, data: bytes, mode: int = 0o644) -> None:
+    """Write an in-memory byte buffer as a file entry inside a TarFile."""
+    info = tarfile.TarInfo(name=arcname)
+    info.size = len(data)
+    info.mode = mode
+    tar.addfile(info, io.BytesIO(data))
+
+
+def _parse_seed_commands(raw: str | None) -> list[str]:
+    """Normalize Lab.seed_commands (JSON list or newline text) to a string list."""
+    if not raw:
+        return []
+    if isinstance(raw, list):
+        return [str(x) for x in raw]
+    text = raw.strip()
+    if text.startswith("["):
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, list):
+                return [str(x) for x in parsed]
+        except Exception:
+            pass
+    return [line for line in text.splitlines() if line.strip()]
+
+
+@router.get("/cli/sync/bundle")
+async def get_cli_sync_bundle(
+    request: Request,
+    module: str | None = None,
+    lab: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User | None = Depends(get_optional_user),
+):
+    """
+    Stream a workspace-scoped .tar.gz bundle of authorized modules, sections, and labs.
+    Enforces RBAC, content.learner_scope, and content.show_unverified for the active workspace.
+    """
+    visible_org_ids = await _get_visible_org_ids(request, db, current_user)
+    allow_unverified, allowed_mod_ids = await _resolve_learner_module_scope(db, current_user, visible_org_ids)
+
+    if allowed_mod_ids is not None and not allowed_mod_ids:
+        empty_etag = hashlib.sha256(f"empty:{visible_org_ids}:{module}:{lab}".encode()).hexdigest()
+        if request.headers.get("if-none-match") == empty_etag:
+            return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers={"ETag": empty_etag})
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz"):
+            pass
+        return Response(
+            content=buf.getvalue(),
+            media_type="application/gzip",
+            headers={"ETag": empty_etag, "X-Sync-Modules": "0", "X-Sync-Labs": "0"},
+        )
+
+    allowed_statuses = ACTIVE_MODULE_STATUSES if allow_unverified else VERIFIED_MODULE_STATUSES
+    stmt = select(Module).where(
+        Module.owner_organization_id.in_(visible_org_ids),
+        Module.status.in_(allowed_statuses),
+    )
+    if allowed_mod_ids is not None:
+        stmt = stmt.where(Module.id.in_(allowed_mod_ids))
+    if module:
+        stmt = stmt.where(Module.id == module)
+    stmt = stmt.order_by(Module.id)
+
+    modules = (await db.execute(stmt)).scalars().all()
+    if module and not modules:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Module '{module}' not found in active workspace")
+
+    all_sec_ids = [sid for m in modules for sid in (m.sections or [])]
+    sec_map: dict[str, Section] = {}
+    if all_sec_ids:
+        sec_rows = (
+            await db.execute(
+                select(Section).where(
+                    Section.id.in_(all_sec_ids),
+                    Section.owner_organization_id.in_(visible_org_ids),
+                )
+            )
+        ).scalars().all()
+        for s in sec_rows:
+            sec_map[s.id] = s
+        missing_secs = [sid for sid in all_sec_ids if sid not in sec_map]
+        if missing_secs:
+            fallback_secs = (await db.execute(select(Section).where(Section.id.in_(missing_secs)))).scalars().all()
+            for s in fallback_secs:
+                sec_map.setdefault(s.id, s)
+
+    all_lab_ids = [lid for s in sec_map.values() for lid in (s.labs or [])]
+    lab_map: dict[str, Lab] = {}
+    if all_lab_ids:
+        lab_rows = (
+            await db.execute(
+                select(Lab).where(
+                    Lab.id.in_(all_lab_ids),
+                    Lab.owner_organization_id.in_(visible_org_ids),
+                )
+            )
+        ).scalars().all()
+        for l in lab_rows:
+            lab_map[l.id] = l
+        missing_labs = [lid for lid in all_lab_ids if lid not in lab_map]
+        if missing_labs:
+            fallback_labs = (await db.execute(select(Lab).where(Lab.id.in_(missing_labs)))).scalars().all()
+            for l in fallback_labs:
+                lab_map.setdefault(l.id, l)
+
+    if lab:
+        matching_mods = [
+            m for m in modules
+            if any(lab in (sec_map[sid].labs or []) for sid in (m.sections or []) if sid in sec_map)
+        ]
+        if not matching_mods or lab not in lab_map:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Lab '{lab}' not found in active workspace")
+        modules = matching_mods
+
+    etag_parts = [
+        f"{m.id}:{m.version}:{m.status}:{m.content_hash or ''}:{m.updated_at.isoformat() if m.updated_at else ''}"
+        for m in modules
+    ]
+    etag_seed = f"{visible_org_ids}|{module or ''}|{lab or ''}|" + "|".join(etag_parts)
+    etag = hashlib.sha256(etag_seed.encode()).hexdigest()
+
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers={"ETag": etag})
+
+    buf = io.BytesIO()
+    lab_count = 0
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for mod in modules:
+            mod_payload = {
+                "id": mod.id,
+                "title": mod.title,
+                "description": mod.description or "",
+                "topic": mod.topic or "",
+                "difficulty": mod.difficulty or "beginner",
+                "estimated_minutes": mod.estimated_minutes or 30,
+                "total_xp": mod.total_xp or 0,
+                "total_sections": len(mod.sections or []),
+                "shared_seed": mod.shared_seed or [],
+                "version": mod.version or 1,
+                "is_official_verified": mod.status in VERIFIED_MODULE_STATUSES,
+            }
+            _add_tar_bytes(tar, f"{mod.id}/module.json", json.dumps(mod_payload).encode("utf-8"))
+
+            for idx, sid in enumerate(mod.sections or [], start=1):
+                sec = sec_map.get(sid)
+                if not sec:
+                    continue
+                sec_payload = {
+                    "id": sec.id,
+                    "title": sec.title,
+                    "order": idx,
+                    "xp": sec.xp or 0,
+                    "version": sec.version or 1,
+                    "labs": sec.labs or [],
+                }
+                _add_tar_bytes(tar, f"{mod.id}/sections/{sec.id}/section.json", json.dumps(sec_payload).encode("utf-8"))
+                _add_tar_bytes(tar, f"{mod.id}/sections/{sec.id}/content.md", (sec.content or "").encode("utf-8"))
+
+                for lid in sec.labs or []:
+                    if lab and lid != lab:
+                        continue
+                    l_obj = lab_map.get(lid)
+                    if not l_obj:
+                        continue
+                    lab_count += 1
+                    lab_payload = {
+                        "id": l_obj.id,
+                        "title": l_obj.title,
+                        "seed_commands": _parse_seed_commands(l_obj.seed_commands),
+                        "environment": {"profile": l_obj.environment_profile or "tld-ubuntu"},
+                        "xp": l_obj.xp or 0,
+                        "estimated_minutes": l_obj.estimated_minutes or 15,
+                        "version": l_obj.version or 1,
+                    }
+                    _add_tar_bytes(
+                        tar,
+                        f"{mod.id}/sections/{sec.id}/labs/{l_obj.id}/lab.json",
+                        json.dumps(lab_payload).encode("utf-8"),
+                    )
+                    if l_obj.validator_script is not None:
+                        _add_tar_bytes(
+                            tar,
+                            f"{mod.id}/sections/{sec.id}/labs/{l_obj.id}/validator.sh",
+                            l_obj.validator_script.encode("utf-8"),
+                            mode=0o755,
+                        )
+
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/gzip",
+        headers={
+            "ETag": etag,
+            "X-Sync-Modules": str(len(modules)),
+            "X-Sync-Labs": str(lab_count),
+        },
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -668,30 +919,43 @@ async def get_lab(
     current_user: User | None = Depends(get_optional_user),
 ):
     visible_org_ids = await _get_visible_org_ids(request, db, current_user)
-    platform_org_id = await db.scalar(select(Organization.id).where(Organization.type == "platform"))
-    allowed_content_orgs = set(visible_org_ids)
-    if platform_org_id:
-        allowed_content_orgs.add(platform_org_id)
+    allow_unverified, allowed_mod_ids = await _resolve_learner_module_scope(db, current_user, visible_org_ids)
+    if allowed_mod_ids is not None and not allowed_mod_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lab not found in active workspace")
 
-    result = await db.execute(
-        select(Lab).where(
-            Lab.id == lab_id,
-            Lab.owner_organization_id.in_(allowed_content_orgs),
-        )
+    allowed_statuses = ACTIVE_MODULE_STATUSES if allow_unverified else VERIFIED_MODULE_STATUSES
+    sec = (await db.execute(select(Section).where(Section.labs.contains([lab_id])))).scalars().first()
+    if not sec:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lab not found")
+
+    mod_stmt = select(Module).where(
+        Module.sections.contains([sec.id]),
+        Module.owner_organization_id.in_(visible_org_ids),
+        Module.status.in_(allowed_statuses),
     )
-    lab = result.scalar_one_or_none()
+    if allowed_mod_ids is not None:
+        mod_stmt = mod_stmt.where(Module.id.in_(allowed_mod_ids))
+    mod = (await db.execute(mod_stmt)).scalars().first()
+    if not mod:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lab not found in active workspace")
+
+    lab = (
+        await db.execute(
+            select(Lab).where(
+                Lab.id == lab_id,
+                Lab.owner_organization_id.in_(visible_org_ids),
+            )
+        )
+    ).scalars().first()
+    if not lab:
+        lab = (await db.execute(select(Lab).where(Lab.id == lab_id))).scalars().first()
     if not lab:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lab not found")
 
-    sec = (await db.execute(select(Section).where(Section.labs.contains([lab.id])))).scalars().first()
-    sec_id = sec.id if sec else ""
-    mod = (await db.execute(select(Module).where(Module.sections.contains([sec_id])))).scalars().first() if sec_id else None
-    mod_id = mod.id if mod else ""
-
     return LabDetail(
         id=lab.id,
-        module_id=mod_id,
-        section_id=sec_id,
+        module_id=mod.id,
+        section_id=sec.id,
         data=LabSchema(
             id=lab.id,
             title=lab.title,

@@ -39,9 +39,8 @@ export function OrgInvitationsTab({
       <div className="relative overflow-visible">
         <div className="relative">
           <div className="grid grid-cols-12 gap-3 px-4 py-3 text-muted-foreground font-mono uppercase text-[10px] font-semibold">
-            <div className={canManageInvitations ? "col-span-3" : "col-span-4"}>Recipient Email</div>
+            <div className={canManageInvitations ? "col-span-4" : "col-span-5"}>Recipient Email</div>
             <div className="col-span-2">Code</div>
-            <div className="col-span-1">Role</div>
             <div className="col-span-2">Target Cohort</div>
             <div className="col-span-2">Status</div>
             <div className="col-span-1">Expires</div>
@@ -59,13 +58,12 @@ export function OrgInvitationsTab({
             invitations.map((inv, idx) => (
               <div key={inv.id} className="relative">
                 <div className="grid grid-cols-12 gap-3 px-4 py-3.5 items-center text-xs">
-                  <div className={`${canManageInvitations ? "col-span-3" : "col-span-4"} font-mono font-medium text-foreground truncate`}>
+                  <div className={`${canManageInvitations ? "col-span-4" : "col-span-5"} font-mono font-medium text-foreground truncate`}>
                     {inv.email}
                   </div>
                   <div className="col-span-2 font-mono text-[11px] text-muted-foreground truncate">
                     {inv.invitation_code || "—"}
                   </div>
-                  <div className="col-span-1 capitalize truncate">{inv.role}</div>
                   <div className="col-span-2 truncate">{inv.cohort_name || "Whole Org"}</div>
                   <div className="col-span-2">
                     <span

@@ -11,12 +11,55 @@ import (
 )
 
 type OrganizationItem struct {
-	ID      int      `json:"id"`
-	Name    string   `json:"name"`
-	Slug    string   `json:"slug"`
-	Type    string   `json:"type"`
-	Roles   []string `json:"roles"`
-	TotalXP int      `json:"total_xp"`
+	ID          int      `json:"id"`
+	Name        string   `json:"name"`
+	Slug        string   `json:"slug"`
+	Type        string   `json:"type"`
+	IsPlatform  bool     `json:"is_platform"`
+	Roles       []string `json:"roles"`
+	Permissions []string `json:"permissions"`
+	TotalXP     int      `json:"total_xp"`
+}
+
+func hasWorkspacePermission(org *OrganizationItem, perm string) bool {
+	if org == nil {
+		return false
+	}
+	for _, p := range org.Permissions {
+		if p == perm {
+			return true
+		}
+	}
+	return false
+}
+
+func resolveActiveWorkspace(cfg *config.Config) (*OrganizationItem, error) {
+	if cfg == nil || cfg.AuthToken == "" {
+		return nil, fmt.Errorf("not authenticated")
+	}
+	err, code, body := getJSONRequest(cfg.APIBaseURL, "/organizations", cfg.AuthToken, 10*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	if code != 200 {
+		return nil, fmt.Errorf("HTTP %d: %s", code, string(body))
+	}
+	var orgs []OrganizationItem
+	if err := json.Unmarshal(body, &orgs); err != nil {
+		return nil, err
+	}
+	activeSlug := cfg.ActiveOrgSlug()
+	for i := range orgs {
+		if strings.EqualFold(orgs[i].Slug, activeSlug) {
+			return &orgs[i], nil
+		}
+	}
+	for i := range orgs {
+		if orgs[i].IsPlatform || orgs[i].Type == "platform" || orgs[i].Slug == "tld" {
+			return &orgs[i], nil
+		}
+	}
+	return nil, fmt.Errorf("active workspace '%s' not found", activeSlug)
 }
 
 func runWorkspace(args []string) error {

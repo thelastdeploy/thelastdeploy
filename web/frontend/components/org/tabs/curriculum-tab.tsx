@@ -15,6 +15,7 @@ interface OrgCurriculumTabProps {
   canPublish?: boolean;
   canManageStatus?: boolean;
   canVerify?: boolean;
+  canDelete?: boolean;
   updatingModuleId?: string | null;
   statusError?: string | null;
   onOpenAdoptModal: () => void;
@@ -31,6 +32,7 @@ export function OrgCurriculumTab({
   canPublish = false,
   canManageStatus = false,
   canVerify = false,
+  canDelete = false,
   updatingModuleId = null,
   statusError = null,
   onOpenAdoptModal,
@@ -43,7 +45,7 @@ export function OrgCurriculumTab({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-bold text-foreground">Workspace Curriculum Catalog</h3>
+          <h3 className="text-sm font-bold text-foreground">Curriculum Catalog</h3>
           <p className="text-xs text-muted-foreground">
             Manage verification and active availability for modules in this organization.
           </p>
@@ -159,7 +161,7 @@ export function OrgCurriculumTab({
                         >
                           <ExternalLink className="h-3.5 w-3.5" />
                         </Button>
-                        {canPublish && (
+                        {canDelete && (
                           <Button
                             size="sm"
                             variant="ghost"

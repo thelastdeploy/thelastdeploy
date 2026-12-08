@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Upload, XCircle } from "lucide-react";
+import { AlertCircle, Upload, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/shared/modal";
@@ -12,6 +12,7 @@ interface BulkCsvModalProps {
   bulkFile: File | null;
   bulkLoading: boolean;
   bulkResult: { successful: number; skipped_existing: number; failed: number } | null;
+  error?: string | null;
   inviteCohortId: number | null;
   cohorts: CohortResponse[];
   onClose: () => void;
@@ -25,6 +26,7 @@ export function BulkCsvModal({
   bulkFile,
   bulkLoading,
   bulkResult,
+  error,
   inviteCohortId,
   cohorts,
   onClose,
@@ -45,6 +47,12 @@ export function BulkCsvModal({
       />
       <form onSubmit={onSubmit} className="flex flex-col flex-1 overflow-hidden">
         <ModalBody>
+          {error && (
+            <div className="p-3 rounded-none bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
           <div className="border-2 border-dashed border-border rounded-none p-6 text-center space-y-2">
             <Upload className="h-8 w-8 text-muted-foreground mx-auto" />
             <div className="text-xs text-foreground font-semibold">Select CSV file</div>

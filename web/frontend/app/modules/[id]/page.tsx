@@ -141,13 +141,14 @@ export default function ModuleDetailPage() {
       if (section) {
         setToast({ sectionTitle: section.title, xpAwarded });
       }
-      // Refresh user XP in background — don't await
-      refreshUser();
     },
-    [module, refreshUser]
+    [module]
   );
 
-  const { completeSection } = useSectionComplete({ onComplete: handleOptimisticComplete });
+  const { completeSection } = useSectionComplete({
+    onComplete: handleOptimisticComplete,
+    onConfirmed: refreshUser,
+  });
 
   const handleScrollComplete = useCallback(
     (sectionId: string, sectionXp: number) => {

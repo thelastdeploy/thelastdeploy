@@ -11,6 +11,7 @@ import type { CohortResponse } from "@/lib/types";
 interface OrgCohortsTabProps {
   cohorts: CohortResponse[];
   canManageCohorts?: boolean;
+  maxActiveCohorts?: number | null;
   onOpenCohortModal: () => void;
   onEditCohort: (cohort: CohortResponse) => void;
   onViewRoster: (cohort: CohortResponse) => void;
@@ -27,10 +28,14 @@ const STATUS_BADGE_STYLES: Record<string, string> = {
 export function OrgCohortsTab({
   cohorts,
   canManageCohorts = false,
+  maxActiveCohorts,
   onOpenCohortModal,
   onEditCohort,
   onViewRoster,
 }: OrgCohortsTabProps) {
+  const activeCohortsCount = cohorts.filter((c) => c.status === "active").length;
+  const isAtMaxCohorts = maxActiveCohorts != null && activeCohortsCount >= maxActiveCohorts;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -43,8 +48,14 @@ export function OrgCohortsTab({
         {canManageCohorts && (
           <Button
             size="sm"
+            disabled={isAtMaxCohorts}
+            title={
+              isAtMaxCohorts
+                ? `Active cohort limit reached (${activeCohortsCount}/${maxActiveCohorts})`
+                : undefined
+            }
             onClick={onOpenCohortModal}
-            className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black hover:opacity-90 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
+            className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black hover:opacity-90 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>New Cohort</span>

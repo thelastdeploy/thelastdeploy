@@ -25,7 +25,7 @@ export function OrgLearningPathsTab({
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-bold text-foreground">Custom Learning Paths</h3>
+          <h3 className="text-sm font-bold text-foreground">Learning Paths</h3>
           <p className="text-xs text-muted-foreground">
             Curate ordered modules tailored for your organization.
           </p>

@@ -6,6 +6,7 @@ import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
+import { buildOrgHandoffUrl, getStoredSelectedOrg } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useRouter, usePathname } from "next/navigation";
 import { Sun, Moon, Hammer, Shield, Building2, GraduationCap, ChevronDown, Globe, Check, Settings, User as UserIcon, LogOut } from "lucide-react";
-import { OrganizationMembershipInfo } from "@/lib/types";
+import type { OrganizationMembershipInfo, OrganizationPublicInfoResponse } from "@/lib/types";
 import {
   canAccessPortalPage,
   canManageWorkspace as checkCanManageWorkspace,
@@ -30,6 +31,23 @@ export function Navbar() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [activeOrg, setActiveOrg] = useState<string | null>(null);
   const [orgs, setOrgs] = useState<OrganizationMembershipInfo[]>([]);
+  const [publicOrgInfo, setPublicOrgInfo] = useState<OrganizationPublicInfoResponse | null>(null);
+
+  useEffect(() => {
+    const detectedSlug = getStoredSelectedOrg();
+    if (!detectedSlug || detectedSlug === "tld") {
+      setPublicOrgInfo(null);
+      return;
+    }
+    api
+      .getOrganizationInfo()
+      .then((info) => {
+        if (info && info.slug && info.slug !== "tld") {
+          setPublicOrgInfo(info);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -152,6 +170,18 @@ export function Navbar() {
               The Last Deploy
             </span>
           </Link>
+          {!user && publicOrgInfo && publicOrgInfo.slug !== "tld" && (
+            <div className="hidden sm:inline-flex items-center gap-2 px-4 h-16 rounded-none text-[13px] font-sans font-semibold tracking-tight">
+              {publicOrgInfo.type === "university" ? (
+                <GraduationCap className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" />
+              ) : (
+                <Building2 className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" />
+              )}
+              <span className="max-w-[180px] truncate text-foreground">
+                {publicOrgInfo.name}
+              </span>
+            </div>
+          )}
           {user && orgs.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -187,8 +217,16 @@ export function Navbar() {
                       onClick={() => {
                         api.setSelectedOrg(org.slug);
                         setActiveOrg(org.slug);
-                        if (pathname.startsWith("/org/")) {
-                          router.push(`/org/${org.slug}`);
+                        const nextPath = pathname.startsWith("/org/")
+                          ? isOrgPlatform
+                            ? "/dashboard"
+                            : `/org/${org.slug}`
+                          : pathname || "/dashboard";
+                        const targetUrl = buildOrgHandoffUrl(org.slug, nextPath);
+                        if (typeof window !== "undefined" && !targetUrl.startsWith(window.location.origin + "/")) {
+                          window.location.href = targetUrl;
+                        } else if (pathname.startsWith("/org/")) {
+                          router.push(nextPath);
                         } else {
                           router.refresh();
                         }
@@ -294,7 +332,17 @@ export function Navbar() {
                   </DropdownMenuItem>
                 )}
                 {canManageWorkspace && currentOrg && (
-                  <DropdownMenuItem onClick={() => router.push(`/org/${currentOrg.slug}`)} className="cursor-pointer text-foreground hover:bg-muted flex items-center gap-2 font-bold rounded-none py-2">
+                  <DropdownMenuItem
+                    onClick={() => {
+                      const targetUrl = buildOrgHandoffUrl(currentOrg.slug, `/org/${currentOrg.slug}`);
+                      if (typeof window !== "undefined" && !targetUrl.startsWith(window.location.origin + "/")) {
+                        window.location.href = targetUrl;
+                      } else {
+                        router.push(`/org/${currentOrg.slug}`);
+                      }
+                    }}
+                    className="cursor-pointer text-foreground hover:bg-muted flex items-center gap-2 font-bold rounded-none py-2"
+                  >
                     <Settings className="h-4 w-4 text-[var(--accent-primary)]" />
                     <span>Manage Workspace</span>
                   </DropdownMenuItem>

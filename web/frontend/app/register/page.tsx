@@ -5,6 +5,9 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { getStoredSelectedOrg } from "@/lib/api/client";
+import type { OrganizationPublicInfoResponse } from "@/lib/types";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GithubIcon, GoogleIcon } from "@/components/auth/brand-icons";
@@ -30,6 +33,21 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [orgInfo, setOrgInfo] = useState<OrganizationPublicInfoResponse | null>(null);
+
+  useEffect(() => {
+    const detectedSlug = getStoredSelectedOrg();
+    if (!detectedSlug || detectedSlug === "tld") return;
+    api
+      .getOrganizationInfo()
+      .then((info) => {
+        if (info && info.slug && info.slug !== "tld") {
+          setOrgInfo(info);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isRegistered, setIsRegistered] = useState(false);
@@ -124,14 +142,14 @@ export default function RegisterPage() {
               </div>
               <div className="space-y-2">
                 <h1 className="text-2xl font-black tracking-tight text-foreground">
-                  {registrationDetail?.includes("skipped") || isDevEnv
+                  {registrationDetail?.includes("skipped")
                     ? "Account Created!"
                     : "Check your email"}
                 </h1>
                 <p className="text-muted-foreground text-xs font-mono leading-relaxed">
-                  {registrationDetail?.includes("skipped") || isDevEnv ? (
+                  {registrationDetail?.includes("skipped") ? (
                     <>
-                      Account created for <span className="font-bold text-foreground">{email}</span>. Email verification is skipped in development mode. You can log in directly.
+                      Account created for <span className="font-bold text-foreground">{email}</span>. Email verification is skipped. You can log in directly.
                     </>
                   ) : (
                     <>
@@ -155,7 +173,9 @@ export default function RegisterPage() {
                   <img src="/logo-dark.png" alt="Logo" className="h-12 w-auto object-contain hidden dark:block" />
                 </div>
                 <h1 className="text-2xl font-black tracking-tight text-foreground">Create account</h1>
-                <p className="text-muted-foreground text-xs font-mono mt-1">Free forever. No credit card needed.</p>
+                <p className="text-muted-foreground text-xs font-mono mt-1">
+                  {orgInfo ? `Create your account to join ${orgInfo.name} workspace` : "Free forever. No credit card needed."}
+                </p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -202,20 +222,55 @@ export default function RegisterPage() {
                   <Label htmlFor="password" className="text-muted-foreground text-[11px] font-mono font-semibold uppercase tracking-wider">
                     Password
                   </Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    className="h-10 rounded-none font-mono text-sm"
-                  />
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                      className="h-10 rounded-none font-mono text-sm pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute right-0 top-0 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 {error && (
-                  <div className="text-xs font-mono text-red-500 bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-none">
-                    {error}
+                  <div className="border border-red-500/25 border-l-2 border-l-red-500 bg-red-500/[0.06] px-4 py-3 rounded-none space-y-2">
+                    <div className="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-red-600 dark:text-red-400">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {error.toLowerCase().includes("authorized") && error.toLowerCase().includes("email")
+                          ? "Domain Verification Required"
+                          : "Unable to Create Account"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-foreground/90 leading-relaxed pl-5">
+                      {error}
+                    </p>
+                    {error.toLowerCase().includes("authorized") &&
+                      error.toLowerCase().includes("email") &&
+                      orgInfo?.domains &&
+                      orgInfo.domains.length > 0 && (
+                        <div className="flex items-center flex-wrap gap-1.5 pl-5 pt-0.5">
+                          {orgInfo.domains.map((d) => (
+                            <span
+                              key={d}
+                              className="px-1.5 py-0.5 border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-mono font-bold"
+                            >
+                              @{d}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                   </div>
                 )}
 

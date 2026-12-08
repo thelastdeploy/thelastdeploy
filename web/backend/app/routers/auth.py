@@ -53,14 +53,13 @@ async def register(
             detail="Email or username already registered",
         )
 
-    is_dev = settings.ENVIRONMENT.lower() == "development"
-    verification_token = None if is_dev else secrets.token_urlsafe(32)
-    verification_token_expires_at = None if is_dev else (datetime.now(timezone.utc) + timedelta(hours=24))
+    verification_token = secrets.token_urlsafe(32)
+    verification_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
     user = User(
         email=body.email,
         username=body.username,
         password_hash=hash_password(body.password),
-        is_verified=True if is_dev else False,
+        is_verified=False,
         verification_token=verification_token,
         verification_token_expires_at=verification_token_expires_at,
     )
@@ -100,7 +99,7 @@ async def register(
             if email_domain not in valid_domains:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Registration in {target_org.name} requires an authorized email domain: {valid_domains}",
+                    detail=f"Please use an authorized {target_org.name} email address.",
                 )
 
         from app.services import resolve_default_org_role
@@ -124,13 +123,7 @@ async def register(
     await db.commit()
     await db.refresh(user)
 
-    if not is_dev:
-        send_verification_email(user.email, verification_token, background_tasks)
-
-    if is_dev:
-        return MessageResponse(
-            detail="Registration successful. Email verification is skipped in development mode. You can log in directly."
-        )
+    send_verification_email(user.email, verification_token, background_tasks)
 
     return MessageResponse(detail="Verification email sent. Please check your inbox.")
 
@@ -157,15 +150,10 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
         )
 
     if not user.is_verified:
-        if settings.ENVIRONMENT.lower() == "development":
-            user.is_verified = True
-            db.add(user)
-            await db.commit()
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Please verify your email address before logging in.",
-            )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please verify your email address before logging in.",
+        )
 
     session, token = await _create_session(db, user, client_type="web", request=request)
     return TokenResponse(access_token=token, device_key=session.device_key)

@@ -368,6 +368,3 @@ jobs:
 
           echo "🚀 Running Alembic schema migrations..."
           alembic upgrade head
-
-          echo "🌱 Running challenges seeder..."
-          python seed/seed_modules.py

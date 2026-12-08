@@ -135,7 +135,13 @@ async def resolve_learner_module_scope(
             OrganizationMembership.status == "active",
         )
     )
-    if not is_admin and not await has_org_permission(caller_mem, "portal.modules.view", current_user, db):
+    can_manage_content = is_admin or (
+        await has_org_permission(caller_mem, "content.view", current_user, db)
+        or await has_org_permission(caller_mem, "content.publish", current_user, db)
+        or await has_org_permission(caller_mem, "content.verify", current_user, db)
+        or await has_org_permission(caller_mem, "content.status.manage", current_user, db)
+    )
+    if not can_manage_content and not await has_org_permission(caller_mem, "portal.modules.view", current_user, db):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Requires 'portal.modules.view' permission.",
@@ -145,7 +151,7 @@ async def resolve_learner_module_scope(
     allow_unverified = show_unverified is not False
 
     learner_scope = await SettingsService.get_effective_setting(db, org.id, "content.learner_scope")
-    if learner_scope == "enrolled_cohorts" and not is_admin:
+    if learner_scope == "enrolled_cohorts" and not can_manage_content:
         if not caller_mem:
             return allow_unverified, set()
         lp_rows = (
@@ -209,46 +215,21 @@ async def export_module_for_pull_service(module_id: str, db: AsyncSession) -> Mo
         lab_rows = (await db.execute(select(Lab).where(Lab.id.in_(all_lab_ids)))).scalars().all()
         lab_map = {l.id: l for l in lab_rows}
 
-    challenges_dir = os.getenv("CHALLENGES_DIR", "/challenges")
-    mod_disk_path = os.path.join(challenges_dir, module.id)
-
-    raw_mod_yaml = None
-    if os.path.isdir(mod_disk_path):
-        m_yaml_path = os.path.join(mod_disk_path, "module.yaml")
-        if os.path.exists(m_yaml_path):
-            with open(m_yaml_path, "r", encoding="utf-8") as f:
-                raw_mod_yaml = f.read()
-
-    if not raw_mod_yaml:
-        raw_mod_yaml = (
-            f"id: {module.id}\n"
-            f'title: "{module.title}"\n'
-            f'description: "{module.description or ""}"\n'
-            f"topic: {module.topic or 'general'}\n"
-            f"difficulty: {module.difficulty or 'beginner'}\n"
-            f"estimated_minutes: {module.estimated_minutes or 30}\n"
-        )
+    raw_mod_yaml = (
+        f"id: {module.id}\n"
+        f'title: "{module.title}"\n'
+        f'description: "{module.description or ""}"\n'
+        f"topic: {module.topic or 'general'}\n"
+        f"difficulty: {module.difficulty or 'beginner'}\n"
+        f"estimated_minutes: {module.estimated_minutes or 30}\n"
+    )
 
     mod_hash = compute_module_hash(raw_mod_yaml)
 
     section_exports = []
     for s_idx, s in enumerate(sections):
-        sec_disk_path = os.path.join(mod_disk_path, "sections", s.id)
-        raw_sec_yaml = None
         content_md = s.content
-
-        if os.path.isdir(sec_disk_path):
-            s_yaml_path = os.path.join(sec_disk_path, "section.yaml")
-            if os.path.exists(s_yaml_path):
-                with open(s_yaml_path, "r", encoding="utf-8") as f:
-                    raw_sec_yaml = f.read()
-            c_md_path = os.path.join(sec_disk_path, "content.md")
-            if os.path.exists(c_md_path):
-                with open(c_md_path, "r", encoding="utf-8") as f:
-                    content_md = f.read()
-
-        if not raw_sec_yaml:
-            raw_sec_yaml = f'id: {s.id}\ntitle: "{s.title}"\norder: {s_idx + 1}\nxp: {s.xp}\n'
+        raw_sec_yaml = f'id: {s.id}\ntitle: "{s.title}"\norder: {s_idx + 1}\nxp: {s.xp}\n'
         sec_hash = compute_section_hash(raw_sec_yaml, content_md)
 
         lab_exports = []
@@ -257,50 +238,27 @@ async def export_module_for_pull_service(module_id: str, db: AsyncSession) -> Mo
             if not lab:
                 continue
 
-            lab_disk_path = os.path.join(sec_disk_path, "labs", lab.id)
-            raw_lab_yaml = None
             cleanup_sh = None
             val_script = lab.validator_script
             is_py_val = False
 
-            if os.path.isdir(lab_disk_path):
-                l_yaml_path = os.path.join(lab_disk_path, "lab.yaml")
-                if os.path.exists(l_yaml_path):
-                    with open(l_yaml_path, "r", encoding="utf-8") as f:
-                        raw_lab_yaml = f.read()
-                clean_path = os.path.join(lab_disk_path, "cleanup.sh")
-                if os.path.exists(clean_path):
-                    with open(clean_path, "r", encoding="utf-8") as f:
-                        cleanup_sh = f.read()
-                val_path = os.path.join(lab_disk_path, "validator.sh")
-                if os.path.exists(val_path):
-                    with open(val_path, "r", encoding="utf-8") as f:
-                        val_script = f.read()
-                else:
-                    val_py_path = os.path.join(lab_disk_path, "validator.py")
-                    if os.path.exists(val_py_path):
-                        with open(val_py_path, "r", encoding="utf-8") as f:
-                            val_script = f.read()
-                            is_py_val = True
-
-            if not raw_lab_yaml:
-                seed_list_str = ""
-                if lab.seed_commands:
-                    try:
-                        cmds = json.loads(lab.seed_commands) if isinstance(lab.seed_commands, str) else lab.seed_commands
-                        if cmds:
-                            seed_list_str = "\nseed_commands:\n" + "\n".join(f'  - "{c}"' for c in cmds)
-                    except Exception:
-                        pass
-                raw_lab_yaml = (
-                    f"id: {lab.id}\n"
-                    f'title: "{lab.title}"\n'
-                    f"order: {l_idx + 1}\n"
-                    f"xp: {lab.xp}\n"
-                    f"estimated_minutes: {lab.estimated_minutes or 10}\n"
-                    f"environment:\n"
-                    f"  profile: {lab.environment_profile}{seed_list_str}\n"
-                )
+            seed_list_str = ""
+            if lab.seed_commands:
+                try:
+                    cmds = json.loads(lab.seed_commands) if isinstance(lab.seed_commands, str) else lab.seed_commands
+                    if cmds:
+                        seed_list_str = "\nseed_commands:\n" + "\n".join(f'  - "{c}"' for c in cmds)
+                except Exception:
+                    pass
+            raw_lab_yaml = (
+                f"id: {lab.id}\n"
+                f'title: "{lab.title}"\n'
+                f"order: {l_idx + 1}\n"
+                f"xp: {lab.xp}\n"
+                f"estimated_minutes: {lab.estimated_minutes or 10}\n"
+                f"environment:\n"
+                f"  profile: {lab.environment_profile}{seed_list_str}\n"
+            )
             lab_hash = compute_lab_hash(
                 raw_lab_yaml,
                 cleanup_sh,

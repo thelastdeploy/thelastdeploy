@@ -14,7 +14,7 @@ CLI_DEV  := $(BIN_DIR)/tld-dev
 	build build-dev dist install install-dev clean \
 	fmt vet test verify \
 	sync start stop check status login logout doctor publish \
-	dev-up dev-down dev-clean dev-migrate dev-logs dev-seed images
+	dev-up dev-down dev-clean dev-migrate dev-logs images
 
 # ==========================================================
 # Verification
@@ -179,14 +179,10 @@ dev-clean:
 
 dev-migrate:
 	@echo "==> Running Alembic migrations in local development..."
-	docker compose -f $(COMPOSE_FILE) run --rm --build db-seeder alembic upgrade head
+	docker compose -f $(COMPOSE_FILE) run --rm backend alembic upgrade head
 
 dev-logs:
 	docker compose -f $(COMPOSE_FILE) logs -f
-
-dev-seed:
-	@echo "==> Re-running automated database seeder..."
-	docker compose -f $(COMPOSE_FILE) run --rm --build db-seeder
 
 sync-readme:
 	@echo "==> Dynamically calculating track statistics and updating README.md..."

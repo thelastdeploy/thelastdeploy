@@ -87,11 +87,11 @@ def generate_invitation_tokens() -> tuple[str, str, str]:
     raw_token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
-    # Friendly human-readable code: TLD-XXXX-XXXX
+    # Friendly human-readable code: XXXX-XXXX
     alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     part1 = "".join(secrets.choice(alphabet) for _ in range(4))
     part2 = "".join(secrets.choice(alphabet) for _ in range(4))
-    invitation_code = f"TLD-{part1}-{part2}"
+    invitation_code = f"{part1}-{part2}"
 
     return raw_token, token_hash, invitation_code
 
@@ -535,7 +535,9 @@ async def resolve_invitation_by_token_or_code(
         stmt = stmt.where(OrganizationInvitation.token_hash == token_hash)
     elif code:
         clean_code = code.strip().upper()
-        stmt = stmt.where(OrganizationInvitation.invitation_code == clean_code)
+        stripped = clean_code.removeprefix("TLD-")
+        candidates = [clean_code, stripped, f"TLD-{stripped}"]
+        stmt = stmt.where(OrganizationInvitation.invitation_code.in_(candidates))
 
     if for_update:
         stmt = stmt.with_for_update()

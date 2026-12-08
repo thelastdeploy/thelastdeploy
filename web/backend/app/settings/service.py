@@ -4,9 +4,9 @@ from datetime import datetime, timezone
 from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 
-from app.models import OrganizationSetting
+from app.models import Cohort, Organization, OrganizationSetting
 from app.settings.registry import (
     get_setting_definition,
     get_all_setting_definitions,
@@ -65,6 +65,17 @@ class SettingsService:
         return await SettingsService.get_effective_setting(db, organization_id, setting_key)
 
     @staticmethod
+    async def _sync_org_domains(db: AsyncSession, organization_id: int, domains: Any) -> list[str]:
+        """Normalize verified domains list and mirror it onto Organization.domains."""
+        clean = list(dict.fromkeys(str(d).strip().lower() for d in (domains or []) if str(d).strip()))
+        await db.execute(
+            update(Organization)
+            .where(Organization.id == organization_id)
+            .values(domains=clean)
+        )
+        return clean
+
+    @staticmethod
     async def list_settings_for_org_admin(db: AsyncSession, organization_id: int) -> list[dict[str, Any]]:
         """
         List settings for Organization Admins.
@@ -78,7 +89,29 @@ class SettingsService:
             )
             .order_by(OrganizationSetting.setting_key)
         )
-        rows = (await db.execute(stmt)).scalars().all()
+        rows = list((await db.execute(stmt)).scalars().all())
+
+        # Ensure security.verified_domains exists for legacy orgs, seeded from Organization.domains
+        if not any(s.setting_key == "security.verified_domains" for s in rows):
+            existing_vd = await db.scalar(
+                select(OrganizationSetting).where(
+                    OrganizationSetting.organization_id == organization_id,
+                    OrganizationSetting.setting_key == "security.verified_domains",
+                )
+            )
+            if not existing_vd:
+                org = await db.scalar(select(Organization).where(Organization.id == organization_id))
+                seeded = OrganizationSetting(
+                    organization_id=organization_id,
+                    setting_key="security.verified_domains",
+                    value=list(org.domains or []) if org else [],
+                    is_enabled=True,
+                )
+                db.add(seeded)
+                await db.commit()
+                await db.refresh(seeded)
+                rows.append(seeded)
+                rows.sort(key=lambda s: s.setting_key)
 
         output = []
         for setting in rows:
@@ -151,6 +184,20 @@ class SettingsService:
             )
 
         old_value = existing.value
+        if setting_key == "cohorts.max_active_cohorts":
+            active_count = await db.scalar(
+                select(func.count(Cohort.id)).where(
+                    Cohort.organization_id == organization_id,
+                    Cohort.status == "active",
+                )
+            ) or 0
+            if int(new_value) < active_count:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Cannot set max active cohorts to {new_value}: organization currently has {active_count} active cohort(s).",
+                )
+        if setting_key == "security.verified_domains":
+            new_value = await SettingsService._sync_org_domains(db, organization_id, new_value)
         existing.value = new_value
         existing.updated_at = datetime.now(timezone.utc)
 
@@ -323,6 +370,20 @@ class SettingsService:
         )
 
         old_val = existing.value if existing else None
+        if setting_key == "cohorts.max_active_cohorts":
+            active_count = await db.scalar(
+                select(func.count(Cohort.id)).where(
+                    Cohort.organization_id == organization_id,
+                    Cohort.status == "active",
+                )
+            ) or 0
+            if int(new_value) < active_count:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Cannot set max active cohorts to {new_value}: organization currently has {active_count} active cohort(s).",
+                )
+        if setting_key == "security.verified_domains":
+            new_value = await SettingsService._sync_org_domains(db, organization_id, new_value)
         if existing:
             existing.value = new_value
             existing.updated_at = datetime.now(timezone.utc)

@@ -26,6 +26,7 @@ export const WORKSPACE_MANAGEMENT_PERMISSIONS = [
   "content.publish",
   "content.verify",
   "content.status.manage",
+  "content.delete",
   "settings.view",
   "settings.analytics.manage",
   "settings.cohorts.manage",

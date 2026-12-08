@@ -5,6 +5,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api } from "./api";
+import { clearToken, getToken, setToken } from "./api/client";
 import { User } from "./types";
 import { readCache, writeCache, CACHE_EVENT } from "./dashboard/use-dashboard-cache";
 
@@ -43,14 +44,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         writeCache({ ...cache, user: me });
       }
     } catch {
-      localStorage.removeItem("token");
+      clearToken();
       localStorage.removeItem("device_key");
       setUser(null);
     }
   };
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (token) {
       fetchUser().finally(() => setLoading(false));
     } else {
@@ -60,7 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Revalidate user whenever the pathname changes
   useEffect(() => {
-    if (pathname && localStorage.getItem("token")) {
+    if (pathname && getToken()) {
       refreshUser();
     }
   }, [pathname]);
@@ -99,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (token: string, deviceKey?: string) => {
-    localStorage.setItem("token", token);
+    setToken(token);
     if (deviceKey) localStorage.setItem("device_key", deviceKey);
     // Cache was already warmed by api.login() — just read from it
     const cache = readCache();
@@ -116,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshUser = async () => {
-    const token = localStorage.getItem("token");
+    const token = getToken();
     if (!token) return;
     try {
       const me = await api.getMe();

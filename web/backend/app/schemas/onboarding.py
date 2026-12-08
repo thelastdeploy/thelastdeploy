@@ -10,6 +10,7 @@ class OrganizationPublicInfoResponse(BaseModel):
     slug: str
     type: str
     domains: list[str] = []
+    enforce_domain_match: bool = True
     approval_mode: str = "automatic"
 
 
@@ -55,6 +56,7 @@ class InvitationResponse(BaseModel):
     id: int
     organization_id: int
     cohort_id: int | None = None
+    cohort_name: str | None = None
     learning_path_id: int | None = None
     email: str
     invitation_code: str | None = None
@@ -83,8 +85,10 @@ class InvitationVerifyResponse(BaseModel):
     email: str
     organization_name: str
     organization_slug: str
+    role: str | None = None
     cohort_name: str | None = None
     learning_path_name: str | None = None
+    expires_at: datetime | None = None
     is_existing_user: bool
     requires_password_setup: bool
 

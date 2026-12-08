@@ -52,6 +52,7 @@ import { RejectRequestModal } from "@/components/org/modals/reject-request-modal
 import { LearnerProgressModal } from "@/components/org/modals/learner-progress-modal";
 import { AdoptModuleModal } from "@/components/org/modals/adopt-module-modal";
 import {
+  AlertCircle,
   Building2,
   GraduationCap,
   Users,
@@ -143,6 +144,9 @@ export default function OrgAdminPage() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("learner");
   const [inviteCohortId, setInviteCohortId] = useState<number | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [inviteLoading, setInviteLoading] = useState(false);
 
   const [showBulkModal, setShowBulkModal] = useState(false);
@@ -211,9 +215,12 @@ export default function OrgAdminPage() {
       if (hasOrgPerm(user, org, "access_requests.view", "access_requests.manage")) loadAccessRequests();
       if (hasOrgPerm(user, org, "cohorts.members.manage", "cohorts.manage")) loadCohortEnrollmentRequests();
     }
-    if (activeTab === "cohorts" && hasOrgPerm(user, org, "cohorts.view", "cohorts.manage", "cohorts.members.manage")) loadCohorts();
+    if (activeTab === "cohorts" && hasOrgPerm(user, org, "cohorts.view", "cohorts.manage", "cohorts.members.manage")) {
+      loadCohorts();
+      if (hasOrgPerm(user, org, "settings.view", "settings.cohorts.manage")) loadSettings();
+    }
     if (activeTab === "paths" && hasOrgPerm(user, org, "learning_paths.view", "learning_paths.manage")) loadLearningPaths();
-    if (activeTab === "curriculum" && hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage")) loadCurriculum();
+    if (activeTab === "curriculum" && hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage", "content.delete")) loadCurriculum();
     if (
       activeTab === "settings" &&
       hasOrgPerm(
@@ -266,7 +273,7 @@ export default function OrgAdminPage() {
       const canManageInvites = hasOrgPerm(user, orgData, "invitations.manage");
       const canViewRequests = hasOrgPerm(user, orgData, "access_requests.view", "access_requests.manage");
       const canManageCohortReqs = hasOrgPerm(user, orgData, "cohorts.members.manage", "cohorts.manage");
-      const canViewCurriculum = hasOrgPerm(user, orgData, "content.view", "content.publish", "content.verify", "content.status.manage");
+      const canViewCurriculum = hasOrgPerm(user, orgData, "content.view", "content.publish", "content.verify", "content.status.manage", "content.delete");
       const canViewRoles = hasOrgPerm(user, orgData, "roles.view", "roles.manage", "roles.assign");
 
       if (!canViewOverview) {
@@ -467,7 +474,7 @@ export default function OrgAdminPage() {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (err: any) {
-      alert(`Export failed: ${err.message || "Export disabled or unauthorized"}`);
+      setActionError(`Export failed: ${err.message || "Export disabled or unauthorized"}`);
     } finally {
       setExportLoading(null);
     }
@@ -520,7 +527,7 @@ export default function OrgAdminPage() {
         await loadCurriculum();
       }
     } catch (err: any) {
-      alert(err.message || "Failed to complete action.");
+      setActionError(err.message || "Failed to complete action.");
     }
   };
 
@@ -551,6 +558,7 @@ export default function OrgAdminPage() {
     e.preventDefault();
     if (!inviteEmail.trim()) return;
     setInviteLoading(true);
+    setInviteError(null);
     try {
       await api.createInvitation(
         { email: inviteEmail.trim(), role: inviteRole, cohort_id: inviteCohortId },
@@ -558,9 +566,10 @@ export default function OrgAdminPage() {
       );
       setShowInviteModal(false);
       setInviteEmail("");
+      setInviteError(null);
       loadInvitations();
     } catch (err: any) {
-      alert("Failed to send invitation: " + err.message);
+      setInviteError(err.message || "Failed to send invitation.");
     } finally {
       setInviteLoading(false);
     }
@@ -570,11 +579,12 @@ export default function OrgAdminPage() {
     e.preventDefault();
     if (!bulkFile) return;
     setBulkLoading(true);
+    setBulkError(null);
     try {
       setBulkResult(await api.uploadBulkInvitations(bulkFile, inviteCohortId, orgSlug));
       loadInvitations();
     } catch (err: any) {
-      alert("Bulk upload failed: " + err.message);
+      setBulkError(err.message || "Bulk upload failed.");
     } finally {
       setBulkLoading(false);
     }
@@ -585,7 +595,7 @@ export default function OrgAdminPage() {
       await api.approveAccessRequest(id, orgSlug);
       loadAccessRequests();
     } catch (err: any) {
-      alert("Failed to approve request: " + err.message);
+      setActionError("Failed to approve request: " + err.message);
     }
   };
 
@@ -597,7 +607,7 @@ export default function OrgAdminPage() {
       setRejectReason("");
       loadAccessRequests();
     } catch (err: any) {
-      alert("Failed to reject request: " + err.message);
+      setActionError("Failed to reject request: " + err.message);
     }
   };
 
@@ -607,7 +617,7 @@ export default function OrgAdminPage() {
       setCohortEnrollmentRequests((prev) => prev.filter((r) => r.id !== requestId));
       loadCohorts();
     } catch (err: any) {
-      alert("Failed to approve cohort enrollment request: " + err.message);
+      setActionError("Failed to approve cohort enrollment request: " + err.message);
     }
   };
 
@@ -616,7 +626,7 @@ export default function OrgAdminPage() {
       await api.rejectCohortEnrollmentRequest(orgSlug, cohortId, requestId);
       setCohortEnrollmentRequests((prev) => prev.filter((r) => r.id !== requestId));
     } catch (err: any) {
-      alert("Failed to reject cohort enrollment request: " + err.message);
+      setActionError("Failed to reject cohort enrollment request: " + err.message);
     }
   };
 
@@ -638,7 +648,7 @@ export default function OrgAdminPage() {
       setCohortEndsAt("");
       loadCohorts();
     } catch (err: any) {
-      alert("Failed to create cohort: " + err.message);
+      setActionError("Failed to create cohort: " + err.message);
     } finally {
       setCohortLoading(false);
     }
@@ -672,7 +682,7 @@ export default function OrgAdminPage() {
       setDraftRoles({});
       await Promise.all([loadMembers(), loadRolesAndPerms()]);
     } catch (err: any) {
-      alert("Failed to save role changes: " + err.message);
+      setActionError("Failed to save role changes: " + err.message);
     } finally {
       setSavingMemberRoles(false);
     }
@@ -686,7 +696,7 @@ export default function OrgAdminPage() {
       setSelectedMemberIds([]);
       await Promise.all([loadMembers(), loadRolesAndPerms()]);
     } catch (err: any) {
-      alert("Failed to remove selected members: " + err.message);
+      setActionError("Failed to remove selected members: " + err.message);
     }
   };
 
@@ -702,7 +712,7 @@ export default function OrgAdminPage() {
       }
       await loadSettings();
     } catch (err: any) {
-      alert("Failed to update settings: " + err.message);
+      setActionError("Failed to update settings: " + err.message);
     } finally {
       setSavingSettings(false);
     }
@@ -775,10 +785,11 @@ export default function OrgAdminPage() {
   const canManageCohortRequests = hasOrgPerm(user, org, "cohorts.members.manage", "cohorts.manage");
   const canViewPaths = hasOrgPerm(user, org, "learning_paths.view", "learning_paths.manage");
   const canManagePaths = hasOrgPerm(user, org, "learning_paths.manage");
-  const canViewCurriculum = hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage");
+  const canViewCurriculum = hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage", "content.delete");
   const canPublishCurriculum = hasOrgPerm(user, org, "content.publish");
   const canManageContentStatus = hasOrgPerm(user, org, "content.status.manage");
   const canVerifyCurriculum = hasOrgPerm(user, org, "content.verify");
+  const canDeleteCurriculum = hasOrgPerm(user, org, "content.delete");
   const canViewSettings = hasOrgPerm(
     user,
     org,
@@ -975,7 +986,10 @@ export default function OrgAdminPage() {
               <div className="flex items-center gap-2.5">
                 <Button
                   size="sm"
-                  onClick={() => setShowInviteModal(true)}
+                  onClick={() => {
+                    setInviteError(null);
+                    setShowInviteModal(true);
+                  }}
                   className="rounded-none bg-[var(--accent-primary)] text-white dark:text-black hover:opacity-90 font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
                 >
                   <UserPlus className="h-4 w-4" />
@@ -984,7 +998,10 @@ export default function OrgAdminPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setShowBulkModal(true)}
+                  onClick={() => {
+                    setBulkError(null);
+                    setShowBulkModal(true);
+                  }}
                   className="rounded-none border-border font-bold text-xs h-9 px-3.5 cursor-pointer gap-1.5"
                 >
                   <Upload className="h-4 w-4" />
@@ -994,6 +1011,22 @@ export default function OrgAdminPage() {
             )}
             <div className="matrix-line-h bottom-0" />
           </div>
+
+          {actionError && (
+            <div className="p-3 rounded-none bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{actionError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActionError(null)}
+                className="text-xs font-mono uppercase hover:underline cursor-pointer shrink-0"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {activeTab === "overview" && canViewOverview && (
             <OrgOverviewTab
@@ -1107,6 +1140,12 @@ export default function OrgAdminPage() {
             <OrgCohortsTab
               cohorts={cohorts}
               canManageCohorts={canManageCohorts}
+              maxActiveCohorts={
+                (() => {
+                  const s = settingsList.find((item) => item.key === "cohorts.max_active_cohorts");
+                  return s && typeof s.value === "number" ? s.value : null;
+                })()
+              }
               onOpenCohortModal={() => router.push(`/org/${orgSlug}/cohorts/new`)}
               onEditCohort={(c) => router.push(`/org/${orgSlug}/cohorts/${c.id}`)}
               onViewRoster={handleViewCohortRoster}
@@ -1130,6 +1169,7 @@ export default function OrgAdminPage() {
               canPublish={canPublishCurriculum}
               canManageStatus={canManageContentStatus}
               canVerify={canVerifyCurriculum}
+              canDelete={canDeleteCurriculum}
               updatingModuleId={updatingModuleId}
               statusError={curriculumStatusError}
               onOpenAdoptModal={() => {
@@ -1153,6 +1193,7 @@ export default function OrgAdminPage() {
             <OrgSettingsTab
               settingsList={settingsList}
               savingSettings={savingSettings}
+              activeCohortsCount={cohorts.filter((c) => c.status === "active").length}
               onSaveSettings={handleSaveSettings}
             />
           )}
@@ -1186,9 +1227,13 @@ export default function OrgAdminPage() {
             inviteRole={inviteRole}
             inviteCohortId={inviteCohortId}
             inviteLoading={inviteLoading}
+            error={inviteError}
             orgRoles={orgRoles}
             cohorts={cohorts}
-            onClose={() => setShowInviteModal(false)}
+            onClose={() => {
+              setShowInviteModal(false);
+              setInviteError(null);
+            }}
             onEmailChange={setInviteEmail}
             onRoleChange={setInviteRole}
             onCohortChange={setInviteCohortId}
@@ -1200,11 +1245,13 @@ export default function OrgAdminPage() {
             bulkFile={bulkFile}
             bulkLoading={bulkLoading}
             bulkResult={bulkResult}
+            error={bulkError}
             inviteCohortId={inviteCohortId}
             cohorts={cohorts}
             onClose={() => {
               setShowBulkModal(false);
               setBulkResult(null);
+              setBulkError(null);
             }}
             onFileChange={setBulkFile}
             onCohortChange={setInviteCohortId}
