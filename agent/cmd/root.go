@@ -6,13 +6,26 @@ import (
 	"os"
 	"path/filepath"
 
+	"golang.org/x/term"
+
 	"github.com/thelastdeploy/agent/internal/api"
 	"github.com/thelastdeploy/agent/internal/config"
+	"github.com/thelastdeploy/agent/internal/tui"
+	"github.com/thelastdeploy/agent/internal/ui"
 )
 
 func Execute() {
 	if len(os.Args) < 2 {
-		printUsage()
+		if os.Getenv("TLD_IN_CONTAINER") == "1" ||
+			!term.IsTerminal(int(os.Stdin.Fd())) ||
+			!term.IsTerminal(int(os.Stdout.Fd())) {
+			printUsage()
+			os.Exit(0)
+		}
+		if err := runTUI(); err != nil {
+			fmt.Fprintln(os.Stderr, "tui:", err)
+			os.Exit(1)
+		}
 		os.Exit(0)
 	}
 
@@ -45,6 +58,16 @@ func Execute() {
 	case "status":
 		if err := runStatus(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, "status:", err)
+			os.Exit(1)
+		}
+	case "list":
+		if err := runList(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "list:", err)
+			os.Exit(1)
+		}
+	case "tui":
+		if err := runTUI(); err != nil {
+			fmt.Fprintln(os.Stderr, "tui:", err)
 			os.Exit(1)
 		}
 	case "workspace", "workspaces":
@@ -102,7 +125,7 @@ func printUsage() {
 		binName = "tld"
 	}
 
-	fmt.Println("\x1b[1;36m" + ` _________  ___       ________     
+	banner := ` _________  ___       ________     
 |\___   ___\\  \     |\   ___ \    
 \|___ \  \_\ \  \    \ \  \_|\ \   
      \ \  \ \ \  \    \ \  \ \\ \  
@@ -110,7 +133,8 @@ func printUsage() {
        \ \__\ \ \_______\ \_______\
         \|__|  \|_______|\|_______|
 
-    T H E   L A S T   D E P L O Y` + "\x1b[0m")
+    T H E   L A S T   D E P L O Y`
+	fmt.Println(ui.HeaderTitle.Render(banner))
 	showPublish := false
 	showPull := false
 	if cfg, err := config.Load(); err == nil && cfg.AuthToken != "" {
@@ -122,36 +146,61 @@ func printUsage() {
 		}
 	}
 
-	publishLine := ""
+	type cmdHelp struct {
+		cmd  string
+		desc string
+	}
+	cmds := []cmdHelp{
+		{"tui", "Launch interactive terminal UI (default when run with no args)"},
+		{"sync --all", "Download all modules and labs"},
+		{"sync -m <module-id>", "Sync a specific module"},
+		{"sync -l <lab-id>", "Sync a specific lab"},
+		{"start <lab-id>", "Start a lab environment in disposable container"},
+		{"attach", "Re-enter active lab container shell"},
+		{"stop", "Stop running lab and destroy environment"},
+		{"check", "Run the validator inside container and report pass/fail"},
+		{"status", "Show compact auth, active lab, and synced summary"},
+		{"list [track|module]", "List synced tracks, modules in a track, or labs in a module"},
+		{"workspace", "View active workspace and available organizations"},
+		{"workspace switch <slug>", "Switch active workspace context"},
+		{"update", "Update CLI to latest release (--edge for bleeding edge)"},
+		{"login", "Authenticate with The Last Deploy API"},
+		{"logout", "Remove saved credentials"},
+	}
 	if showPublish {
-		publishLine = "  publish <folder-path> Publish a local module directory to the builder API\n"
+		cmds = append(cmds, cmdHelp{"publish <folder-path>", "Publish a local module directory to the builder API"})
 	}
-	pullLine := ""
 	if showPull {
-		pullLine = "  pull <module-id>      Pull an official verified curriculum module for local customization\n"
+		cmds = append(cmds, cmdHelp{"pull <module-id>", "Pull an official verified curriculum module for local customization"})
 	}
+	cmds = append(cmds,
+		cmdHelp{"doctor", "Check if your system is ready to run TLD labs"},
+		cmdHelp{"version", "Show CLI version information"},
+		cmdHelp{"help", "Show this help message"},
+	)
 
-	fmt.Printf(`The Last Deploy — local DevOps practice platform
+	fmt.Println(ui.Muted.Render("The Last Deploy — local DevOps practice platform"))
+	fmt.Println()
+	fmt.Println(ui.SectionHdr.Render("Usage:"))
+	fmt.Printf("  %s %s\n\n", ui.Accent.Render(binName), ui.Muted.Render("<command> [args]"))
+	fmt.Println(ui.SectionHdr.Render("Commands:"))
+	for _, c := range cmds {
+		fmt.Printf("  %s %s\n", ui.Accent.Render(fmt.Sprintf("%-26s", c.cmd)), ui.Muted.Render(c.desc))
+	}
+	fmt.Println()
+}
 
-Usage:
-  %s <command> [args]
-
-Commands:
-  sync --all            Download all modules and labs
-  sync -m <module-id>   Sync a specific module
-  sync -l <lab-id>      Sync a specific lab
-  start <lab-id>        Start a lab environment in disposable container
-  attach                Re-enter active lab container shell
-  stop                  Stop running lab and destroy environment
-  check                 Run the validator inside container and report pass/fail
-  status                Show auth, synced content, and active lab
-  workspace             View active workspace and available organizations
-  workspace switch <slug> Switch active workspace context
-  update                Update CLI to latest release (--edge for bleeding edge)
-  login                 Authenticate with The Last Deploy API
-  logout                Remove saved credentials
-%s%s  doctor                Check if your system is ready to run TLD labs
-  version               Show CLI version information
-  help                  Show this help message
-`, binName, publishLine, pullLine)
+func runTUI() error {
+	return tui.Run(tui.Handlers{
+		Start:   func(labID string) error { return runStart([]string{labID}) },
+		Attach:  func() error { return runAttach(nil) },
+		Stop:    func() error { return runStop(nil) },
+		Check:   func() error { return runCheck(nil) },
+		Sync:    func() error { return runSync(nil) },
+		Doctor:  func() error { return runDoctor(nil) },
+		Status:  func() error { return runStatus(nil) },
+		Login:   func() error { return runLogin(nil) },
+		Logout:  func() error { return runLogout(nil) },
+		Version: func() error { return runVersion(nil) },
+	})
 }

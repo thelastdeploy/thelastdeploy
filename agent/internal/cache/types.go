@@ -65,3 +65,22 @@ type labJSONFile struct {
 	Version       int                          `json:"version"`
 }
 
+// ModuleSummary pairs a loaded module with its lab count.
+type ModuleSummary struct {
+	Module   *Module
+	LabCount int
+}
+
+// TrackGroup holds a sorted list of modules belonging to a single track/topic.
+type TrackGroup struct {
+	Name      string
+	Modules   []ModuleSummary
+	TotalLabs int
+}
+
+// SectionGroup holds a section directory name, optional parsed metadata, and its labs.
+type SectionGroup struct {
+	DirName string
+	Section *Section
+	Labs    []*Lab
+}

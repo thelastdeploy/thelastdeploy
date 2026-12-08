@@ -91,4 +91,3 @@ func TestCheckWritePermission(t *testing.T) {
 		t.Errorf("expected temp dir to be writable, got error: %v", err)
 	}
 }
-

@@ -49,7 +49,7 @@ func Start(lab *cache.Lab) error {
 	instanceSpec.EnvironmentVars["TLD_IN_CONTAINER"] = "1"
 	instanceSpec.EnvironmentVars["DEBIAN_FRONTEND"] = "noninteractive"
 
-	fmt.Printf("🐳 Checking lab environment image (%s)...\n", instanceSpec.Image)
+	fmt.Printf("Checking lab environment image (%s)...\n", instanceSpec.Image)
 	if exists, _ := eng.ImageExists(ctx, instanceSpec.Image); exists {
 		fmt.Printf("  ✓ Using local image %s\n", instanceSpec.Image)
 	} else {
@@ -58,14 +58,14 @@ func Start(lab *cache.Lab) error {
 		}
 	}
 
-	fmt.Printf("⚙  Provisioning disposable container environment (%s)...\n", instanceSpec.Image)
+	fmt.Printf("Provisioning disposable container environment (%s)...\n", instanceSpec.Image)
 	containerID, err := eng.Create(ctx, instanceSpec)
 	if err != nil {
 		return fmt.Errorf("failed to create environment: %w", err)
 	}
 
 	if instanceSpec.RequiresSystemd {
-		fmt.Println("  ⏳ Waiting for container init services...")
+		fmt.Println("  Waiting for container init services...")
 		for i := 0; i < 20; i++ {
 			time.Sleep(300 * time.Millisecond)
 			res, err := eng.Exec(ctx, containerID, []string{"systemctl", "is-system-running"})
@@ -88,7 +88,7 @@ func Start(lab *cache.Lab) error {
 
 	// If running Kubernetes profile, wait for cluster readiness before proceeding
 	if strings.Contains(instanceSpec.Image, "kind") || (lab.Environment != nil && lab.Environment.Profile == "tld-kind") {
-		fmt.Println("  ⏳ Waiting for Kubernetes cluster readiness...")
+		fmt.Println("  Waiting for Kubernetes cluster readiness...")
 		for i := 0; i < 90; i++ {
 			time.Sleep(1 * time.Second)
 			res, err := eng.Exec(ctx, containerID, []string{"/bin/bash", "-c", "test -f /run/tld/k8s-ready || test -f /run/tld-k8s-ready || (kubectl get serviceaccount default &>/dev/null && kubectl get nodes 2>/dev/null | grep -q ' Ready')"})
@@ -107,7 +107,7 @@ func Start(lab *cache.Lab) error {
 
 	// Prepare environment packages if needed
 	if lab.Environment != nil && len(lab.Environment.Packages) > 0 {
-		fmt.Printf("  📦 Installing required lab packages (%s)...\n", fmt.Sprint(lab.Environment.Packages))
+		fmt.Printf("  Installing required lab packages (%s)...\n", fmt.Sprint(lab.Environment.Packages))
 		_, _ = eng.Exec(ctx, containerID, []string{"/bin/bash", "-c", "DEBIAN_FRONTEND=noninteractive apt-get update -qq"})
 		pkgList := strings.Join(lab.Environment.Packages, " ")
 		installCmd := []string{"/bin/bash", "-c", "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq " + pkgList}
@@ -118,7 +118,7 @@ func Start(lab *cache.Lab) error {
 
 	// 1. Run module shared baseline commands INSIDE container (in /workspace)
 	if len(lab.ModuleSharedSeed) > 0 {
-		fmt.Println("⚙  Applying module environment baseline inside container...")
+		fmt.Println("Applying module environment baseline inside container...")
 		for _, cmdStr := range lab.ModuleSharedSeed {
 			res, err := eng.Exec(ctx, containerID, []string{"/bin/bash", "-c", "export XDG_RUNTIME_DIR=/run/user/0; cd /workspace && " + cmdStr})
 			if err != nil || res.ExitCode != 0 {
@@ -130,7 +130,7 @@ func Start(lab *cache.Lab) error {
 
 	// 2. Run scenario seed commands INSIDE container (in /workspace)
 	if len(lab.SeedCommands) > 0 {
-		fmt.Println("⚙  Applying lab scenario broken state inside container...")
+		fmt.Println("Applying lab scenario broken state inside container...")
 		for _, cmdStr := range lab.SeedCommands {
 			res, err := eng.Exec(ctx, containerID, []string{"/bin/bash", "-c", "export XDG_RUNTIME_DIR=/run/user/0; cd /workspace && " + cmdStr})
 			if err != nil || res.ExitCode != 0 {
@@ -168,8 +168,8 @@ func Start(lab *cache.Lab) error {
 	}
 
 	fmt.Println("Entering interactive lab container shell...")
-	fmt.Println("👉 Run 'tld check' inside this shell whenever you are ready to validate.")
-	fmt.Println("👉 Run 'tld stop' when you are done.")
+	fmt.Println("-> Run 'tld check' inside this shell whenever you are ready to validate.")
+	fmt.Println("-> Run 'tld stop' when you are done.")
 
 	_ = eng.Attach(ctx, containerID)
 
@@ -328,7 +328,7 @@ func Stop() error {
 	ctx := context.Background()
 	eng := docker.New()
 
-	fmt.Printf("🧹 Destroying disposable container (%s)...\n", shortID(session.ContainerID))
+	fmt.Printf("Destroying disposable container (%s)...\n", shortID(session.ContainerID))
 	if err := eng.Destroy(ctx, session.ContainerID); err != nil {
 		fmt.Fprintf(os.Stderr, "warn: destroy container: %v\n", err)
 	}
@@ -342,7 +342,7 @@ func Stop() error {
 }
 
 func printLab(lab *cache.Lab) {
-	fmt.Printf("📋 Lab:      %s\n", lab.Title)
+	fmt.Printf("Lab:      %s\n", lab.Title)
 	fmt.Printf("   ID:          %s\n", lab.ID)
 	fmt.Printf("   Module:      %s\n", lab.ModuleID)
 	fmt.Printf("   Section:     %s\n", lab.SectionID)

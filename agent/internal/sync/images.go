@@ -22,8 +22,7 @@ func PrePullModuleImages(moduleIDs []string) {
 			return
 		}
 		for _, img := range environment.GetProfilesForModules(moduleIDs) {
-			_ = eng.Pull(ctx, img)
+			_ = eng.PullQuiet(ctx, img)
 		}
 	}()
 }
-

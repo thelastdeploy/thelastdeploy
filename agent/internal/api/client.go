@@ -131,4 +131,3 @@ func (c *Client) PostJSON(endpoint string, payload any) (error, bool, map[string
 	_ = json.NewDecoder(resp.Body).Decode(&respBody)
 	return nil, false, respBody
 }
-

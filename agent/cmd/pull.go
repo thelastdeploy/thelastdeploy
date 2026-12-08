@@ -12,7 +12,7 @@ import (
 
 func runPull(args []string) error {
 	if os.Getenv("TLD_IN_CONTAINER") == "1" {
-		fmt.Println("ℹ️  Module pulling is managed on your host machine.")
+		fmt.Println("[info] Module pulling is managed on your host machine.")
 		fmt.Println("   Please run 'tld pull' from your host terminal.")
 		return nil
 	}

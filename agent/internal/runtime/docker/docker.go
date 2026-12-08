@@ -37,6 +37,12 @@ func (d *DockerEngine) Pull(ctx context.Context, image string) error {
 	return cmd.Run()
 }
 
+// PullQuiet pulls an image without writing to stdout/stderr (used for background pre-pulls).
+func (d *DockerEngine) PullQuiet(ctx context.Context, image string) error {
+	cmd := exec.CommandContext(ctx, "docker", "pull", "-q", image)
+	return cmd.Run()
+}
+
 func (d *DockerEngine) ImageExists(ctx context.Context, image string) (bool, error) {
 	cmd := exec.CommandContext(ctx, "docker", "image", "inspect", image)
 	if err := cmd.Run(); err != nil {

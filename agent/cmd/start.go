@@ -15,7 +15,7 @@ import (
 
 func runStart(args []string) error {
 	if os.Getenv("TLD_IN_CONTAINER") == "1" {
-		fmt.Println("ℹ️  You are already inside an active lab container!")
+		fmt.Println("[info] You are already inside an active lab container!")
 		fmt.Println("   Run 'tld check' to validate your work, or 'tld stop' / 'exit' when finished.")
 		return nil
 	}
@@ -38,7 +38,7 @@ func runStart(args []string) error {
 
 	// Check if module is verified. If not, prompt warning.
 	if !cache.IsModuleVerified(cfg.EffectiveChallengesDir(), l.ModuleID) {
-		fmt.Printf("\x1b[1;33m⚠️  WARNING: The module '%s' is UNVERIFIED by the TLD team.\x1b[0m\n", l.ModuleID)
+		fmt.Printf("\x1b[1;33m[warn] WARNING: The module '%s' is UNVERIFIED by the TLD team.\x1b[0m\n", l.ModuleID)
 		fmt.Println("   Unverified modules may run arbitrary validator or setup commands.")
 		fmt.Println("   Please only run if you trust the author.")
 		fmt.Print("\n   Do you want to proceed and start the lab? [y/N]: ")

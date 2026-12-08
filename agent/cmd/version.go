@@ -6,16 +6,21 @@ import (
 	"runtime"
 
 	"github.com/thelastdeploy/agent/internal/config"
+	"github.com/thelastdeploy/agent/internal/ui"
 )
 
 var Version = "v1.5.0"
 
-func runVersion(args []string) error {
+func runVersion(_ []string) error {
 	cfg, _ := config.Load()
 	envMode := "production"
 	if cfg != nil && config.IsDevEnv(cfg) {
 		envMode = "local dev"
 	}
-	fmt.Printf("tld CLI %s [%s] (%s/%s)\n", Version, envMode, runtime.GOOS, runtime.GOARCH)
+	fmt.Printf("%s %s %s\n",
+		ui.HeaderTitle.Render("tld CLI"),
+		ui.Success.Render(Version),
+		ui.Muted.Render(fmt.Sprintf("[%s] (%s/%s)", envMode, runtime.GOOS, runtime.GOARCH)),
+	)
 	return nil
 }

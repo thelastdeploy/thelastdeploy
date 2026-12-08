@@ -10,7 +10,7 @@ import (
 
 func runAttach(args []string) error {
 	if os.Getenv("TLD_IN_CONTAINER") == "1" {
-		fmt.Println("ℹ️  You are already inside the active lab container shell.")
+		fmt.Println("[info] You are already inside the active lab container shell.")
 		return nil
 	}
 

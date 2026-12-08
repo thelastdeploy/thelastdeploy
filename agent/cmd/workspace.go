@@ -44,7 +44,7 @@ func runWorkspace(args []string) error {
 		}
 
 		if found == nil {
-			return fmt.Errorf("organization '%s' not found in your memberships. Run 'tld workspace' to see available workspaces", targetSlug)
+			return fmt.Errorf("you are not a member of '%s'. Run 'tld workspace' to see available workspaces", targetSlug)
 		}
 
 		cfg.ActiveOrg = found.Slug

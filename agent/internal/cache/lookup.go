@@ -2,9 +2,11 @@
 package cache
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 )
 
 func LoadModule(baseDir, moduleID string) (*Module, error) {
@@ -162,3 +164,120 @@ func loadLab(baseDir, moduleID, sectionID, labID string) (*Lab, error) {
 	return lab, nil
 }
 
+// LoadTracks groups all synced modules by topic (track), sorted alphabetically.
+func LoadTracks(baseDir string) ([]TrackGroup, error) {
+	ids, err := ListModules(baseDir)
+	if err != nil {
+		return nil, err
+	}
+
+	trackMap := make(map[string][]ModuleSummary)
+	for _, id := range ids {
+		m, err := LoadModule(baseDir, id)
+		if err != nil {
+			continue
+		}
+		topic := m.Topic
+		if topic == "" {
+			topic = "Other"
+		}
+		labs, _ := LoadLabsForModule(baseDir, m.ID)
+		trackMap[topic] = append(trackMap[topic], ModuleSummary{
+			Module:   m,
+			LabCount: len(labs),
+		})
+	}
+
+	trackNames := make([]string, 0, len(trackMap))
+	for name := range trackMap {
+		trackNames = append(trackNames, name)
+	}
+	sort.Strings(trackNames)
+
+	tracks := make([]TrackGroup, 0, len(trackNames))
+	for _, name := range trackNames {
+		mods := trackMap[name]
+		sort.Slice(mods, func(i, j int) bool {
+			return mods[i].Module.ID < mods[j].Module.ID
+		})
+		totalLabs := 0
+		for _, m := range mods {
+			totalLabs += m.LabCount
+		}
+		tracks = append(tracks, TrackGroup{
+			Name:      name,
+			Modules:   mods,
+			TotalLabs: totalLabs,
+		})
+	}
+	return tracks, nil
+}
+
+// LoadModuleSections loads all sections and their labs for a module, sorted by order/dirname.
+func LoadModuleSections(baseDir, moduleID string) ([]SectionGroup, error) {
+	sectionsDir := filepath.Join(baseDir, moduleID, "sections")
+	entries, err := os.ReadDir(sectionsDir)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	var groups []SectionGroup
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		secDir := filepath.Join(sectionsDir, e.Name())
+		sec := loadSectionMeta(secDir, e.Name())
+		labs, _ := LoadLabsForSection(baseDir, moduleID, e.Name())
+		sort.Slice(labs, func(i, j int) bool {
+			return labs[i].ID < labs[j].ID
+		})
+		groups = append(groups, SectionGroup{
+			DirName: e.Name(),
+			Section: sec,
+			Labs:    labs,
+		})
+	}
+
+	sort.Slice(groups, func(i, j int) bool {
+		if groups[i].Section.Order != groups[j].Section.Order {
+			return groups[i].Section.Order < groups[j].Section.Order
+		}
+		return groups[i].DirName < groups[j].DirName
+	})
+	return groups, nil
+}
+
+func loadSectionMeta(secDir, dirName string) *Section {
+	jsonPath := filepath.Join(secDir, "section.json")
+	if data, err := os.ReadFile(jsonPath); err == nil {
+		var s struct {
+			ID    string `json:"id"`
+			Title string `json:"title"`
+			Order int    `json:"order"`
+		}
+		if err := json.Unmarshal(data, &s); err == nil && (s.ID != "" || s.Title != "") {
+			if s.ID == "" {
+				s.ID = dirName
+			}
+			if s.Title == "" {
+				s.Title = s.ID
+			}
+			return &Section{ID: s.ID, Title: s.Title, Order: s.Order}
+		}
+	}
+	yamlPath := filepath.Join(secDir, "section.yaml")
+	if s, err := ParseSectionYAML(yamlPath); err == nil && s != nil {
+		if s.ID == "" {
+			s.ID = dirName
+		}
+		if s.Title == "" {
+			s.Title = s.ID
+		}
+		return s
+	}
+	return &Section{ID: dirName, Title: dirName}
+}
