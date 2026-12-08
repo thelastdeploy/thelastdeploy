@@ -184,10 +184,6 @@ dev-migrate:
 dev-logs:
 	docker compose -f $(COMPOSE_FILE) logs -f
 
-sync-readme:
-	@echo "==> Dynamically calculating track statistics and updating README.md..."
-	python3 scripts/sync_readme_tracks.py
-
 
 images:
 	@echo "==> Building all lab environment images locally..."

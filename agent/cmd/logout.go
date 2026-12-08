@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/thelastdeploy/agent/internal/api"
 	"github.com/thelastdeploy/agent/internal/config"
 )
 
@@ -20,7 +21,7 @@ func runLogout(args []string) error {
 	}
 
 	// Revoke the server-side session before wiping local credentials
-	_, _, _ = postJSONRequest(cfg.APIBaseURL, "/logout", cfg.AuthToken, nil, 5*time.Second)
+	_, _, _ = api.NewClient(cfg, 5*time.Second).PostJSON("/logout", nil)
 
 	cfg.AuthToken = ""
 	if err := config.Save(cfg); err != nil {
