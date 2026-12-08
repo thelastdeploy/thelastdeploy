@@ -80,7 +80,7 @@ func printPublicationPlan(module *BuilderModuleInput) {
 	if !module.IsOrgOwned {
 		modOwner = "TLD Core"
 	}
-	fmt.Printf("📦 Module: %s (%s, hash: %.8s...)\n", module.ID, modOwner, module.ContentHash)
+	fmt.Printf("Module: %s (%s, hash: %.8s...)\n", module.ID, modOwner, module.ContentHash)
 	for _, sec := range module.Sections {
 		secOwner := "Custom/Org-owned"
 		if !sec.IsOrgOwned {
@@ -419,4 +419,3 @@ func parseSeedCommands(rawYAML string) []string {
 	}
 	return seedCmds
 }
-

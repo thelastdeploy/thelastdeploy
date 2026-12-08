@@ -63,9 +63,9 @@ func runCheck(args []string) error {
 	fmt.Printf("Output:\n  %s\n\n", result.Output)
 
 	if result.Passed {
-		fmt.Println("✅ PASSED")
+		fmt.Println("[ok] PASSED")
 	} else {
-		fmt.Println("❌ FAILED")
+		fmt.Println("[fail] FAILED")
 		fmt.Println("\nTry again and run 'tld check' when ready.")
 		return nil
 	}
@@ -74,7 +74,7 @@ func runCheck(args []string) error {
 	err, retry := postResult(cfg.APIBaseURL, cfg.AuthToken, cfg.ActiveOrg, session.LabID, session.SectionID, result)
 	if err != nil {
 		if strings.Contains(err.Error(), "Validator script mismatch") {
-			fmt.Println("\n⚠️  INTEGRITY ERROR: Validator script mismatch!")
+			fmt.Println("\n[warn] INTEGRITY ERROR: Validator script mismatch!")
 			fmt.Println("   The local validator script has been modified or is out of date.")
 			fmt.Println("   To restore the official version, please run: tld sync")
 		} else {
@@ -134,9 +134,9 @@ func postResult(apiBaseURL, authToken, activeOrg, labID, sectionID string, r *va
 	if respBody != nil {
 		if xp, ok := respBody["xp_awarded"]; ok {
 			if xpVal, isFloat := xp.(float64); isFloat && xpVal > 0 {
-				fmt.Printf("\n🎉 +%.0f XP awarded!\n", xpVal)
+				fmt.Printf("\n[ok] +%.0f XP awarded!\n", xpVal)
 			} else {
-				fmt.Println("\n✅ Already completed — no new XP awarded.")
+				fmt.Println("\n[ok] Already completed — no new XP awarded.")
 			}
 		}
 	}

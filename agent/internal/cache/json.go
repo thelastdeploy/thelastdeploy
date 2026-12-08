@@ -97,4 +97,3 @@ func parseLabJSON(path string) (*Lab, error) {
 		Version:       jf.Version,
 	}, nil
 }
-

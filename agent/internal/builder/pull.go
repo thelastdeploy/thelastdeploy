@@ -199,4 +199,3 @@ func unpackExportedLab(labsBaseDir, secFolderName, secID string, lab *LabExportI
 	}
 	return nil
 }
-

@@ -179,7 +179,7 @@ func GetPythonInterpreter(labDir string) (string, error) {
 
 	// 1. Check if venv exists, if not create it
 	if _, err := os.Stat(pythonBin); os.IsNotExist(err) {
-		fmt.Printf("🐍 Bootstrapping Python virtual environment (%s)...\n", filepath.Join(tldDir, "venv"))
+		fmt.Printf("Bootstrapping Python virtual environment (%s)...\n", filepath.Join(tldDir, "venv"))
 		if err := os.MkdirAll(venvPath, 0755); err != nil {
 			return "", fmt.Errorf("create venv dir: %w", err)
 		}
@@ -201,7 +201,7 @@ func GetPythonInterpreter(labDir string) (string, error) {
 		markerInfo, markerErr := os.Stat(markerPath)
 
 		if markerErr != nil || reqInfo.ModTime().After(markerInfo.ModTime()) {
-			fmt.Println("📦 Installing lab requirements...")
+			fmt.Println("Installing lab requirements...")
 			cmd := exec.Command(pipBin, "install", "-r", reqPath)
 			if out, err := cmd.CombinedOutput(); err != nil {
 				return "", fmt.Errorf("failed to install requirements: %w\n%s", err, string(out))

@@ -70,4 +70,3 @@ func ResolveActiveWorkspace(cfg *config.Config) (*OrganizationItem, error) {
 	}
 	return nil, fmt.Errorf("active workspace '%s' not found", activeSlug)
 }
-

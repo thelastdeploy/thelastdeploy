@@ -11,16 +11,7 @@ import (
 
 	"github.com/thelastdeploy/agent/internal/cache"
 	"github.com/thelastdeploy/agent/internal/config"
-)
-
-const (
-	colorReset  = "\x1b[0m"
-	colorGreen  = "\x1b[32m"
-	colorYellow = "\x1b[33m"
-	colorRed    = "\x1b[31m"
-	colorBold   = "\x1b[1m"
-	colorDim    = "\x1b[2m"
-	colorCyan   = "\x1b[36m"
+	"github.com/thelastdeploy/agent/internal/ui"
 )
 
 type checkStatus int
@@ -53,8 +44,7 @@ func fail(label, detail, hint string) checkResult {
 // RunAll executes all system, TLD setup, and connectivity checks and prints the report.
 func RunAll() error {
 	fmt.Println()
-	fmt.Printf("%s%s tld doctor%s\n", colorBold, colorCyan, colorReset)
-	fmt.Printf("%sChecking if your system is ready to run TLD labs...%s\n\n", colorDim, colorReset)
+	fmt.Printf("%s  %s\n\n", ui.HeaderTitle.Render("TLD Doctor"), ui.Muted.Render("Checking system readiness for TLD labs"))
 
 	cfg, cfgErr := config.Load()
 
@@ -172,7 +162,7 @@ func checkKind() checkResult {
 	path, err := exec.LookPath("kind")
 	if err != nil {
 		return warn("kind", "not installed",
-			"Kubernetes labs won't work. Install: brew install kind  or  https://kind.sigs.k8s.io")
+			"Needed for Kubernetes labs (https://kind.sigs.k8s.io)")
 	}
 	return ok("kind", path)
 }
@@ -181,7 +171,7 @@ func checkKubectl() checkResult {
 	path, err := exec.LookPath("kubectl")
 	if err != nil {
 		return warn("kubectl", "not installed",
-			"Needed to interact with Kubernetes labs. Install: https://kubernetes.io/docs/tasks/tools/")
+			"Needed for Kubernetes labs (https://kubernetes.io/docs/tasks/tools/)")
 	}
 	return ok("kubectl", path)
 }
@@ -205,7 +195,7 @@ func checkLabsSynced(cfg *config.Config) checkResult {
 		return warn("Labs synced", "no content downloaded yet",
 			"Run: tld sync --all")
 	}
-	return ok("Labs synced", fmt.Sprintf("%d module(s), %d lab(s)", moduleCount, labCount))
+	return ok("Labs synced", fmt.Sprintf("%d modules, %d labs", moduleCount, labCount))
 }
 
 func checkAuth(cfg *config.Config) checkResult {
@@ -243,7 +233,7 @@ func checkGitHub() checkResult {
 }
 
 func printSection(title string) {
-	fmt.Printf("%s%s%s\n", colorBold, title, colorReset)
+	fmt.Println(ui.HeaderTitle.Render(title))
 }
 
 func printResults(results []checkResult) (warnings, errs int) {
@@ -255,32 +245,29 @@ func printResults(results []checkResult) (warnings, errs int) {
 	}
 
 	for _, r := range results {
-		var icon, color string
+		var badge string
 		switch r.status {
 		case statusOK:
-			icon = "✅"
-			color = colorGreen
+			badge = ui.Success.Render("[ok]  ")
 		case statusWarning:
-			icon = "⚠️ "
-			color = colorYellow
+			badge = ui.Warning.Render("[warn]")
 			warnings++
 		case statusError:
-			icon = "❌"
-			color = colorRed
+			badge = ui.Danger.Render("[fail]")
 			errs++
 		}
 
 		padding := labelWidth - len(r.label)
-		fmt.Printf("  %s  %s%s%s%*s  %s%s%s\n",
-			icon,
-			color, r.label, colorReset,
+		fmt.Printf("  %s  %s%*s  %s\n",
+			badge,
+			ui.SectionHdr.Render(r.label),
 			padding, "",
-			colorDim, r.detail, colorReset,
+			ui.Muted.Render(r.detail),
 		)
 		if r.hint != "" {
-			fmt.Printf("         %*s  %s→ %s%s\n",
+			fmt.Printf("          %*s  %s\n",
 				labelWidth, "",
-				colorDim, r.hint, colorReset,
+				ui.Muted.Render("-> "+r.hint),
 			)
 		}
 	}
@@ -288,21 +275,20 @@ func printResults(results []checkResult) (warnings, errs int) {
 }
 
 func printSummary(totalWarnings, totalErrors int) {
-	fmt.Println(colorDim + "──────────────────────────────────────────────────────" + colorReset)
+	fmt.Println(ui.Divider(54))
 
 	if totalErrors == 0 && totalWarnings == 0 {
-		fmt.Printf("%s✅  All checks passed. You're ready to run TLD labs!%s\n\n", colorGreen, colorReset)
+		fmt.Printf("%s\n\n", ui.Success.Render("[ok] All checks passed. Ready to run TLD labs."))
 	} else {
 		if totalErrors > 0 {
-			fmt.Printf("%s❌  %d error(s)%s", colorRed, totalErrors, colorReset)
+			fmt.Print(ui.Danger.Render(fmt.Sprintf("[fail] %d error(s)", totalErrors)))
 			if totalWarnings > 0 {
-				fmt.Printf(" and %s⚠️  %d warning(s)%s", colorYellow, totalWarnings, colorReset)
+				fmt.Print(" and " + ui.Warning.Render(fmt.Sprintf("[warn] %d warning(s)", totalWarnings)))
 			}
 		} else {
-			fmt.Printf("%s⚠️  %d warning(s)%s", colorYellow, totalWarnings, colorReset)
+			fmt.Print(ui.Warning.Render(fmt.Sprintf("[warn] %d warning(s)", totalWarnings)))
 		}
-		fmt.Println(" found. Follow the hints above to fix them.")
+		fmt.Println(ui.Muted.Render(" found. Follow the hints above to fix them."))
 		fmt.Println()
 	}
 }
-

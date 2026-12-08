@@ -105,7 +105,7 @@ func FromBundle(cfg *config.Config, challengesDir, targetModule, targetLab strin
 		}
 	}
 	_, labCount := cache.CountAll(challengesDir)
-	fmt.Printf("\nSynced %d module(s) (%d lab(s)) for workspace '%s' to %s\n", len(syncedMods), labCount, orgSlug, challengesDir)
+	fmt.Printf("\nSynced %d modules, %d labs for workspace '%s' to %s\n", len(syncedMods), labCount, orgSlug, challengesDir)
 	return nil
 }
 
@@ -206,4 +206,3 @@ func DrainQueue(cfg *config.Config, tldDir string) bool {
 	}
 	return reachable
 }
-

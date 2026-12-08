@@ -12,7 +12,7 @@ import (
 
 func runUpdate(args []string) error {
 	if os.Getenv("TLD_IN_CONTAINER") == "1" {
-		fmt.Println("ℹ️  CLI updates are managed on your host machine.")
+		fmt.Println("[info] CLI updates are managed on your host machine.")
 		fmt.Println("   Please run 'tld update' from your host terminal.")
 		return nil
 	}

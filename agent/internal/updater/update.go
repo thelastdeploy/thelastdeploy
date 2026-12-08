@@ -104,7 +104,7 @@ func Run(opts Options) error {
 	}
 
 	if opts.Check {
-		fmt.Printf("🚀 Update available: \x1b[1;32m%s\x1b[0m → \x1b[1;32m%s\x1b[0m\n", opts.CurrentVersion, remoteVersion)
+		fmt.Printf("Update available: \x1b[1;32m%s\x1b[0m → \x1b[1;32m%s\x1b[0m\n", opts.CurrentVersion, remoteVersion)
 		if release.Name != "" && release.Name != release.TagName {
 			fmt.Printf("   Release: %s\n", release.Name)
 		}
@@ -119,7 +119,7 @@ func Run(opts Options) error {
 		} else if opts.Version != "" {
 			flagStr = " --version " + opts.Version
 		}
-		return fmt.Errorf("🔒 Permission denied writing to %s\nPlease run with elevated privileges:\n  sudo tld update%s", targetDir, flagStr)
+		return fmt.Errorf("Permission denied writing to %s\nPlease run with elevated privileges:\n  sudo tld update%s", targetDir, flagStr)
 	}
 
 	binaryURL, err := FindAssetURL(release, binaryName)
@@ -137,7 +137,7 @@ func Run(opts Options) error {
 	fmt.Printf("==> Fetching checksums from %s...\n", checksumURL)
 	expectedHash, err := fetchExpectedChecksum(client, opts.CurrentVersion, checksumURL, binaryName)
 	if err != nil {
-		fmt.Printf("⚠️  Warning: Could not verify checksum (%v). Proceeding with caution...\n", err)
+		fmt.Printf("[warn] Warning: Could not verify checksum (%v). Proceeding with caution...\n", err)
 	}
 
 	fmt.Printf("==> Downloading \x1b[1m%s\x1b[0m (%s)...\n", binaryName, targetTag)
@@ -307,4 +307,3 @@ func CheckWritePermission(dir string) error {
 	_ = os.Remove(testFile)
 	return nil
 }
-
