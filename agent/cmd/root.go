@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/thelastdeploy/agent/internal/config"
 )
 
 func Execute() {
@@ -108,6 +110,26 @@ func printUsage() {
         \|__|  \|_______|\|_______|
 
     T H E   L A S T   D E P L O Y` + "\x1b[0m")
+	showPublish := false
+	showPull := false
+	if cfg, err := config.Load(); err == nil && cfg.AuthToken != "" {
+		if ws, err := resolveActiveWorkspace(cfg); err == nil && hasWorkspacePermission(ws, "content.publish") {
+			showPublish = true
+			if ws.Type != "platform" && !ws.IsPlatform && ws.Slug != "tld" {
+				showPull = true
+			}
+		}
+	}
+
+	publishLine := ""
+	if showPublish {
+		publishLine = "  publish <folder-path> Publish a local module directory to the builder API\n"
+	}
+	pullLine := ""
+	if showPull {
+		pullLine = "  pull <module-id>      Pull an official verified curriculum module for local customization\n"
+	}
+
 	fmt.Printf(`The Last Deploy — local DevOps practice platform
 
 Usage:
@@ -127,10 +149,8 @@ Commands:
   update                Update CLI to latest release (--edge for bleeding edge)
   login                 Authenticate with The Last Deploy API
   logout                Remove saved credentials
-  publish <folder-path> Publish a local module directory to the builder API
-  pull <module-id>      Pull an official verified curriculum module for local customization
-  doctor                Check if your system is ready to run TLD labs
+%s%s  doctor                Check if your system is ready to run TLD labs
   version               Show CLI version information
   help                  Show this help message
-`, binName)
+`, binName, publishLine, pullLine)
 }

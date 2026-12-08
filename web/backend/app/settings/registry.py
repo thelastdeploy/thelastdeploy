@@ -62,6 +62,19 @@ class SettingDefinition:
         return True, None
 
 
+def _validate_domain_list(value: Any) -> bool:
+    """Validate that a list contains clean domain strings (e.g. 'apex.edu')."""
+    if not isinstance(value, list):
+        return False
+    for item in value:
+        if not isinstance(item, str):
+            return False
+        d = item.strip().lower()
+        if not d or "@" in d or " " in d or "." not in d:
+            return False
+    return True
+
+
 # Centralized registry of all supported code-defined settings
 _SETTINGS_REGISTRY: dict[str, SettingDefinition] = {
     "content.show_unverified": SettingDefinition(
@@ -86,6 +99,15 @@ _SETTINGS_REGISTRY: dict[str, SettingDefinition] = {
         default=True,
         category="Security",
         description="Enforce that newly invited members must possess an email address ending in the organization's verified domain.",
+        required_permission="settings.security.manage",
+    ),
+    "security.verified_domains": SettingDefinition(
+        key="security.verified_domains",
+        data_type=SettingType.LIST,
+        default=[],
+        category="Security",
+        description="Verified email domains allowed for student self-signup and domain-matched approvals (e.g. apex.edu).",
+        validator=_validate_domain_list,
         required_permission="settings.security.manage",
     ),
     "cohorts.max_active_cohorts": SettingDefinition(
@@ -146,7 +168,7 @@ _SETTINGS_REGISTRY: dict[str, SettingDefinition] = {
         default="all_active",
         allowed_values=["all_active", "enrolled_cohorts"],
         category="Content",
-        description="Controls which active org modules learners can access ('all_active' or 'enrolled_cohorts').",
+        description="Controls which active org modules and learning paths learners can access ('all_active' or 'enrolled_cohorts').",
         required_permission="settings.content.manage",
     ),
     "cohorts.learner_visibility": SettingDefinition(
@@ -191,6 +213,7 @@ TIER_DEFAULT_SETTINGS: dict[str, set[str]] = {
         "content.show_unverified",
         "content.learner_scope",
         "security.enforce_domain_match",
+        "security.verified_domains",
         "cohorts.max_active_cohorts",
         "invitations.expiry_days",
         "onboarding.access_approval_mode",
@@ -204,6 +227,7 @@ TIER_DEFAULT_SETTINGS: dict[str, set[str]] = {
         "content.allow_custom_modules",
         "content.learner_scope",
         "security.enforce_domain_match",
+        "security.verified_domains",
         "cohorts.max_active_cohorts",
         "invitations.expiry_days",
         "onboarding.access_approval_mode",
@@ -217,6 +241,7 @@ TIER_DEFAULT_SETTINGS: dict[str, set[str]] = {
         "content.allow_custom_modules",
         "content.learner_scope",
         "security.enforce_domain_match",
+        "security.verified_domains",
         "cohorts.max_active_cohorts",
         "analytics.export_enabled",
         "invitations.expiry_days",

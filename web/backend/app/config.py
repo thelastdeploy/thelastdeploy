@@ -13,7 +13,9 @@ class Settings(BaseSettings):
 
     # Email Settings
     RESEND_API_KEY: str | None = None
-    MAIL_FROM: str = "DevLab <onboarding@resend.dev>"
+    MAIL_FROM: str = "The Last Deploy <noreply@thelastdeploy.com>"
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 1025
     FRONTEND_URL: str = "http://localhost:3000"
 
     # GitHub OAuth Settings

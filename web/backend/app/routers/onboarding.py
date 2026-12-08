@@ -56,6 +56,9 @@ async def get_organization_info(
     approval_mode = await settings_service.get_effective_setting_value(
         db, organization.id, "onboarding.access_approval_mode"
     )
+    enforce_domain = await settings_service.get_effective_setting_value(
+        db, organization.id, "security.enforce_domain_match"
+    )
     mode = str(approval_mode).lower() if approval_mode else "automatic"
 
     return OrganizationPublicInfoResponse(
@@ -64,6 +67,7 @@ async def get_organization_info(
         slug=organization.slug,
         type=organization.type,
         domains=organization.domains or [],
+        enforce_domain_match=bool(enforce_domain) if enforce_domain is not None else True,
         approval_mode=mode,
     )
 
@@ -157,6 +161,7 @@ async def verify_invitation(
         organization_slug=org.slug if org else "tld",
         cohort_name=cohort_name,
         learning_path_name=learning_path_name,
+        expires_at=invitation.expires_at,
         is_existing_user=is_existing,
         requires_password_setup=not is_existing,
     )

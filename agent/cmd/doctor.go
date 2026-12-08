@@ -210,7 +210,7 @@ func checkConfig(cfg *config.Config) checkResult {
 }
 
 func checkLabsSynced(cfg *config.Config) checkResult {
-	moduleCount, labCount := cache.CountAll(cfg.ChallengesDir)
+	moduleCount, labCount := cache.CountAll(cfg.EffectiveChallengesDir())
 	if moduleCount == 0 {
 		return warn("Labs synced", "no content downloaded yet",
 			"Run: tld sync --all")

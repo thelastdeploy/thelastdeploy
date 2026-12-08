@@ -3,6 +3,7 @@ export interface OrganizationPublicInfoResponse {
   slug: string;
   type: string;
   domains: string[];
+  enforce_domain_match?: boolean;
   requires_domain_match: boolean;
   approval_mode: string;
   invitations_enabled: boolean;

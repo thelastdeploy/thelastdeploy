@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Mail, XCircle } from "lucide-react";
+import { AlertCircle, Mail, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,6 +15,7 @@ interface InviteMemberModalProps {
   inviteRole: string;
   inviteCohortId: number | null;
   inviteLoading: boolean;
+  error?: string | null;
   orgRoles: OrgRole[];
   cohorts: CohortResponse[];
   onClose: () => void;
@@ -31,6 +32,7 @@ export function InviteMemberModal({
   inviteRole,
   inviteCohortId,
   inviteLoading,
+  error,
   orgRoles,
   cohorts,
   onClose,
@@ -48,6 +50,12 @@ export function InviteMemberModal({
       />
       <form onSubmit={onSubmit} className="flex flex-col flex-1 overflow-hidden">
         <ModalBody>
+          {error && (
+            <div className="p-3 rounded-none bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground">Recipient Email</label>
             <Input

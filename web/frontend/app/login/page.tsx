@@ -2,13 +2,14 @@
 
 "use client";
 
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
-import { OrganizationMembershipInfo } from "@/lib/types";
-import { Building2, GraduationCap, Globe, ArrowRight, Check } from "lucide-react";
+import { buildOrgHandoffUrl, getStoredSelectedOrg } from "@/lib/api/client";
+import type { OrganizationMembershipInfo, OrganizationPublicInfoResponse } from "@/lib/types";
+import { Building2, GraduationCap, Globe, ArrowRight, Check, Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GithubIcon, GoogleIcon } from "@/components/auth/brand-icons";
@@ -21,11 +22,26 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [availableOrgs, setAvailableOrgs] = useState<OrganizationMembershipInfo[] | null>(null);
+  const [orgInfo, setOrgInfo] = useState<OrganizationPublicInfoResponse | null>(null);
+
+  useEffect(() => {
+    const detectedSlug = getStoredSelectedOrg();
+    if (!detectedSlug || detectedSlug === "tld") return;
+    api
+      .getOrganizationInfo()
+      .then((info) => {
+        if (info && info.slug && info.slug !== "tld") {
+          setOrgInfo(info);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,23 +53,34 @@ function LoginContent() {
       await login(access_token, device_key);
 
       // Check organization memberships
+      let targetSlug = orgInfo?.slug || "tld";
       try {
         const orgs = await api.getOrganizations();
-        if (orgs && orgs.length > 1) {
+        if (orgInfo && orgInfo.slug !== "tld" && orgs?.some((o) => o.slug === orgInfo.slug)) {
+          api.setSelectedOrg(orgInfo.slug);
+          targetSlug = orgInfo.slug;
+        } else if (orgs && orgs.length > 1) {
           setAvailableOrgs(orgs);
           setLoading(false);
           return;
         } else if (orgs && orgs.length === 1) {
           api.setSelectedOrg(orgs[0].slug);
+          targetSlug = orgs[0].slug;
         } else {
           api.setSelectedOrg("tld");
+          targetSlug = "tld";
         }
       } catch {
-        api.setSelectedOrg("tld");
+        api.setSelectedOrg(targetSlug);
       }
 
       const redirect = searchParams.get("redirect") || "/dashboard";
-      router.push(redirect);
+      const targetUrl = buildOrgHandoffUrl(targetSlug, redirect);
+      if (typeof window !== "undefined" && !targetUrl.startsWith(window.location.origin + "/")) {
+        window.location.href = targetUrl;
+      } else {
+        router.push(redirect);
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {
@@ -64,7 +91,12 @@ function LoginContent() {
   const handleSelectOrg = (slug: string) => {
     api.setSelectedOrg(slug);
     const redirect = searchParams.get("redirect") || "/dashboard";
-    router.push(redirect);
+    const targetUrl = buildOrgHandoffUrl(slug, redirect);
+    if (typeof window !== "undefined" && !targetUrl.startsWith(window.location.origin + "/")) {
+      window.location.href = targetUrl;
+    } else {
+      router.push(redirect);
+    }
   };
 
   const handleResendVerification = async () => {
@@ -169,7 +201,9 @@ function LoginContent() {
               <img src="/logo-dark.png" alt="Logo" className="h-12 w-auto object-contain hidden dark:block" />
             </div>
             <h1 className="text-2xl font-black tracking-tight text-foreground">Welcome back</h1>
-            <p className="text-muted-foreground text-xs font-mono mt-1">Log in to track your progress</p>
+            <p className="text-muted-foreground text-xs font-mono mt-1">
+              {orgInfo ? `Sign in to ${orgInfo.name} workspace` : "Log in to track your progress"}
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -196,15 +230,25 @@ function LoginContent() {
                   Forgot password?
                 </Link>
               </div>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="h-10 rounded-none font-mono text-sm"
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="h-10 rounded-none font-mono text-sm pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-0 top-0 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             {error && (

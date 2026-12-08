@@ -35,11 +35,11 @@ function VerifyEmailContent() {
   }, [token]);
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4 transition-colors duration-300">
-      <div className="w-full max-w-md bg-card border border-border p-8 rounded-2xl shadow-xl text-center space-y-6">
+    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md border border-border bg-background/80 p-8 rounded-none text-center space-y-6">
         {status === "verifying" && (
           <div className="space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20 text-blue-500">
+            <div className="w-12 h-12 mx-auto rounded-none bg-blue-500/10 flex items-center justify-center border border-blue-500/25 text-blue-500">
               <svg
                 className="w-8 h-8 animate-spin"
                 fill="none"
@@ -67,10 +67,10 @@ function VerifyEmailContent() {
         )}
 
         {status === "success" && (
-          <div className="space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 text-emerald-500">
+          <div className="space-y-5">
+            <div className="w-12 h-12 mx-auto rounded-none bg-emerald-500/10 flex items-center justify-center border border-emerald-500/25 text-emerald-500">
               <svg
-                className="w-8 h-8 animate-pulse"
+                className="w-6 h-6"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -84,11 +84,13 @@ function VerifyEmailContent() {
                 />
               </svg>
             </div>
-            <h1 className="text-2xl font-black text-foreground">Verified!</h1>
-            <p className="text-muted-foreground text-sm">{message}</p>
+            <div className="space-y-1.5">
+              <h1 className="text-2xl font-black tracking-tight text-foreground">Verified!</h1>
+              <p className="text-muted-foreground text-xs font-mono leading-relaxed">{message}</p>
+            </div>
             <Link
               href="/login"
-              className="inline-block w-full h-12 leading-[48px] rounded-xl font-bold text-background bg-[var(--accent-primary)] hover:opacity-90 transition-all text-white dark:text-black shadow-sm"
+              className="inline-flex items-center justify-center w-full h-10 rounded-none font-bold text-xs font-mono uppercase tracking-wider bg-[var(--accent-primary)] hover:opacity-90 transition-opacity text-white dark:text-black"
             >
               Go to Log in
             </Link>
@@ -96,10 +98,10 @@ function VerifyEmailContent() {
         )}
 
         {status === "error" && (
-          <div className="space-y-4">
-            <div className="w-16 h-16 mx-auto rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20 text-red-500">
+          <div className="space-y-5">
+            <div className="w-12 h-12 mx-auto rounded-none bg-red-500/10 flex items-center justify-center border border-red-500/25 text-red-500">
               <svg
-                className="w-8 h-8"
+                className="w-6 h-6"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -113,20 +115,22 @@ function VerifyEmailContent() {
                 />
               </svg>
             </div>
-            <h1 className="text-2xl font-black text-foreground">Verification Failed</h1>
-            <p className="text-red-500/90 text-sm bg-red-500/5 border border-red-500/10 p-3 rounded-xl">
-              {message}
-            </p>
-            <div className="pt-2 flex flex-col gap-2">
+            <div className="space-y-2">
+              <h1 className="text-2xl font-black tracking-tight text-foreground">Verification Failed</h1>
+              <p className="text-red-600 dark:text-red-400 text-xs font-mono bg-red-500/10 border border-red-500/25 border-l-2 border-l-red-500 p-3 rounded-none">
+                {message}
+              </p>
+            </div>
+            <div className="pt-1 flex flex-col gap-2.5">
               <Link
                 href="/login"
-                className="inline-block w-full h-12 leading-[48px] rounded-xl font-bold text-foreground border border-border hover:bg-muted transition-all"
+                className="inline-flex items-center justify-center w-full h-10 rounded-none font-bold text-xs font-mono uppercase tracking-wider text-foreground border border-border hover:bg-muted transition-colors"
               >
                 Back to Log in
               </Link>
               <Link
                 href="/register"
-                className="inline-block w-full h-12 leading-[48px] rounded-xl font-bold text-background bg-[var(--accent-primary)] hover:opacity-90 transition-all text-white dark:text-black shadow-sm"
+                className="inline-flex items-center justify-center w-full h-10 rounded-none font-bold text-xs font-mono uppercase tracking-wider bg-[var(--accent-primary)] hover:opacity-90 transition-opacity text-white dark:text-black"
               >
                 Create a new account
               </Link>

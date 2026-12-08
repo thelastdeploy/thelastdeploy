@@ -20,7 +20,7 @@ DEFAULT_ORG_ROLE_SPECS: list[tuple[str, str, str, list[str]]] = [
         [
             "workspace.overview.view", "analytics.view", "analytics.export", "audit.view",
             "cohorts.view", "cohorts.manage", "cohorts.members.manage",
-            "content.view", "content.publish", "content.verify", "content.status.manage",
+            "content.view", "content.publish", "content.verify", "content.status.manage", "content.delete",
             "invitations.view", "invitations.manage", "access_requests.view", "access_requests.manage",
             "learning_paths.view", "learning_paths.manage",
             "members.view", "members.delete",
@@ -38,7 +38,7 @@ DEFAULT_ORG_ROLE_SPECS: list[tuple[str, str, str, list[str]]] = [
         [
             "workspace.overview.view", "analytics.view", "analytics.export", "audit.view",
             "cohorts.view", "cohorts.manage", "cohorts.members.manage",
-            "content.view", "content.publish", "content.verify", "content.status.manage",
+            "content.view", "content.publish", "content.verify", "content.status.manage", "content.delete",
             "invitations.view", "invitations.manage", "access_requests.view", "access_requests.manage",
             "learning_paths.view", "learning_paths.manage",
             "members.view", "members.delete",

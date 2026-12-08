@@ -28,8 +28,8 @@ This starts 5 containers via Docker Compose:
 * **Backend API (`tld-backend`):** `http://localhost:9001`
 * **Frontend UI (`tld-frontend`):** `http://localhost:9000`
 * **Landing Page & Docs (`tld-landing`):** `http://localhost:9002`
+* **Local Mail Catcher (`tld-mailpit`):** `http://localhost:9003` (SMTP on `1025`; catches all dev verification, password-reset, and invitation emails)
 * **PostgreSQL Database (`tld-db`):** `localhost:5432`
-* **Database Seeder (`tld-db-seeder`):** One-shot seeder container.
 
 ## Compiling the CLI Agent
 

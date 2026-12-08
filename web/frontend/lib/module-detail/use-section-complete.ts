@@ -3,18 +3,14 @@
 import { useCallback, useRef } from "react";
 import { patchCacheUser, readCache, patchDashboardCacheModuleSectionCompleted } from "@/lib/dashboard/use-dashboard-cache";
 import { patchModulesMemoryCache } from "@/hooks/use-modules";
-import { getApiBaseUrl } from "@/lib/api";
-
-function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("token");
-}
+import { getApiBaseUrl, getStoredSelectedOrg, getToken } from "@/lib/api/client";
 
 interface Options {
   onComplete: (sectionId: string, xpAwarded: number) => void;
+  onConfirmed?: () => void;
 }
 
-export function useSectionComplete({ onComplete }: Options) {
+export function useSectionComplete({ onComplete, onConfirmed }: Options) {
   const firedRef = useRef<Set<string>>(new Set());
 
   const completeSection = useCallback(
@@ -40,6 +36,7 @@ export function useSectionComplete({ onComplete }: Options) {
       patchDashboardCacheModuleSectionCompleted(moduleId, sectionId);
 
       const apiBase = getApiBaseUrl();
+      const selectedOrg = getStoredSelectedOrg();
 
       // 3. Background API call — confirms with backend's authoritative XP value
       try {
@@ -50,6 +47,12 @@ export function useSectionComplete({ onComplete }: Options) {
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
+              ...(selectedOrg
+                ? {
+                    "X-Organization-Slug": selectedOrg,
+                    "X-Organization": selectedOrg,
+                  }
+                : {}),
             },
           }
         );
@@ -57,6 +60,7 @@ export function useSectionComplete({ onComplete }: Options) {
           const { total_xp } = await res.json();
           // Overwrite with backend's confirmed total (handles edge cases like double-completion)
           patchCacheUser({ xp: total_xp });
+          onConfirmed?.();
         }
       } catch {
         // sendBeacon fallback for tab-close scenario
@@ -68,7 +72,7 @@ export function useSectionComplete({ onComplete }: Options) {
         firedRef.current.delete(sectionId);
       }
     },
-    [onComplete]
+    [onComplete, onConfirmed]
   );
 
   return { completeSection };

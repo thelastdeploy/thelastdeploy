@@ -95,7 +95,7 @@ async def list_learning_paths(
     if include_inactive and not is_manager:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Requires learning_paths.view or learning_paths.manage.")
 
-    if not include_inactive and not is_admin and not await has_org_permission(
+    if not include_inactive and not is_manager and not await has_org_permission(
         caller_mem, "portal.paths.view", current_user, db
     ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Requires 'portal.paths.view' permission.")
@@ -130,10 +130,19 @@ async def list_learning_paths(
                     if isinstance(item, int) or (isinstance(item, str) and item.isdigit()):
                         allowed_path_refs.add(int(item))
 
-        paths = [
-            p for p in all_paths
-            if p.visibility == "public" or p.id in allowed_path_refs or str(p.id) in allowed_path_refs or p.slug in allowed_path_refs
-        ]
+        from app.settings.service import SettingsService
+
+        learner_scope = await SettingsService.get_effective_setting(db, organization.id, "content.learner_scope")
+        if learner_scope == "enrolled_cohorts":
+            paths = [
+                p for p in all_paths
+                if p.id in allowed_path_refs or str(p.id) in allowed_path_refs or p.slug in allowed_path_refs
+            ]
+        else:
+            paths = [
+                p for p in all_paths
+                if p.visibility == "public" or p.id in allowed_path_refs or str(p.id) in allowed_path_refs or p.slug in allowed_path_refs
+            ]
 
     return [
         LearningPathResponse(

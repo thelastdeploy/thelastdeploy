@@ -27,6 +27,10 @@ Used by FastAPI services in `infra/local/docker-compose.yml`.
 | `SECRET_KEY` | `tld-local-secret-key...` | Secret key used for signing and verifying JWT tokens. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` (7 days) | Validity period of issued user JWT tokens. |
 | `ENVIRONMENT` | `development` | Runtime mode (`development` or `production`). |
+| `RESEND_API_KEY` | `None` | Resend API key used for transactional emails in production. |
+| `MAIL_FROM` | `The Last Deploy <noreply@thelastdeploy.com>` | Sender address for outgoing emails. |
+| `SMTP_HOST` | `mailpit` (local compose) | SMTP host used in development (Mailpit); falls back to console logs only on failure. |
+| `SMTP_PORT` | `1025` | SMTP port for local Mailpit server. |
 | `ALLOWED_ORIGINS` | `http://localhost:9000,...` | Comma-separated CORS allowed origin list. |
 
 ---

@@ -1,7 +1,7 @@
 import type { SessionResponse, User } from "../types";
 import { clearDashboardCache } from "../dashboard/use-dashboard-cache";
 import { clearModulesMemoryCache } from "@/hooks/use-modules";
-import { request, warmCache } from "./client";
+import { clearToken, request, warmCache } from "./client";
 
 export const authApi = {
   register: async (email: string, username: string, password: string) =>
@@ -87,7 +87,7 @@ export const authApi = {
   logout: () => {
     clearDashboardCache();
     clearModulesMemoryCache();
-    localStorage.removeItem("token");
+    clearToken();
     localStorage.removeItem("device_key");
     localStorage.removeItem("selected_org");
   },

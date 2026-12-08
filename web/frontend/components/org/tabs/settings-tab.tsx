@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Lock, RotateCcw, Save } from "lucide-react";
+import { Lock, Plus, RotateCcw, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import type { OrgSettingItemResponse } from "@/lib/types";
@@ -10,6 +11,7 @@ import type { OrgSettingItemResponse } from "@/lib/types";
 interface OrgSettingsTabProps {
   settingsList: OrgSettingItemResponse[];
   savingSettings: boolean;
+  activeCohortsCount?: number;
   onSaveSettings: (updates: { key: string; value: any }[]) => Promise<void>;
 }
 
@@ -31,9 +33,11 @@ function formatSettingOptionLabel(val: unknown): string {
 export function OrgSettingsTab({
   settingsList,
   savingSettings,
+  activeCohortsCount = 0,
   onSaveSettings,
 }: OrgSettingsTabProps) {
   const [draftValues, setDraftValues] = useState<Record<string, any>>({});
+  const [listInputs, setListInputs] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const initial: Record<string, any> = {};
@@ -196,10 +200,95 @@ export function OrgSettingsTab({
                         }
                         disabled={!canEdit || savingSettings}
                         unit={st.key.includes("days") ? "days" : ""}
-                        min={1}
+                        min={st.key === "cohorts.max_active_cohorts" ? Math.max(1, activeCohortsCount) : 1}
                         max={500}
                         onChange={(newVal) => handleDraftChange(st.key, newVal)}
                       />
+                    ) : st.data_type === "list" ? (
+                      <div className="flex flex-col items-end gap-2 max-w-sm">
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          {(Array.isArray(currentVal) ? currentVal : []).length === 0 ? (
+                            <span className="text-xs font-mono text-muted-foreground">No domains configured</span>
+                          ) : (
+                            (currentVal as string[]).map((item) => (
+                              <span
+                                key={item}
+                                className="inline-flex items-center gap-1.5 px-2 py-1 bg-muted/60 border border-border text-xs font-mono text-foreground"
+                              >
+                                <span>{item}</span>
+                                {canEdit && (
+                                  <button
+                                    type="button"
+                                    disabled={savingSettings}
+                                    onClick={() =>
+                                      handleDraftChange(
+                                        st.key,
+                                        (currentVal as string[]).filter((d) => d !== item)
+                                      )
+                                    }
+                                    className="text-muted-foreground hover:text-destructive cursor-pointer"
+                                    aria-label={`Remove ${item}`}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </span>
+                            ))
+                          )}
+                        </div>
+                        {canEdit && (
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              value={listInputs[st.key] || ""}
+                              onChange={(e) =>
+                                setListInputs((prev) => ({ ...prev, [st.key]: e.target.value }))
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  const raw = (listInputs[st.key] || "").trim().toLowerCase();
+                                  if (!raw) return;
+                                  const existing = Array.isArray(currentVal) ? currentVal : [];
+                                  const next = Array.from(
+                                    new Set([
+                                      ...existing,
+                                      ...raw.split(",").map((s) => s.trim()).filter(Boolean),
+                                    ])
+                                  );
+                                  handleDraftChange(st.key, next);
+                                  setListInputs((prev) => ({ ...prev, [st.key]: "" }));
+                                }
+                              }}
+                              placeholder="e.g. apex.edu"
+                              disabled={savingSettings}
+                              className="h-8 w-44 text-xs font-mono rounded-none"
+                            />
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={savingSettings || !(listInputs[st.key] || "").trim()}
+                              onClick={() => {
+                                const raw = (listInputs[st.key] || "").trim().toLowerCase();
+                                if (!raw) return;
+                                const existing = Array.isArray(currentVal) ? currentVal : [];
+                                const next = Array.from(
+                                  new Set([
+                                    ...existing,
+                                    ...raw.split(",").map((s) => s.trim()).filter(Boolean),
+                                  ])
+                                );
+                                handleDraftChange(st.key, next);
+                                setListInputs((prev) => ({ ...prev, [st.key]: "" }));
+                              }}
+                              className="h-8 px-2.5 text-xs font-mono rounded-none cursor-pointer gap-1"
+                            >
+                              <Plus className="h-3 w-3" />
+                              <span>Add</span>
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                     ) : (
                       <span className="font-mono text-xs text-foreground">
                         {JSON.stringify(currentVal)}

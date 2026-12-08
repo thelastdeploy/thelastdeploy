@@ -2,13 +2,16 @@
 package cmd
 
 import (
+	"archive/tar"
 	"archive/zip"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -81,45 +84,160 @@ func runSync(args []string) error {
 
 	drainQueue(cfg.APIBaseURL, cfg.AuthToken, tldDir)
 
-	// Priority 1: Sync from local challenges folder if present (dev setup)
-	if _, err := os.Stat("challenges"); os.IsNotExist(err) {
-		if exe, err := os.Executable(); err == nil {
-			if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-				candidate := filepath.Join(filepath.Dir(resolved), "..")
-				if _, err := os.Stat(filepath.Join(candidate, "challenges")); err == nil {
-					_ = os.Chdir(candidate)
+	// Uniform API bundle sync (per-workspace isolated directory)
+	challengesDir := cfg.EffectiveChallengesDir()
+	fmt.Printf("Syncing workspace '%s' from %s...\n", cfg.ActiveOrgSlug(), cfg.APIBaseURL)
+	err = syncFromBundle(cfg, challengesDir, targetModule, targetLab)
+	if err == nil {
+		modules, _ := cache.ListModules(challengesDir)
+		prePullModuleImages(modules)
+	}
+	return err
+}
+
+func syncFromBundle(cfg *config.Config, challengesDir, targetModule, targetLab string) error {
+	isFullSync := targetModule == "" && targetLab == ""
+	etagPath := filepath.Join(cfg.WorkspaceDir(), ".sync-etag")
+
+	u, err := url.Parse(strings.TrimRight(cfg.APIBaseURL, "/") + "/cli/sync/bundle")
+	if err != nil {
+		return fmt.Errorf("invalid API URL: %w", err)
+	}
+	q := u.Query()
+	if targetModule != "" {
+		q.Set("module", targetModule)
+	}
+	if targetLab != "" {
+		q.Set("lab", targetLab)
+	}
+	u.RawQuery = q.Encode()
+
+	req, err := http.NewRequest(http.MethodGet, u.String(), nil)
+	if err != nil {
+		return err
+	}
+	if cfg.AuthToken != "" {
+		req.Header.Set("Authorization", "Bearer "+cfg.AuthToken)
+	}
+	orgSlug := cfg.ActiveOrgSlug()
+	req.Header.Set("X-Organization-Slug", orgSlug)
+	req.Header.Set("X-Organization", orgSlug)
+
+	if isFullSync {
+		if rawETag, err := os.ReadFile(etagPath); err == nil {
+			if etag := strings.TrimSpace(string(rawETag)); etag != "" {
+				if _, statErr := os.Stat(challengesDir); statErr == nil {
+					req.Header.Set("If-None-Match", etag)
 				}
 			}
 		}
 	}
 
-	if _, err := os.Stat("challenges"); err == nil {
-		fmt.Println("Syncing from local challenges directory...")
-		err := syncFromLocal(cfg.ChallengesDir, targetModule, targetLab)
-		if err == nil {
-			modules, _ := cache.ListModules(cfg.ChallengesDir)
-			prePullModuleImages(modules)
-		}
-		return err
+	client := &http.Client{Timeout: 60 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("request sync bundle: %w", err)
 	}
+	defer resp.Body.Close()
 
-	// Priority 2: Sync from GitHub by default
-	fmt.Printf("Syncing from GitHub repository %s...\n", cfg.ChallengesRepo)
-	err = syncFromGitHub(cfg.ChallengesRepo, cfg.ChallengesDir, targetModule, targetLab)
-	if err == nil {
-		modules, _ := cache.ListModules(cfg.ChallengesDir)
-		prePullModuleImages(modules)
+	if resp.StatusCode == http.StatusNotModified {
+		fmt.Printf("Workspace '%s' is already up to date.\n", orgSlug)
 		return nil
 	}
-	fmt.Fprintf(os.Stderr, "GitHub sync failed: %v. Falling back to backend API...\n", err)
-
-	// Priority 3: Sync from API backend
-	err = syncFromAPI(cfg.APIBaseURL, cfg.ChallengesDir, targetModule)
-	if err == nil {
-		modules, _ := cache.ListModules(cfg.ChallengesDir)
-		prePullModuleImages(modules)
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("sync failed (HTTP %d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
-	return err
+
+	gz, err := gzip.NewReader(resp.Body)
+	if err != nil {
+		return fmt.Errorf("open gzip stream: %w", err)
+	}
+	defer gz.Close()
+
+	var destDir string
+	if isFullSync {
+		if err := os.MkdirAll(cfg.WorkspaceDir(), 0755); err != nil {
+			return err
+		}
+		tmpDir, err := os.MkdirTemp(cfg.WorkspaceDir(), "challenges-tmp-*")
+		if err != nil {
+			return err
+		}
+		destDir = tmpDir
+	} else {
+		if err := os.MkdirAll(challengesDir, 0755); err != nil {
+			return err
+		}
+		destDir = challengesDir
+	}
+
+	syncedMods := make(map[string]struct{})
+	tr := tar.NewReader(gz)
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			if isFullSync {
+				_ = os.RemoveAll(destDir)
+			}
+			return fmt.Errorf("read tar bundle: %w", err)
+		}
+		cleanName := filepath.Clean(hdr.Name)
+		if cleanName == "." || strings.HasPrefix(cleanName, "..") || filepath.IsAbs(cleanName) {
+			continue
+		}
+		targetPath := filepath.Join(destDir, cleanName)
+		if hdr.Typeflag == tar.TypeDir {
+			if err := os.MkdirAll(targetPath, 0755); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil {
+			return err
+		}
+		mode := os.FileMode(0644)
+		if hdr.Mode&0111 != 0 || strings.HasSuffix(cleanName, ".sh") {
+			mode = 0755
+		}
+		f, err := os.OpenFile(targetPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+		if err != nil {
+			return err
+		}
+		if _, err := io.Copy(f, tr); err != nil {
+			f.Close()
+			return err
+		}
+		f.Close()
+
+		parts := strings.Split(cleanName, string(filepath.Separator))
+		if len(parts) > 0 && parts[0] != "" {
+			syncedMods[parts[0]] = struct{}{}
+		}
+	}
+
+	if isFullSync {
+		_ = os.RemoveAll(challengesDir)
+		if err := os.Rename(destDir, challengesDir); err != nil {
+			return fmt.Errorf("activate synced workspace cache: %w", err)
+		}
+		if etag := strings.TrimSpace(resp.Header.Get("ETag")); etag != "" {
+			_ = os.WriteFile(etagPath, []byte(etag), 0644)
+		}
+	}
+
+	modList, _ := cache.ListModules(challengesDir)
+	for _, m := range modList {
+		if _, ok := syncedMods[m]; ok || isFullSync {
+			fmt.Printf("  ✓ %s\n", m)
+		}
+	}
+	_, labCount := cache.CountAll(challengesDir)
+	fmt.Printf("\nSynced %d module(s) (%d lab(s)) for workspace '%s' to %s\n", len(syncedMods), labCount, orgSlug, challengesDir)
+	return nil
 }
 
 func prePullModuleImages(moduleIDs []string) {

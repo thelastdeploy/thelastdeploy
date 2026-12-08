@@ -213,3 +213,22 @@ func expandHome(p string) string {
 	}
 	return filepath.Join(home, p[2:])
 }
+
+// ActiveOrgSlug returns the active organization slug, defaulting to "tld".
+func (c *Config) ActiveOrgSlug() string {
+	if s := strings.TrimSpace(c.ActiveOrg); s != "" {
+		return s
+	}
+	return "tld"
+}
+
+// WorkspaceDir returns the per-workspace cache root (~/.tld(-dev)/workspaces/<slug>).
+func (c *Config) WorkspaceDir() string {
+	baseDir := filepath.Dir(c.DeviceKeyPath)
+	return filepath.Join(baseDir, "workspaces", c.ActiveOrgSlug())
+}
+
+// EffectiveChallengesDir returns the isolated challenges directory for the active workspace.
+func (c *Config) EffectiveChallengesDir() string {
+	return filepath.Join(c.WorkspaceDir(), "challenges")
+}

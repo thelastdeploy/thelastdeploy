@@ -32,7 +32,6 @@ The root `Makefile` orchestrates building binaries, running test suites, and lau
 | `make install` | `cp bin/tld /usr/local/bin/tld` | Copies compiled binary to system path. |
 | `make dev-up` | `docker compose -f infra/local/docker-compose.yml up --build -d` | Launches local database, backend, frontend, and landing containers. |
 | `make dev-down` | `docker compose -f infra/local/docker-compose.yml down` | Stops and removes local development containers. |
-| `make dev-seed` | `docker compose -f infra/local/docker-compose.yml run --rm db-seeder` | Re-executes the backend challenge seeder to populate PostgreSQL from `challenges/`. |
 | `make verify` | `go fmt + go vet + go test` | Runs Go formatting checks, static analysis (`go vet`), and unit test suites. |
 | `make dist` | Cross-compilation scripts | Builds static release binaries for Linux (`amd64`/`arm64`) and macOS (`amd64`/`arm64`) in `dist/`. |
 
@@ -41,7 +40,7 @@ The root `Makefile` orchestrates building binaries, running test suites, and lau
 Running `make dev-up` boots five microservices connected over bridge network `tld-net`:
 
 1. **`db` (Port 5432):** PostgreSQL 16 Alpine container storing user profiles, XP, streaks, and module models.
-2. **`db-seeder`:** One-shot script executing `web/backend/seed/seed_modules.py` to populate database tables from `/challenges`.
-3. **`backend` (Port 9001):** FastAPI server exposing API routes for user auth, module metadata, and challenge completions.
-4. **`frontend` (Port 9000):** Next.js user dashboard app for browsing tracks and attempting lessons.
-5. **`landing` (Port 9002):** Next.js application serving `docs.thelastdeploy.com`.
+2. **`backend` (Port 9001):** FastAPI server exposing API routes for user auth, module metadata, and challenge completions.
+3. **`frontend` (Port 9000):** Next.js user dashboard app for browsing tracks and attempting lessons.
+4. **`landing` (Port 9002):** Next.js application serving `docs.thelastdeploy.com`.
+5. **`mailpit` (Ports 9003 / 1025):** Local catch-all SMTP server (`1025`) and Web Inbox UI (`http://localhost:9003`) for testing onboarding, verification, and password-reset emails in development.

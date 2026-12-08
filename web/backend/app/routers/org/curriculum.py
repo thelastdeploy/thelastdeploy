@@ -65,7 +65,7 @@ async def list_organization_curriculum(
 ):
     """List all modules belonging to this organization's workspace catalog."""
     org = await _resolve_org_curriculum_access(
-        org_slug, current_user, db, ("content.view", "content.publish", "content.verify", "content.status.manage")
+        org_slug, current_user, db, ("content.view", "content.publish", "content.verify", "content.status.manage", "content.delete")
     )
 
     stmt = (
@@ -373,7 +373,7 @@ async def remove_organization_module(
     current_user: User = Depends(get_current_user),
 ):
     """Remove a module from the organization workspace."""
-    org = await _resolve_org_curriculum_access(org_slug, current_user, db, ("content.publish",))
+    org = await _resolve_org_curriculum_access(org_slug, current_user, db, ("content.delete",))
 
     mod = (await db.execute(
         select(Module).where(

@@ -4,6 +4,7 @@ import logging
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, UploadFile, File, Query
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from sqlalchemy import select, func, desc
 
 from app.dependencies import (
@@ -132,7 +133,11 @@ async def list_invitations(
 ):
     """Lists organization invitations with optional status and cohort filters."""
     organization, _ = org_and_mem
-    stmt = select(OrganizationInvitation).where(OrganizationInvitation.organization_id == organization.id)
+    stmt = (
+        select(OrganizationInvitation)
+        .options(selectinload(OrganizationInvitation.cohort))
+        .where(OrganizationInvitation.organization_id == organization.id)
+    )
 
     if status_filter:
         stmt = stmt.where(OrganizationInvitation.status == status_filter.lower())
@@ -145,11 +150,28 @@ async def list_invitations(
 
     # Automatically check expired state for display
     now = datetime.now(timezone.utc)
+    output: list[InvitationResponse] = []
     for inv in invites:
-        if inv.status == "pending" and inv.expires_at <= now:
-            inv.status = "expired"
+        inv_status = "expired" if inv.status == "pending" and inv.expires_at <= now else inv.status
+        output.append(
+            InvitationResponse(
+                id=inv.id,
+                organization_id=inv.organization_id,
+                cohort_id=inv.cohort_id,
+                cohort_name=inv.cohort.name if inv.cohort else None,
+                learning_path_id=inv.learning_path_id,
+                email=inv.email,
+                invitation_code=inv.invitation_code,
+                status=inv_status,
+                created_at=inv.created_at,
+                expires_at=inv.expires_at,
+                redeemed_at=inv.redeemed_at,
+                revoked_at=inv.revoked_at,
+                created_by_user_id=inv.created_by_user_id,
+            )
+        )
 
-    return invites
+    return output
 
 
 @router.post("/invitations", response_model=InvitationResponse)

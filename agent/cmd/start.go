@@ -31,13 +31,13 @@ func runStart(args []string) error {
 	}
 
 	// Find the lab by its globally-unique ID across all modules/sections.
-	l, err := cache.FindLab(cfg.ChallengesDir, labID)
+	l, err := cache.FindLab(cfg.EffectiveChallengesDir(), labID)
 	if err != nil {
 		return err
 	}
 
 	// Check if module is verified. If not, prompt warning.
-	if !cache.IsModuleVerified(cfg.ChallengesDir, l.ModuleID) {
+	if !cache.IsModuleVerified(cfg.EffectiveChallengesDir(), l.ModuleID) {
 		fmt.Printf("\x1b[1;33m⚠️  WARNING: The module '%s' is UNVERIFIED by the TLD team.\x1b[0m\n", l.ModuleID)
 		fmt.Println("   Unverified modules may run arbitrary validator or setup commands.")
 		fmt.Println("   Please only run if you trust the author.")

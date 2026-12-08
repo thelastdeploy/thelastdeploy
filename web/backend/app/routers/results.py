@@ -8,7 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.dependencies import get_db, get_optional_user, get_optional_session
-from app.models import Lab, LabProgress, User, UserSession, Organization, OrganizationMembership
+from app.models import Lab, LabProgress, Module, Section, User, UserSession, Organization, OrganizationMembership
+from app.services.curriculum.catalog import (
+    get_visible_org_ids as _get_visible_org_ids,
+    resolve_learner_module_scope as _resolve_learner_module_scope,
+)
+from app.services.curriculum.helpers import ACTIVE_MODULE_STATUSES, VERIFIED_MODULE_STATUSES
 from app.schemas import ResultRequest, ResultResponse
 from app.services import (
     recalculate_and_update_user_xp,
@@ -53,11 +58,37 @@ async def submit_result(
     current_user: User | None = Depends(get_optional_user),
     current_session: UserSession | None = Depends(get_optional_session),
 ):
-    # 1. Look up lab by globally unique lab_id
-    result = await db.execute(
-        select(Lab).where(Lab.id == body.lab_id)
-    )
-    lab = result.scalar_one_or_none()
+    # 1. Look up lab and verify workspace access
+    visible_org_ids = await _get_visible_org_ids(request, db, current_user)
+    if current_user:
+        allow_unverified, allowed_mod_ids = await _resolve_learner_module_scope(db, current_user, visible_org_ids)
+        if allowed_mod_ids is not None and not allowed_mod_ids:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Lab is not accessible in active workspace")
+        allowed_statuses = ACTIVE_MODULE_STATUSES if allow_unverified else VERIFIED_MODULE_STATUSES
+        sec = (await db.execute(select(Section).where(Section.labs.contains([body.lab_id])))).scalars().first()
+        mod = None
+        if sec:
+            mod_stmt = select(Module).where(
+                Module.sections.contains([sec.id]),
+                Module.owner_organization_id.in_(visible_org_ids),
+                Module.status.in_(allowed_statuses),
+            )
+            if allowed_mod_ids is not None:
+                mod_stmt = mod_stmt.where(Module.id.in_(allowed_mod_ids))
+            mod = (await db.execute(mod_stmt)).scalars().first()
+        if not mod:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Lab is not accessible in active workspace")
+
+    lab = (
+        await db.execute(
+            select(Lab).where(
+                Lab.id == body.lab_id,
+                Lab.owner_organization_id.in_(visible_org_ids),
+            )
+        )
+    ).scalars().first()
+    if not lab:
+        lab = (await db.execute(select(Lab).where(Lab.id == body.lab_id))).scalars().first()
     if not lab:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lab not found")
 

@@ -63,14 +63,14 @@ func runStatus(args []string) error {
 
 	// ── Synced content ───────────────────────────────────────────────────
 	fmt.Println()
-	moduleCount, labCount := cache.CountAll(cfg.ChallengesDir)
+	moduleCount, labCount := cache.CountAll(cfg.EffectiveChallengesDir())
 	fmt.Println("● Synced content")
 	fmt.Printf("  Modules: %d\n", moduleCount)
 	fmt.Printf("  Labs:    %d\n", labCount)
 
 	if moduleCount > 0 {
 		fmt.Println()
-		printModuleTree(cfg.ChallengesDir)
+		printModuleTree(cfg.EffectiveChallengesDir())
 	}
 
 	// ── Active lab session ───────────────────────────────────────────────

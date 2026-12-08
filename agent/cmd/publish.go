@@ -78,6 +78,14 @@ func runPublish(args []string) error {
 		return fmt.Errorf("you must be logged in to publish. Run 'tld login' first")
 	}
 
+	ws, err := resolveActiveWorkspace(cfg)
+	if err != nil {
+		return fmt.Errorf("resolve active workspace: %w", err)
+	}
+	if !hasWorkspacePermission(ws, "content.publish") {
+		return fmt.Errorf("permission denied: 'content.publish' is required in workspace '%s' to publish modules", ws.Slug)
+	}
+
 	fmt.Printf("Analyzing and preparing to publish module from folder: %s\n", folderPath)
 
 	module, err := parseAndHashModuleDirectory(folderPath)
