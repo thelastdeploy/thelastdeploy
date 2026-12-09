@@ -9,7 +9,7 @@ import (
 	"github.com/thelastdeploy/agent/internal/ui"
 )
 
-var Version = "v1.5.0"
+var Version = "v2.0.0"
 
 func runVersion(_ []string) error {
 	cfg, _ := config.Load()
