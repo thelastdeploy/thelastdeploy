@@ -100,6 +100,7 @@ export default function OrgAdminPage() {
   const [curriculumLoading, setCurriculumLoading] = useState(false);
   const [availableTLDModules, setAvailableTLDModules] = useState<Module[]>([]);
   const [settingsList, setSettingsList] = useState<OrgSettingItemResponse[]>([]);
+  const [settingsLoading, setSettingsLoading] = useState(false);
   const [auditLogs, setAuditLogs] = useState<AuditLogResponse[]>([]);
   const [auditSearch, setAuditSearch] = useState("");
 
@@ -424,10 +425,13 @@ export default function OrgAdminPage() {
   };
 
   const loadSettings = async () => {
+    setSettingsLoading(true);
     try {
       setSettingsList(await api.getOrgSettings(orgSlug));
     } catch (err) {
       console.error(err);
+    } finally {
+      setSettingsLoading(false);
     }
   };
 
@@ -1192,6 +1196,7 @@ export default function OrgAdminPage() {
           {activeTab === "settings" && canViewSettings && (
             <OrgSettingsTab
               settingsList={settingsList}
+              loading={settingsLoading}
               savingSettings={savingSettings}
               activeCohortsCount={cohorts.filter((c) => c.status === "active").length}
               onSaveSettings={handleSaveSettings}

@@ -6,7 +6,6 @@ import { useEffect, useState, useMemo } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { AccessRestricted } from "@/components/shared/access-restricted";
 import { UserPermissionsMatrix } from "@/components/platform/user-permissions-matrix";
 import {
@@ -244,7 +243,7 @@ export default function UserRbacConfigPage() {
   if (authLoading || (loading && !operator)) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
-        <LoadingSpinner />
+        <span className="text-muted-foreground text-sm font-mono">Loading operator permissions...</span>
       </div>
     );
   }
@@ -325,8 +324,8 @@ export default function UserRbacConfigPage() {
                 disabled={!diff.hasChanges || saving}
                 className="h-9 px-3.5 text-xs font-bold rounded-none bg-[var(--accent-primary)] text-white dark:text-black hover:opacity-90 cursor-pointer gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {saving ? <LoadingSpinner /> : <Save className="h-3.5 w-3.5" />}
-                <span>Save</span>
+                <Save className="h-3.5 w-3.5" />
+                <span>{saving ? "Saving..." : "Save"}</span>
               </Button>
             </div>
           </div>

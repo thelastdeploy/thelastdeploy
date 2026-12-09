@@ -7,7 +7,6 @@ import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { hasOrgPerm } from "@/lib/auth/org-permissions";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { AccessRestricted } from "@/components/shared/access-restricted";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MatrixCheckbox } from "@/components/ui/matrix-checkbox";
@@ -339,7 +338,7 @@ export default function OrgRoleEditorPage() {
   if (authLoading || loading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
-        <LoadingSpinner />
+        <span className="text-muted-foreground text-sm font-mono">Loading role permissions...</span>
       </div>
     );
   }

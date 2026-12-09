@@ -27,6 +27,7 @@ export function OperatorsRbacTab({
   const {
     platformUsers,
     availablePermissions,
+    loading,
     addPlatformUser,
     updateUserPermissions,
     revokePlatformUser,
@@ -102,7 +103,15 @@ export function OperatorsRbacTab({
         )}
       </div>
 
-      {/* Single-Column Open Matrix with Continuous Horizontal Lines */}
+      {loading && platformUsers.length === 0 ? (
+        <div className="py-12 text-center text-muted-foreground text-xs font-mono">
+          Loading platform users & RBAC...
+        </div>
+      ) : platformUsers.length === 0 ? (
+        <div className="py-12 text-center text-muted-foreground text-xs font-mono">
+          No platform operators found.
+        </div>
+      ) : (
       <div className="relative overflow-visible">
         <div className="flex flex-col relative">
           {platformUsers.map((pUser, pIdx) => {
@@ -195,6 +204,7 @@ export function OperatorsRbacTab({
           })}
         </div>
       </div>
+      )}
 
       {/* Add Operator Modal */}
       <AddOperatorModal

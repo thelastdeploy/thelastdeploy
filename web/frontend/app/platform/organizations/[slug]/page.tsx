@@ -8,7 +8,6 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { OrganizationResponse, OrgSettingAdminItemResponse } from "@/lib/types";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { AccessRestricted } from "@/components/shared/access-restricted";
 import {
   ArrowLeft,
@@ -231,10 +230,7 @@ export default function PlatformOrgSettingsPage() {
   if (authLoading || loading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
-        <div className="text-muted-foreground text-sm font-mono flex items-center gap-2">
-          <LoadingSpinner />
-          <span>Loading organization settings...</span>
-        </div>
+        <span className="text-muted-foreground text-sm font-mono">Loading organization settings...</span>
       </div>
     );
   }
