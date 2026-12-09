@@ -17,10 +17,6 @@ func runPublish(args []string) error {
 		return nil
 	}
 
-	if len(args) < 1 {
-		return fmt.Errorf("missing module folder path. Usage: tld publish <folder-path>")
-	}
-
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
@@ -35,6 +31,10 @@ func runPublish(args []string) error {
 	}
 	if !api.HasPermission(ws, "content.publish") {
 		return fmt.Errorf("permission denied: 'content.publish' is required in workspace '%s' to publish modules", ws.Slug)
+	}
+
+	if len(args) < 1 {
+		return fmt.Errorf("missing module folder path. Usage: tld publish <folder-path>")
 	}
 
 	return builder.PublishModule(cfg, args[0])

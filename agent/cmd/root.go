@@ -5,11 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"time"
 
 	"golang.org/x/term"
 
-	"github.com/thelastdeploy/agent/internal/api"
 	"github.com/thelastdeploy/agent/internal/config"
 	"github.com/thelastdeploy/agent/internal/tui"
 	"github.com/thelastdeploy/agent/internal/ui"
@@ -136,15 +134,9 @@ func printUsage() {
 
     T H E   L A S T   D E P L O Y`
 	fmt.Println(ui.HeaderTitle.Render(banner))
-	showPublish := false
-	showPull := false
-	if cfg, err := config.Load(); err == nil && cfg.AuthToken != "" {
-		if ws, err := api.ResolveActiveWorkspaceWithTimeout(cfg, 800*time.Millisecond); err == nil && api.HasPermission(ws, "content.publish") {
-			showPublish = true
-			if ws.Type != "platform" && !ws.IsPlatform && ws.Slug != "tld" {
-				showPull = true
-			}
-		}
+	showPull := true
+	if cfg, err := config.Load(); err == nil && cfg.IsPlatformWorkspace() {
+		showPull = false
 	}
 
 	type cmdHelp struct {
@@ -167,9 +159,7 @@ func printUsage() {
 		{"update", "Update CLI to latest release (--edge for bleeding edge)"},
 		{"login", "Authenticate with The Last Deploy API"},
 		{"logout", "Remove saved credentials"},
-	}
-	if showPublish {
-		cmds = append(cmds, cmdHelp{"publish <folder-path>", "Publish a local module directory to the builder API"})
+		{"publish <folder-path>", "Publish a local module directory to the builder API"},
 	}
 	if showPull {
 		cmds = append(cmds, cmdHelp{"pull <module-id>", "Pull an official verified curriculum module for local customization"})

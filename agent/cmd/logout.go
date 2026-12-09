@@ -26,6 +26,7 @@ func runLogout(args []string) error {
 	cfg.AuthToken = ""
 	cfg.Username = ""
 	cfg.ActiveOrg = ""
+	cfg.ActiveOrgType = ""
 	if err := config.Save(cfg); err != nil {
 		return fmt.Errorf("save config: %w", err)
 	}

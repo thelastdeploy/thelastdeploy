@@ -4,7 +4,9 @@ package cmd
 import (
 	"fmt"
 	"path/filepath"
+	"time"
 
+	"github.com/thelastdeploy/agent/internal/api"
 	"github.com/thelastdeploy/agent/internal/cache"
 	"github.com/thelastdeploy/agent/internal/config"
 	"github.com/thelastdeploy/agent/internal/sync"
@@ -58,5 +60,18 @@ func runSync(args []string) error {
 
 	modules, _ := cache.ListModules(challengesDir)
 	sync.PrePullModuleImages(modules)
+
+	if cfg.AuthToken != "" {
+		if ws, wsErr := api.ResolveActiveWorkspaceWithTimeout(cfg, 2*time.Second); wsErr == nil && ws != nil {
+			orgType := ws.Type
+			if ws.IsPlatform || orgType == "platform" {
+				orgType = "platform"
+			}
+			if orgType != "" && cfg.ActiveOrgType != orgType {
+				cfg.ActiveOrgType = orgType
+				_ = config.Save(cfg)
+			}
+		}
+	}
 	return nil
 }

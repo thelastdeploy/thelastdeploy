@@ -149,9 +149,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 
 		case screenWorkspace:
-			back, slug := m.workspace.handleKey(msg)
-			if slug != "" && slug != m.cfg.ActiveOrg {
+			back, slug, orgType := m.workspace.handleKey(msg)
+			if slug != "" && (slug != m.cfg.ActiveOrg || orgType != m.cfg.ActiveOrgType) {
 				m.cfg.ActiveOrg = slug
+				m.cfg.ActiveOrgType = orgType
 				_ = config.Save(m.cfg)
 				m.refreshState()
 				m.errMsg = ""

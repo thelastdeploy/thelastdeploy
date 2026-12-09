@@ -15,7 +15,16 @@ type Config struct {
 	AuthToken     string
 	Username      string
 	ActiveOrg     string
+	ActiveOrgType string
 	Environment   string // "production" or "local"
+}
+
+// IsPlatformWorkspace reports whether the cached active organization type is "platform".
+func (c *Config) IsPlatformWorkspace() bool {
+	if c == nil {
+		return false
+	}
+	return strings.EqualFold(strings.TrimSpace(c.ActiveOrgType), "platform")
 }
 
 var (
@@ -155,6 +164,8 @@ func parse(raw string) *Config {
 			cfg.Username = val
 		case "active_org":
 			cfg.ActiveOrg = val
+		case "active_org_type":
+			cfg.ActiveOrgType = val
 		case "environment":
 			if val != "" {
 				cfg.Environment = val
@@ -190,8 +201,12 @@ func write(path string, cfg *Config) error {
 	if cfg.ActiveOrg != "" {
 		orgLine = fmt.Sprintf("active_org: %s\n", strings.TrimSpace(cfg.ActiveOrg))
 	}
-	content := fmt.Sprintf("# The Last Deploy — agent configuration\n# Generated automatically on first run. Safe to edit.\nenvironment: %s\napi_base_url: %s\ndevice_key_path: %s\nchallenges_dir: %s\n%s%s%s",
-		cfg.Environment, cfg.APIBaseURL, cfg.DeviceKeyPath, cfg.ChallengesDir, authLine, userLine, orgLine)
+	orgTypeLine := ""
+	if cfg.ActiveOrgType != "" {
+		orgTypeLine = fmt.Sprintf("active_org_type: %s\n", strings.TrimSpace(cfg.ActiveOrgType))
+	}
+	content := fmt.Sprintf("# The Last Deploy — agent configuration\n# Generated automatically on first run. Safe to edit.\nenvironment: %s\napi_base_url: %s\ndevice_key_path: %s\nchallenges_dir: %s\n%s%s%s%s",
+		cfg.Environment, cfg.APIBaseURL, cfg.DeviceKeyPath, cfg.ChallengesDir, authLine, userLine, orgLine, orgTypeLine)
 	return os.WriteFile(path, []byte(content), 0600)
 }
 
