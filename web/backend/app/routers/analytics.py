@@ -226,7 +226,7 @@ async def export_org_analytics(
 
 @router.get("/platform/analytics/overview", response_model=PlatformOverviewAnalyticsResponse)
 async def get_platform_analytics_overview(
-    current_user: User = Depends(require_platform_permission("platform.audit.view")),
+    current_user: User = Depends(require_platform_permission("platform.analytics.view")),
     db: AsyncSession = Depends(get_db),
 ):
     return await AnalyticsServiceReporting.get_platform_overview(db)
@@ -237,7 +237,7 @@ async def get_platform_analytics_trends(
     period: str = Query("30d", regex="^(7d|30d|90d|all|custom)$"),
     start_date: datetime | None = Query(None),
     end_date: datetime | None = Query(None),
-    current_user: User = Depends(require_platform_permission("platform.audit.view")),
+    current_user: User = Depends(require_platform_permission("platform.analytics.view")),
     db: AsyncSession = Depends(get_db),
 ):
     return await AnalyticsServiceReporting.get_platform_trends(
@@ -247,7 +247,7 @@ async def get_platform_analytics_trends(
 
 @router.get("/platform/analytics/organizations", response_model=list[PlatformOrgSummaryItem])
 async def get_platform_analytics_organizations(
-    current_user: User = Depends(require_platform_permission("platform.audit.view")),
+    current_user: User = Depends(require_platform_permission("platform.analytics.view")),
     db: AsyncSession = Depends(get_db),
 ):
     return await AnalyticsServiceReporting.get_platform_organizations(db)
@@ -255,7 +255,7 @@ async def get_platform_analytics_organizations(
 
 @router.get("/platform/analytics/export/organizations")
 async def export_platform_organizations(
-    current_user: User = Depends(require_platform_permission("platform.audit.view")),
+    current_user: User = Depends(require_platform_permission("platform.analytics.export")),
     db: AsyncSession = Depends(get_db),
 ):
     csv_content = await AnalyticsServiceReporting.export_platform_orgs_csv(db)
