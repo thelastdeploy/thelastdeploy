@@ -1,23 +1,26 @@
 ---
 title: "tld config"
-description: "Inspect or modify CLI settings in ~/.tld/config.json."
+description: "Inspect and manage ~/.tld/config.yaml and workspace cache paths."
 section: "CLI"
 ---
 
-`tld config` reads and writes key-value configuration pairs stored in `~/.tld/config.json`.
+The TLD CLI automatically initializes and maintains `~/.tld/config.yaml` on first run.
 
-## Subcommands
+## Directory Layout
 
-### `tld config show`
-Displays current configuration key-value pairs stored in `~/.tld/config.json`.
-
-```bash
-tld config show
+```text
+~/.tld/
+├── config.yaml                  # Auth, API URL, and active workspace
+├── device.key                   # HMAC key for signing lab results
+├── session.json                 # Active lab container state (when running)
+├── queue/                       # Offline queued lab results
+└── workspaces/
+    ├── tld/
+    │   ├── .sync-etag           # ETag for incremental sync
+    │   └── challenges/          # Synced modules for 'tld'
+    └── <org-slug>/
+        ├── .sync-etag
+        └── challenges/          # Synced modules for '<org-slug>'
 ```
 
-### `tld config set <key> <value>`
-Sets a configuration key (e.g., `api_url`).
-
-```bash
-tld config set api_url http://localhost:9001
-```
+See [Configuration Reference](/docs/cli/configuration) for all supported YAML keys and environment variables.

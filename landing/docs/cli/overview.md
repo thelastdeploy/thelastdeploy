@@ -1,10 +1,10 @@
 ---
 title: "CLI Overview & Quick Reference"
-description: "CLI agent architecture, installation methods, and core subcommand reference."
+description: "CLI agent architecture, interactive TUI mode, installation methods, and core subcommand reference."
 section: "CLI"
 ---
 
-The TLD CLI (`tld`) is a Go binary that manages local Docker lab containers, executes assertion validators, and syncs progress to your account.
+The TLD CLI (`tld`) is a Go binary (`v2.0.0`) that provides both an **interactive terminal UI** (`tld`) and scriptable subcommands to manage disposable Docker lab containers, run validators, sync multi-tenant workspaces, and publish custom curriculum.
 
 ## Installation
 
@@ -14,7 +14,7 @@ Install the compiled binary directly:
 curl -fsSL https://install.thelastdeploy.com | sh
 ```
 
-Or build from source using Go 1.22+:
+Or build from source using Go 1.25+:
 
 ```bash
 git clone https://github.com/thelastdeploy/thelastdeploy.git
@@ -22,19 +22,28 @@ cd thelastdeploy
 make install
 ```
 
-The Makefile compiles `agent/main.go` and places the output binary at `/usr/local/bin/tld`.
+## Interactive TUI vs. Subcommands
+
+- Running `tld` with no arguments in an interactive terminal launches the **TUI** (`tld tui`).
+- Passing any subcommand (`tld sync`, `tld start <lab-id>`, `tld check`, etc.) or piping `tld` in a non-TTY runs in standard CLI mode.
 
 ## Command Reference
 
 | Command | Usage | Behavior |
 | :--- | :--- | :--- |
-| `tld login` | `tld login` | Initiates OAuth2 device authorization and saves access tokens to `~/.tld/config.json`. |
-| `tld logout` | `tld logout` | Deletes auth tokens and device keys from `~/.tld/config.json`. |
-| `tld lab list` | `tld lab list` | Fetches and displays available tracks, modules, and lab IDs. |
-| `tld lab start` | `tld lab start <id>` | Pulls images, provisions containers, and creates workspace files in `~/.tld/labs/current/`. |
-| `tld lab stop` | `tld lab stop` | Stops running lab containers and removes temporary network bridges. |
-| `tld check` | `tld check` | Runs `validator.sh` in the active lab context and reports assertion results. |
-| `tld status` | `tld status` | Displays state of running lab containers and workspace paths. |
-| `tld doctor` | `tld doctor` | Checks Docker socket access, disk space, and API connectivity. |
-| `tld sync` | `tld sync` | Refreshes the local challenge cache in `~/.tld/cache/`. |
-| `tld version` | `tld version` | Prints binary version, OS/architecture, and build commit. |
+| `tld` / `tld tui` | `tld` | Launches the interactive terminal UI (Home Menu, Browse Labs, Search, Sync, Workspace, Status, Doctor). |
+| `tld login` | `tld login` | Initiates OAuth2 device authorization and saves token, username, and device key to `~/.tld/config.yaml`. |
+| `tld logout` | `tld logout` | Revokes the session and clears saved credentials and active workspace metadata. |
+| `tld workspace` | `tld workspace [switch <slug>]` | Lists available organization workspaces or switches the active workspace context. |
+| `tld sync` | `tld sync [--all \| -m <mod> \| -l <lab>]` | Downloads workspace-scoped `.tar.gz` curriculum bundles with ETag caching. |
+| `tld list` | `tld list [track \| module-id]` | Lists synced tracks, modules in a track, or sections and labs in a module. |
+| `tld status` | `tld status` | Displays a compact summary of environment, auth, active lab, synced counts, and queued results. |
+| `tld start` | `tld start <lab-id>` | Provisions a disposable Docker lab container and attaches an interactive shell. |
+| `tld attach` | `tld attach` | Re-enters the active lab container shell. |
+| `tld stop` | `tld stop` | Stops and removes the active lab container and session. |
+| `tld check` | `tld check` | Executes the lab validator, signs the result with `device.key`, and submits XP. |
+| `tld publish` | `tld publish <folder-path>` | Publishes a local module directory to the active workspace (requires `content.publish`). |
+| `tld pull` | `tld pull <module-id>` | Pulls an official verified module for customization (non-platform workspaces with `content.publish`). |
+| `tld doctor` | `tld doctor` | Checks Docker, `bash`, `python3`, `kind`, `kubectl`, config, sync status, and API reachability. |
+| `tld update` | `tld update [--check \| --edge \| --force \| --version <tag>]` | Self-updates the `tld` binary with SHA-256 verification. |
+| `tld version` | `tld version` | Prints CLI version, environment (`production`/`local dev`), and OS/arch. |

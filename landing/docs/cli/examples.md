@@ -1,75 +1,45 @@
 ---
 title: "CLI Usage Examples"
-description: "Practical terminal examples for common TLD workflows."
+description: "Common workflows for learners, workspace members, and curriculum authors."
 section: "CLI"
 ---
 
-This page demonstrates common workflows when using the TLD CLI.
-
-## Workflow 1: Checking System Readiness
-
-Before running labs, verify Docker daemon connectivity and user permissions:
+## Interactive Workflow (Recommended)
 
 ```bash
+# Open the interactive TUI (Home Menu, Browse Labs, Search, Sync, Workspace, Doctor)
+tld
+```
+
+## Learner CLI Workflow
+
+```bash
+# 1. Authenticate and verify system readiness
+tld login
 tld doctor
-```
 
-Output:
+# 2. Sync curriculum for your active workspace and browse tracks
+tld sync
+tld list
+tld list docker
 
-```text
-==> Running TLD Environment Diagnostics...
-[✓] Docker Daemon: Connected (v25.0.3)
-[✓] User Permissions: User 'fsociety' is in docker group
-[✓] Available Disk Space: 42.1 GB free
-[✓] Network Connectivity: HTTPS to api.thelastdeploy.com OK
-[✓] TLD CLI Binary: Version v1.1.0 (linux/amd64)
-
-All checks passed! System is ready to run labs.
-```
-
-## Workflow 2: Starting and Solving a Challenge
-
-List available lab modules:
-
-```bash
-tld lab list
-```
-
-Start the File Permissions challenge:
-
-```bash
-tld lab start lnx-file-permissions
-```
-
-Change into the workspace directory:
-
-```bash
-cd ~/.tld/labs/current/workspace
-```
-
-Inspect file permissions:
-
-```bash
-ls -la deploy.sh
-# -rw-r--r-- 1 fsociety fsociety 84 Oct 6 12:00 deploy.sh
-```
-
-Apply executable permissions:
-
-```bash
-chmod +x deploy.sh
-```
-
-Validate your solution:
-
-```bash
+# 3. Start a lab, solve it, validate, and clean up
+tld start dkr-run-hello
 tld check
+tld stop
 ```
 
-## Workflow 3: Cleaning Up Active Containers
-
-Stop active lab containers and purge the current workspace:
+## Organization Workspace & Authoring Workflow
 
 ```bash
-tld lab stop
+# List and switch to an organization workspace
+tld workspace
+tld workspace switch apex-univ
+
+# Sync org-specific curriculum
+tld sync
+
+# Pull an official module, customize locally, and publish (requires content.publish)
+tld pull docker-fundamentals
+tld publish ./docker-fundamentals
 ```

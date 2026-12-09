@@ -1,6 +1,6 @@
 ---
 title: "Updating TLD"
-description: "How to update the CLI agent and refresh local challenge manifests."
+description: "How to update the CLI agent and refresh synced workspace content."
 section: "Getting Started"
 ---
 
@@ -12,14 +12,14 @@ To update your local binary to the latest release:
 # Update to latest stable release
 tld update
 
-# Update to latest bleeding-edge build from main
+# Update to latest bleeding-edge pre-release build
 tld update --edge
 
 # Check if an update is available without installing
 tld update --check
 
 # Target a specific version
-tld update --version v1.1.2
+tld update --version v2.0.0
 ```
 
 > [!NOTE]
@@ -37,12 +37,12 @@ Verify the updated version:
 tld version
 ```
 
-## Refreshing Local Challenge Cache
+## Refreshing Synced Workspace Content
 
-To fetch the latest module manifests and scenario updates from the backend API:
+To fetch the latest module and lab bundle for your active organization workspace:
 
 ```bash
-tld sync
+tld sync --all
 ```
 
-This updates the manifest cache stored under `~/.tld/cache/`.
+Synced bundles are stored per workspace under `~/.tld/workspaces/<org-slug>/challenges/` and use ETag caching so unchanged workspaces skip redundant downloads.

@@ -1,51 +1,58 @@
 ---
 title: "CLI Agent Architecture"
-description: "Go CLI agent structure, Docker API integration, and local filesystem state."
+description: "Go CLI agent structure, Bubble Tea TUI, per-workspace cache, and local filesystem state."
 section: "Architecture"
 ---
 
-The CLI agent (`agent/`) is a compiled Go binary (`tld`) built with Cobra. It manages local Docker containers, executes validation scripts, and handles device pairing with the backend API.
+The CLI agent (`agent/`) is a compiled Go binary (`tld` v2.0.0) built with Cobra and Bubble Tea. Running `tld` with no arguments launches the interactive TUI; all subcommands also work directly for scripting and quick workflows.
 
 ## Source Code Organization (`agent/`)
 
 ```text
 agent/
 ├── main.go                     # Entry point calling cmd.Execute()
-├── cmd/                        # Cobra command flags & handlers
-│   ├── root.go                 # Persistent flags (--config, --verbose)
-│   ├── start.go                # Lab container & workspace initialization
-│   ├── check.go                # Assertion validator runner
-│   ├── doctor.go               # System readiness checks
-│   ├── login.go                # Device code authentication
-│   └── sync.go                 # Manifest cache sync
-└── internal/                   # Domain logic
-    ├── lab/                    # Docker SDK container & network management
-    ├── validator/              # Script execution & output parsing
-    ├── config/                 # ~/.tld/config.json manager
-    └── device/                 # Hardware UUID generator
+├── cmd/                        # Thin Cobra command wrappers (tui, sync, list, start, check, stop, workspace, publish, pull, etc.)
+└── internal/                   # Modular domain packages
+    ├── tui/                    # Interactive Bubble Tea TUI (menu, browser, workspace switcher, doctor, sync views)
+    ├── api/                    # HTTP client for TLD backend API
+    ├── builder/                # Module packaging & export (tld publish / tld pull)
+    ├── cache/                  # Local workspace bundle cache & ETag handling
+    ├── config/                 # ~/.tld/config.yaml & state.json management
+    ├── contenthash/            # Content hashing for bundle & module integrity
+    ├── curriculum/             # Track/module/section/lab hierarchy loader
+    ├── device/                 # ~/.tld/device.key generation & HMAC signing
+    ├── doctor/                 # System, config, and API readiness checks
+    ├── environment/            # Prod vs local dev environment resolution
+    ├── lab/                    # Active lab state & container orchestration
+    ├── localserver/            # Local helper server for lab interactions
+    ├── queue/                  # Offline/retry submission queue
+    ├── runtime/                # Docker CLI/container lifecycle wrapper
+    ├── status/                 # Compact status & workspace summary builder
+    ├── sync/                   # PostgreSQL .tar.gz bundle download & extraction
+    ├── ui/                     # Shared ANSI colors & ASCII formatting helpers
+    ├── updater/                # GitHub Releases self-updater (tld update)
+    └── validator/              # validator.sh execution & assertion parsing
 ```
 
 ## Local State Layout (`~/.tld/`)
 
-The CLI maintains state under `~/.tld/` on the user's filesystem:
+The CLI maintains state under `~/.tld/` (or `~/.tld-dev/` when `TLD_ENV=dev`):
 
 ```text
 ~/.tld/
-├── config.json                 # Auth tokens, API endpoint, device key
-├── cache/                      # Module manifests synced from backend
-│   └── modules/
-└── labs/                       # ACTIVE LAB WORKSPACE
-    └── current/
-        ├── README.md           # Scenario description and goals
-        ├── validator.sh        # Verification assertions
-        └── workspace/          # Working directory for user changes
+├── config.yaml                 # Environment, API URL, auth token, username, active_org, active_org_type
+├── device.key                  # Paired device HMAC signing key (0600)
+├── state.json                  # Currently active lab container & workspace metadata
+└── workspaces/
+    └── <org-slug>/             # Isolated per-workspace directory
+        ├── bundle.etag         # Cached ETag from GET /cli/sync/bundle
+        └── challenges/         # Extracted modules, sections, README.md, and validator.sh
 ```
 
 ## Local Environment Diagnostics (`tld doctor`)
 
-Running `tld doctor` executes four diagnostic checks:
+Running `tld doctor` (or `[d] System Doctor` in the TUI) checks:
 
-1. **Docker Socket Check:** Tests connection to `/var/run/docker.sock`.
-2. **User Group Check:** Verifies user belongs to `docker` group.
-3. **Free Storage Check:** Confirms at least 2GB free disk space.
-4. **API Reachability:** Sends HTTP GET to API endpoint (`http://localhost:9001` or production URL).
+1. **System Requirements:** Docker daemon status, `bash`, `python3`, `kind`, and `kubectl`.
+2. **TLD Setup:** `~/.tld/config.yaml`, synced module/lab counts for `active_org`, and authentication state.
+3. **Connectivity:** Reachability of the TLD API and GitHub Releases.

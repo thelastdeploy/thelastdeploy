@@ -1,37 +1,36 @@
 ---
-title: "tld lab"
-description: "Manage lab scenario lifecycles (list, start, stop, status)."
+title: "Lab Lifecycle (start, attach, stop)"
+description: "Provision, re-enter, and destroy disposable lab container environments."
 section: "CLI"
 ---
 
-`tld lab` provisions, inspects, and tears down containerized lab environments on your local machine.
+The CLI manages disposable Docker lab environments directly from top-level subcommands (or interactively via **Browse Labs** in `tld`).
 
-## Subcommands
+## Commands
 
-### `tld lab list`
-Displays all available learning modules, tracks, and lab IDs.
-
-```bash
-tld lab list
-```
-
-### `tld lab start <id>`
-Provisions Docker containers, creates bridge network `tld-net-<id>`, and extracts scenario instructions to `~/.tld/labs/current/`.
+### `tld start <lab-id>`
+Provisions a disposable Docker container for `<lab-id>`, applies module shared seeds and lab setup commands, injects `/root/.tld/config.yaml` (preserving `active_org`) and `/root/.tld/device.key`, and opens an interactive shell.
 
 ```bash
-tld lab start dkr-fix-stopped-container
+tld start dkr-run-hello
 ```
 
-### `tld lab stop`
-Stops running lab containers, purges container bridge networks, and cleans up `~/.tld/labs/current/workspace/`.
+### `tld attach`
+Re-enters the shell of the currently running lab container (`~/.tld/session.json`).
 
 ```bash
-tld lab stop
+tld attach
 ```
 
-### `tld lab status`
-Displays the running state of containers and active workspace paths for the current lab.
+### `tld stop`
+Stops and removes the active lab container, cleans up temporary resources, and clears `~/.tld/session.json`.
 
 ```bash
-tld lab status
+tld stop
 ```
+
+## Related Commands
+
+- `tld list [track|module-id]` — browse synced tracks, modules, and labs.
+- `tld check` — run the lab validator inside or outside the container and submit XP.
+- `tld status` — view active lab container details and elapsed time.
