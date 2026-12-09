@@ -112,11 +112,19 @@ func runLogin(args []string) error {
 			cfg.AuthToken = loginResp.AccessToken
 			cfg.Username = ""
 			cfg.ActiveOrg = ""
+			cfg.ActiveOrgType = ""
 			var me struct {
 				Username string `json:"username"`
 			}
 			if statusCode, _, meErr := api.NewClient(cfg, 5*time.Second).GetJSON("/me", &me); meErr == nil && statusCode == http.StatusOK && me.Username != "" {
 				cfg.Username = me.Username
+			}
+			if ws, wsErr := api.ResolveActiveWorkspaceWithTimeout(cfg, 3*time.Second); wsErr == nil && ws != nil {
+				if ws.IsPlatform || ws.Type == "platform" {
+					cfg.ActiveOrgType = "platform"
+				} else {
+					cfg.ActiveOrgType = ws.Type
+				}
 			}
 			if err := config.Save(cfg); err != nil {
 				return fmt.Errorf("save config: %w", err)

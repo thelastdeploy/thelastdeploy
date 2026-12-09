@@ -55,11 +55,11 @@ func (w *workspaceModel) applyLoaded(msg workspaceLoadedMsg) {
 	}
 }
 
-// handleKey returns (backToMenu, switchedSlug).
-func (w *workspaceModel) handleKey(msg tea.KeyMsg) (bool, string) {
+// handleKey returns (backToMenu, switchedSlug, switchedType).
+func (w *workspaceModel) handleKey(msg tea.KeyMsg) (bool, string, string) {
 	switch msg.String() {
 	case "esc", "left", "h", "backspace":
-		return true, ""
+		return true, "", ""
 	case "up", "k":
 		if !w.loading && w.cursor > 0 {
 			w.cursor--
@@ -70,10 +70,15 @@ func (w *workspaceModel) handleKey(msg tea.KeyMsg) (bool, string) {
 		}
 	case "enter":
 		if !w.loading && w.cursor >= 0 && w.cursor < len(w.orgs) {
-			return true, w.orgs[w.cursor].Slug
+			org := w.orgs[w.cursor]
+			orgType := org.Type
+			if org.IsPlatform || orgType == "platform" {
+				orgType = "platform"
+			}
+			return true, org.Slug, orgType
 		}
 	}
-	return false, ""
+	return false, "", ""
 }
 
 func (w workspaceModel) view(width int) string {

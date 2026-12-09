@@ -48,6 +48,11 @@ func runWorkspace(args []string) error {
 		}
 
 		cfg.ActiveOrg = found.Slug
+		if found.IsPlatform || found.Type == "platform" {
+			cfg.ActiveOrgType = "platform"
+		} else {
+			cfg.ActiveOrgType = found.Type
+		}
 		if err := config.Save(cfg); err != nil {
 			return fmt.Errorf("failed to save workspace configuration: %w", err)
 		}
