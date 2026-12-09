@@ -5,7 +5,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { AccessRestricted } from "@/components/shared/access-restricted";
 import { Building2, Shield, KeyRound, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -84,7 +83,7 @@ export default function PlatformConsolePage() {
   if (authLoading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
-        <LoadingSpinner />
+        <span className="text-muted-foreground text-sm font-mono">Loading platform console...</span>
       </div>
     );
   }

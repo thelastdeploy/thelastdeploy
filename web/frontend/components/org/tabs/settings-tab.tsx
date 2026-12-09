@@ -10,6 +10,7 @@ import type { OrgSettingItemResponse } from "@/lib/types";
 
 interface OrgSettingsTabProps {
   settingsList: OrgSettingItemResponse[];
+  loading?: boolean;
   savingSettings: boolean;
   activeCohortsCount?: number;
   onSaveSettings: (updates: { key: string; value: any }[]) => Promise<void>;
@@ -32,6 +33,7 @@ function formatSettingOptionLabel(val: unknown): string {
 
 export function OrgSettingsTab({
   settingsList,
+  loading = false,
   savingSettings,
   activeCohortsCount = 0,
   onSaveSettings,
@@ -125,7 +127,16 @@ export function OrgSettingsTab({
 
       <div className="relative overflow-visible">
         <div className="flex flex-col relative">
-          {settingsList.map((st, idx) => {
+          {loading && settingsList.length === 0 ? (
+            <div className="py-12 text-center text-muted-foreground text-xs font-mono">
+              Loading organization settings...
+            </div>
+          ) : settingsList.length === 0 ? (
+            <div className="py-12 text-center text-muted-foreground text-xs font-mono">
+              No organization settings are enabled for this workspace.
+            </div>
+          ) : (
+            settingsList.map((st, idx) => {
             const canEdit = st.can_edit !== false;
             const isLast = idx === settingsList.length - 1;
             const currentVal = st.key in draftValues ? draftValues[st.key] : st.value;
@@ -299,7 +310,8 @@ export function OrgSettingsTab({
                 {!isLast && <div className="matrix-line-h bottom-0" />}
               </div>
             );
-          })}
+          })
+          )}
         </div>
       </div>
     </div>

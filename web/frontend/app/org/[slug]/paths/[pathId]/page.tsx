@@ -8,7 +8,6 @@ import { AlertCircle, BookOpen } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { hasOrgPerm } from "@/lib/auth/org-permissions";
-import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { AccessRestricted } from "@/components/shared/access-restricted";
 import { ConfirmModal } from "@/components/shared/confirm-modal";
 import { EditorHeader } from "@/components/org/editors/editor-header";
@@ -275,7 +274,7 @@ export default function OrgLearningPathEditorPage() {
   if (authLoading || loading) {
     return (
       <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
-        <LoadingSpinner />
+        <span className="text-muted-foreground text-sm font-mono">Loading learning path...</span>
       </div>
     );
   }

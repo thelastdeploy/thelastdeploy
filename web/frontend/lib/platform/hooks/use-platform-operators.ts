@@ -9,7 +9,7 @@ import { PlatformUserPermissionSummary, PlatformPermissionItem } from "@/lib/typ
 export function usePlatformOperators() {
   const [platformUsers, setPlatformUsers] = useState<PlatformUserPermissionSummary[]>([]);
   const [availablePermissions, setAvailablePermissions] = useState<PlatformPermissionItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const loadOperatorsData = useCallback(async () => {
     setLoading(true);

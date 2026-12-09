@@ -32,6 +32,7 @@ export function OrganizationsTab({ hasPerm }: OrganizationsTabProps) {
     myMembershipSlugs,
     orgSearch,
     setOrgSearch,
+    loading,
     toggleOrgStatus,
     loadOrgs,
   } = usePlatformOrgs();
@@ -97,7 +98,15 @@ export function OrganizationsTab({ hasPerm }: OrganizationsTabProps) {
         )}
       </div>
 
-      {/* 3-Column Open Matrix Grid with Continuous Extending Lines */}
+      {loading && filteredOrgs.length === 0 ? (
+        <div className="py-12 text-center text-muted-foreground text-xs font-mono">
+          Loading organizations...
+        </div>
+      ) : filteredOrgs.length === 0 ? (
+        <div className="py-12 text-center text-muted-foreground text-xs font-mono">
+          No organizations found.
+        </div>
+      ) : (
       <div className="relative overflow-visible">
         <div className="matrix-line-v left-1/3 hidden lg:block" />
         <div className="matrix-line-v left-2/3 hidden lg:block" />
@@ -253,6 +262,7 @@ export function OrganizationsTab({ hasPerm }: OrganizationsTabProps) {
           })}
         </div>
       </div>
+      )}
 
       {/* Provision Organization Modal */}
       <ProvisionOrgModal
