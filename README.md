@@ -1,6 +1,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache%202.0-green?style=flat-square" alt="License" />
-  <img src="https://img.shields.io/badge/version-v1.1.0-blue?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/version-v2.0.0-blue?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/built%20in-public-blueviolet?style=flat-square" alt="Built in Public" />
   <img src="https://img.shields.io/github/stars/thelastdeploy/thelastdeploy?style=flat-square" alt="Stars" />
 </p>
@@ -34,16 +34,15 @@ Everything runs locally in isolated sandboxes. No cloud costs. Forever free and 
 
 ```
 /
-├── agent/          # TLD CLI (v1.1.0) — Go client & validator runner
-│   ├── cmd/        # Command handlers (sync, start, check, stop, status, doctor, etc.)
-│   └── internal/   # Core logic (cache, local server, validator engine)
-├── challenges/     # Lab modules and challenge definitions across DevOps domains
-├── landing/        # Marketing site & documentation platform — Next.js 15 / Tailwind CSS
-│   ├── docs/       # Content pages (Markdown / MDX architecture & guides)
-│   └── navigation.yaml # Dynamic documentation navigation configuration
+├── agent/          # TLD CLI (v2.0.0) — Go client, Bubble Tea TUI & validator runner
+│   ├── cmd/        # Thin CLI command handlers (tui, sync, list, start, check, stop, workspace, publish, pull, etc.)
+│   └── internal/   # Core logic (tui, api, builder, cache, sync, curriculum, runtime, validator, doctor, status, updater)
+├── landing/        # Marketing site & documentation platform — Next.js / Tailwind CSS
+│   ├── docs/       # Content pages (Markdown architecture & guides)
+│   └── lib/docs/   # Documentation navigation & loader
 ├── web/
-│   ├── backend/    # Platform REST API & seeder — Python / FastAPI + Alembic
-│   └── frontend/   # User web dashboard & lab progress UI — Next.js 15
+│   ├── backend/    # Platform REST API — Python / FastAPI + Alembic (routers, services, settings, onboarding, analytics)
+│   └── frontend/   # Multi-tenant web dashboard & lab UI — Next.js App Router (app.thelastdeploy.com & *.org.thelastdeploy.com)
 ├── infra/
 │   └── local/      # Local multi-container development environment (Docker Compose)
 ├── bin/            # Compiled CLI binaries (gitignored)
@@ -69,7 +68,7 @@ Everything runs locally in isolated sandboxes. No cloud costs. Forever free and 
 
 ### CLI Quickstart
 
-#### 1 — Build & Install the CLI (`v1.1.0`)
+#### 1 — Build & Install the CLI (`v2.0.0`)
 
 ```bash
 # Build and install tld binary to /usr/local/bin
@@ -111,15 +110,19 @@ tld check
 
 | Command | Usage | Description |
 |---------|-------|-------------|
-| `tld sync` | `tld sync --all` | Download and update local lab challenge modules |
+| `tld` / `tld tui` | `tld` | Launch interactive terminal UI to browse, search, and run labs |
+| `tld sync` | `tld sync --all` | Download `.tar.gz` curriculum bundle from PostgreSQL for active workspace |
+| `tld list` | `tld list [track\|module]` | List synced tracks, modules, and labs |
 | `tld start` | `tld start <lab-id>` | Spin up a local lab environment |
-| `tld check` | `tld check` | Run validation scripts against active lab |
+| `tld check` | `tld check` | Run validation scripts against active lab and submit signed results |
 | `tld stop` | `tld stop` | Stop active lab environment and server |
-| `tld status` | `tld status` | Display authentication state, synced content, & active lab |
-| `tld doctor` | `tld doctor` | Run system diagnostics (Docker, Go, permissions) |
-| `tld login` | `tld login` | Authenticate CLI with TLD platform |
+| `tld status` | `tld status` | Display compact auth, workspace, active lab, and synced summary |
+| `tld workspace` | `tld workspace switch <slug>` | View or switch active organization workspace |
+| `tld doctor` | `tld doctor` | Run system diagnostics (Docker, tools, config, API connectivity) |
+| `tld login` | `tld login` | Authenticate CLI with TLD platform via device code |
 | `tld logout` | `tld logout` | Remove stored authentication tokens |
-| `tld publish` | `tld publish <path>` | Package & publish local challenge module directory |
+| `tld publish` | `tld publish <path>` | Package & publish a local module directory to active workspace |
+| `tld pull` | `tld pull <module-id>` | Export an organization module locally for editing |
 | `tld version` | `tld version` | Display CLI version information |
 
 ---
@@ -128,27 +131,25 @@ tld check
 
 ### ⚡ One-Command Stack Setup (Recommended)
 
-Run the full platform stack locally (PostgreSQL 16, Backend API, Web Dashboard, Landing/Docs, and Seeder) with Docker Compose:
+Run the full platform stack locally (PostgreSQL 16, Backend API, Web Dashboard, Landing/Docs, and Mailpit) with Docker Compose:
 
 ```bash
-# Spin up full stack (Postgres + Backend + Web Frontend + Landing + Seeder)
+# Spin up full stack (Postgres + Backend + Web Frontend + Landing + Mailpit)
 make dev-up
 
 # View live logs across containers
 make dev-logs
 
-# Re-run database seeding
-make dev-seed
-
 # Stop development containers
 make dev-down
 ```
 
-#### Local Endpoints & Test Accounts:
-- **Web Dashboard:** [http://localhost:9000](http://localhost:9000)
+#### Local Endpoints & Multi-Tenant Routing:
+- **Web Dashboard (Default Org):** [http://localhost:9000](http://localhost:9000) (`app.thelastdeploy.com` in production)
+- **Web Dashboard (Org Subdomain):** `http://<slug>.org.localhost:9000` (`https://<slug>.org.thelastdeploy.com` in production)
 - **Backend API & Swagger Docs:** [http://localhost:9001](http://localhost:9001) / [http://localhost:9001/docs](http://localhost:9001/docs)
 - **Landing & Documentation Platform:** [http://localhost:9002](http://localhost:9002)
-- **Default Seeded Account:** `dev@example.com` / `password123`
+- **Mailpit (Dev Email Catcher):** [http://localhost:9003](http://localhost:9003)
 
 ---
 

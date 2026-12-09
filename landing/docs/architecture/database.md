@@ -1,21 +1,32 @@
 ---
 title: "Database Schema & Models"
-description: "Entity Relationship Diagram, table schemas, indexes, and relations in PostgreSQL 16."
+description: "Entity Relationship Diagram, composite multi-tenant keys, RBAC tables, and relations in PostgreSQL 16."
 section: "Architecture"
 ---
 
-TLD uses PostgreSQL 16 Alpine as its primary datastore. Database tables are defined in `web/backend/app/models.py` using SQLAlchemy 2.0 Mapped columns.
+TLD uses PostgreSQL 16 as its primary datastore. Database models are organized under `web/backend/app/models/` using SQLAlchemy 2.0 Mapped columns and managed with Alembic migrations.
 
 ## Database Schema Diagram
 
 ```mermaid
 erDiagram
-    users ||--o{ cli_device_auths : "has many"
-    users ||--o{ lab_progress : "tracks"
+    organizations ||--o{ organization_memberships : "has"
+    users ||--o{ organization_memberships : "belongs to"
+    roles ||--o{ organization_memberships : "assigned"
+    users ||--o{ platform_user_permissions : "granted"
+    users ||--o{ cli_device_auths : "pairs"
+    organizations ||--o{ modules : "owns"
     modules ||--o{ sections : "contains"
     sections ||--o{ labs : "contains"
     labs ||--o{ lab_progress : "records"
+    cohorts ||--o{ cohort_enrollment_requests : "receives"
 
+    organizations {
+        int id PK
+        string slug UK
+        string name
+        string type
+    }
     users {
         int id PK
         string username UK
@@ -23,27 +34,29 @@ erDiagram
         int xp
         int streak_days
     }
-    cli_device_auths {
+    organization_memberships {
         int id PK
         int user_id FK
-        string device_code UK
-        string user_code UK
-        string status
+        int organization_id FK
+        int role_id FK
     }
     modules {
         string id PK
+        int owner_organization_id PK
         string title
         string topic
         string difficulty
     }
     sections {
         string id PK
+        int owner_organization_id PK
         string module_id FK
         string title
         int order
     }
     labs {
         string id PK
+        int owner_organization_id PK
         string module_id FK
         string section_id FK
         string title
@@ -53,36 +66,25 @@ erDiagram
         int id PK
         int user_id FK
         string lab_id FK
+        int organization_id FK
         int xp_awarded
-        datetime created_at
     }
 ```
 
-## Table Specifications
+## Key Schema Patterns
 
-### 1. `users`
-* `id`: Integer, Primary Key, Autoincrement.
-* `username`: String(50), Unique, Indexed.
-* `email`: String(255), Unique, Indexed.
-* `password_hash`: String(255), bcrypt hash.
-* `xp`: Integer, Default: 0 (Total verified XP).
-* `streak_days`: Integer, Default: 0 (Daily consecutive activity).
-* `is_maintainer`: Boolean, Default: false (Grants module builder access).
-* `device_key`: String(64), Unique, Nullable (Paired CLI hardware key).
+### 1. Composite Multi-Tenant Primary Keys (`modules`, `sections`, `labs`)
+* **`modules`**, **`sections`**, and **`labs`** use a composite primary key `(id, owner_organization_id)`.
+* This guarantees strict tenant isolation while allowing different organizations to author or customize modules, sections, and labs that share the same slug ID.
 
-### 2. `cli_device_auths`
-* `id`: Integer, Primary Key.
-* `device_code`: String(64), Unique, Indexed.
-* `user_code`: String(20), Unique, Indexed (8-character code entered in browser).
-* `user_id`: Integer, Foreign Key -> `users.id`, Nullable.
-* `status`: String(20), Default: `"pending"` (`pending`, `authorized`, `expired`).
-* `expires_at`: DateTime (timezone aware).
+### 2. Organizations & Single-Role RBAC
+* **`organizations`**: Stores `id`, `slug` (e.g., `tld`, `apex-univ`), `name`, and `type` (`platform` or `organization`).
+* **`organization_memberships`**: Links a `user_id` and `organization_id` to a single `role_id` (referencing `roles` and its associated permission set).
+* **`platform_user_permissions`**: Stores fine-grained platform-level permissions (e.g., `content.publish`) for platform users outside standard org-scoped roles.
 
-### 3. `modules`, `sections`, `labs`
-* **`modules`**: `id` (String 100, PK, e.g. `"linux-fundamentals"`), `title`, `description`, `topic`, `difficulty`, `estimated_minutes`, `total_xp`, `total_sections`.
-* **`sections`**: `id` (String 100, PK), `module_id` (FK -> `modules.id`), `title`, `order`, `xp`, `content`.
-* **`labs`**: `id` (String 100, PK, e.g. `"lnx-file-permissions"`), `module_id` (FK), `section_id` (FK), `title`, `xp`, `validator_script`.
+### 3. Cohorts & Enrollment Requests
+* **`cohort_enrollment_requests`**: Tracks learner requests to join organization cohorts (`pending`, `approved`, `rejected`), reviewed by authorized org admins/instructors.
 
-### 4. `lab_progress` & `section_progress`
-* **`lab_progress`**: Tracks lab completion via `tld check`. Foreign keys to `users.id` and `labs.id`, storing `xp_awarded` and `created_at` timestamp.
-* **`section_progress`**: Tracks reading section completion triggered by reading scroll position. Foreign keys to `users.id` and `sections.id`, storing `xp_awarded` and `created_at` timestamp.
+### 4. Progress & CLI Device Auth
+* **`cli_device_auths`**: Stores `device_code`, `user_code`, `user_id`, `status`, and `expires_at` for `tld login`.
+* **`lab_progress` & `section_progress`**: Track verified lab completions (via `POST /results`) and reading section completions scoped by user and organization.

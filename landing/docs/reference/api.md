@@ -6,128 +6,94 @@ section: "Reference"
 
 ## Overview
 
-The TLD Backend service exposes HTTP endpoints under `/api/v1/`. The API handles authentication, user profile management, lab registry discovery, and validation submission processing.
+The TLD Backend service exposes REST endpoints for CLI device authentication, `.tar.gz` workspace bundle sync, signed lab result submission, curriculum authoring, and multi-tenant organization management.
 
-Base URL in local dev: `http://localhost:9001/api/v1`
+* **Production Base URL:** `https://api.thelastdeploy.com`
+* **Local Dev Base URL:** `http://localhost:9001`
 
 ---
 
-## Authentication Endpoints (`/api/v1/auth`)
+## CLI Device Authentication (`/cli/*`)
 
 ### Initiate Device Authorization Flow
 ```http
-POST /api/v1/auth/cli/device-code
+POST /cli/device-code
 ```
-Initiates terminal OAuth2 device flow (RFC 8628). Returns a user code, device code, verification URL, and expiration window.
+Initiates terminal device pairing. Returns a `device_code`, `user_code`, and verification URL (`/cli/verify?code=...`).
 
-* **Request Body:** None
-* **Response (200 OK):**
-```json
-{
-  "device_code": "dev_8f3a9b21c4e7",
-  "user_code": "TLD-9482",
-  "verification_uri": "http://localhost:9000/cli-login",
-  "expires_in": 900,
-  "interval": 5
-}
+### Authorize Device Code (Web)
+```http
+POST /cli/authorize
 ```
+Called by the authenticated web UI when the user clicks **Authorize CLI** on `/cli/verify`.
 
 ### Exchange Device Code for Token
 ```http
-POST /api/v1/auth/cli/token
+POST /cli/token
 ```
-Polled by `tld login` while waiting for user confirmation on the web app.
-
-* **Request Body:**
-```json
-{
-  "device_code": "dev_8f3a9b21c4e7"
-}
-```
-* **Response (200 OK - Pending):**
-```json
-{
-  "status": "pending"
-}
-```
-* **Response (200 OK - Authorized):**
-```json
-{
-  "access_token": "eyJhbGciOiJIUzI1Ni...",
-  "token_type": "bearer",
-  "user": {
-    "id": "usr_10293",
-    "username": "sysadmin"
-  }
-}
-```
+Polled by `tld login` while waiting for browser confirmation. When authorized, returns `access_token`, `device_key`, `username`, and active organization metadata (`active_org`, `active_org_type`).
 
 ---
 
-## Lab Registry Endpoints (`/api/v1/modules`)
+## Workspace Bundle Sync (`/cli/sync/bundle`)
 
-### List Available Curriculum Modules
+### Download Active Workspace Bundle
 ```http
-GET /api/v1/modules
+GET /cli/sync/bundle
 ```
-Returns all active modules and included labs.
+Streams a compressed `.tar.gz` archive containing all modules, sections, labs, `README.md`, and `validator.sh` scripts visible in the caller's active workspace.
 
-* **Response (200 OK):**
-```json
-[
-  {
-    "id": "linux-fundamentals",
-    "title": "Linux Fundamentals",
-    "topic": "linux",
-    "lab_count": 5
-  }
-]
-```
-
-### Get Detailed Lab Specs
-```http
-GET /api/v1/labs/{lab_id}
-```
-Fetches lab configuration, container image name, resource limits, and instructions.
-
-* **Response (200 OK):**
-```json
-{
-  "id": "linux-file-permissions",
-  "title": "Fix Broken File Permissions",
-  "image": "tld/lab-linux-file-permissions:latest",
-  "environment": {
-    "PORT": "8080"
-  },
-  "xp": 50
-}
-```
+* **Headers:** `Authorization: Bearer <access_token>`, optional `If-None-Match: "<etag>"`
+* **Responses:**
+  * `200 OK`: Compressed `.tar.gz` bundle with `ETag` header.
+  * `304 Not Modified`: Workspace content has not changed since the cached `ETag`.
 
 ---
 
-## Validation & Results (`/api/v1/results`)
+## Curriculum & Authoring (`/modules`, `/builder`)
+
+### List Modules & Export for Editing
+```http
+GET /modules
+GET /modules/{id}
+GET /modules/{id}/export
+```
+* `GET /modules` & `GET /modules/{id}` return curriculum visible in the active organization context.
+* `GET /modules/{id}/export` exports a module bundle for `tld pull <module-id>` (requires `content.publish` permission; disabled in `platform` orgs).
+
+### Publish or Update a Module
+```http
+POST /builder/modules
+```
+Creates or updates a module, its sections, and its labs from `tld publish <dir>` or the web Curriculum Builder. Requires `content.publish` permission in the active workspace.
+
+---
+
+## Validation & Signed Results (`/results`)
 
 ### Submit Solution Verification
 ```http
-POST /api/v1/results/check
+POST /results
 ```
-Submits verification script stdout/stderr logs and pass status from `tld check`.
+Submits completion payloads from `tld check` to credit XP in the active workspace.
 
-* **Headers:** `Authorization: Bearer <access_token>`
-* **Request Body:**
-```json
-{
-  "lab_id": "linux-file-permissions",
-  "passed": true,
-  "execution_time_ms": 420,
-  "logs": "PASS: file mode 0644 verified on /var/www/html/index.html"
-}
+* **Security & Rate Limiting:** Requires a valid `Authorization: Bearer <access_token>` header **and** a mandatory HMAC-SHA256 signature generated with `~/.tld/device.key`. Rate-limited per user/IP.
+
+---
+
+## Organizations & Onboarding (`/organizations`, `/onboarding/*`)
+
+### Workspace & Membership Management
+```http
+GET /organizations
+POST /organizations
+GET /organizations/{slug}/members
 ```
-* **Response (200 OK):**
-```json
-{
-  "status": "recorded",
-  "xp_awarded": 50,
-  "total_xp": 350
-}
+Lists available workspaces for `tld workspace` and the web workspace switcher, creates organizations, and manages single-role RBAC memberships.
+
+### Onboarding & Invitations
+```http
+POST /onboarding/verify-email
+POST /onboarding/accept-invite
 ```
+Handles email verification, organization onboarding, and invitation acceptance flows.

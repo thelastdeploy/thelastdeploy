@@ -1,27 +1,34 @@
 ---
 title: "Frontend Dashboard Architecture"
-description: "Next.js learning dashboard layout, component hierarchy, and interactive code editors."
+description: "Multi-tenant Next.js App Router structure, subdomain routing, RBAC gating, and architectural matrix UI."
 section: "Architecture"
 ---
 
-The TLD Frontend (`web/frontend/`) is a Next.js 16 (App Router) web application running on port 9000. It serves as the primary portal where users browse modules, attempt reading sections, view leaderboards, and manage CLI devices.
+The TLD Frontend (`web/frontend/`) is a multi-tenant Next.js (App Router) web application running on port 9000. It serves the learning dashboard, workspace administration, cohort management, and Curriculum Builder.
 
 ## Technology Stack
 
-* **Framework:** Next.js 16 (App Router), React 19
-* **Styling & UI:** TailwindCSS v4, Radix UI primitives, Lucide React icons
+* **Framework:** Next.js (App Router), React 19, TypeScript
+* **Styling & UI:** TailwindCSS v4, Radix UI primitives, Lucide React icons, Architectural Matrix UI layout
 * **Code Editor:** CodeMirror 6 (`@uiw/react-codemirror` with One Dark theme)
 * **Markdown Rendering:** `react-markdown` + `remark-gfm`
 
-## Application Routes (`web/frontend/app/`)
+## Multi-Tenant Subdomain Routing
 
-* `app/page.tsx`: Landing view and track catalog summary.
-* `app/modules/page.tsx`: Filterable grid of all published learning modules and tracks.
-* `app/modules/[moduleId]/[sectionId]/page.tsx`: Interactive lesson viewer. Renders markdown content and tracks section reading progress.
-* `app/dashboard/page.tsx`: User stats, XP progress chart, streak counter, and recent lab completions.
-* `app/builder/page.tsx`: Maintainer IDE for creating and editing module manifests (`module.yaml`), scenario READMEs, and `validator.sh` scripts.
-* `app/cli/page.tsx`: Device pairing page handling `tld login` browser authorizations.
+The frontend resolves the active organization from the request hostname:
+
+* **Default Platform Org (`tld`):** Served at `https://app.thelastdeploy.com` (`http://localhost:9000` in local dev).
+* **Organization Workspaces:** Served at `https://<slug>.org.thelastdeploy.com` (`http://<slug>.org.localhost:9000` in local dev).
+* **Workspace Switching (`buildOrgHandoffUrl`):** Switching workspaces in the navbar or workspace selector constructs a cross-subdomain handoff URL via `buildOrgHandoffUrl`, transferring the authenticated session cleanly to the target `<slug>.org.*` origin.
+
+## Code Organization (`web/frontend/`)
+
+* `app/`: App Router pages (`modules/`, `paths/`, `cohorts/`, `platform/`, `builder/`, `dashboard/`, `cli/verify/`, `settings/`).
+* `lib/api/`: Centralized domain-split API clients (`auth`, `modules`, `orgs`, `cohorts`, `platform`, etc.).
+* `lib/types/`: Shared TypeScript interfaces matching backend Pydantic schemas.
+* `lib/auth/` & `lib/hooks/`: Session context, permission checks, and RBAC UI gating.
+* `components/`: Modular UI components organized under `auth/`, `dashboard/`, `modules/`, `org/`, `platform/`, `profile/`, `shared/`, and `ui/`.
 
 ## Reading Completion Tracking
 
-When a user opens a lesson section (`/modules/[moduleId]/[sectionId]`), the frontend attaches a scroll listener to the article container. When the scroll position reaches the end of the text, a `POST /api/v1/modules/{moduleId}/sections/{sectionId}/complete` request is sent to the backend to mark the section complete and award section XP.
+When a user opens a lesson section (`/modules/[moduleId]/[sectionId]`), the frontend tracks scroll progress and sends `POST /modules/{moduleId}/sections/{sectionId}/complete` to record completion and award section XP.

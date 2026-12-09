@@ -8,7 +8,7 @@ This page covers solutions for common errors encountered when starting or valida
 
 ## 1. `permission denied while trying to connect to the Docker daemon socket`
 
-**Symptom:** Running `tld lab start` or `tld doctor` fails with permission errors accessing `/var/run/docker.sock`.
+**Symptom:** Running `tld start` or `tld doctor` fails with permission errors accessing `/var/run/docker.sock`.
 
 **Cause:** Your user account does not belong to the `docker` system group on Linux.
 
@@ -23,17 +23,18 @@ Verify access by running `docker ps` without `sudo`.
 
 ---
 
-## 2. `tld check` fails with `validator script missing`
+## 2. `tld check` fails or reports missing validator
 
-**Symptom:** Running `tld check` reports that `validator.sh` cannot be found.
+**Symptom:** Running `tld check` reports that no active lab is running or `validator.sh` cannot be found.
 
-**Cause:** The active workspace in `~/.tld/labs/current/` was deleted or interrupted during provisioning.
+**Cause:** The active lab container was stopped externally, or your local workspace bundle is incomplete.
 
-**Fix:** Stop the lab and re-initialize the environment:
+**Fix:** Stop the lab, refresh your workspace bundle if needed, and restart:
 
 ```bash
-tld lab stop
-tld lab start <lab-id>
+tld stop
+tld sync --all
+tld start <lab-id>
 ```
 
 ---

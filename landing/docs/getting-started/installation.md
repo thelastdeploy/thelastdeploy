@@ -45,12 +45,19 @@ tld doctor
 Output:
 
 ```text
-==> Running TLD Environment Diagnostics...
-[✓] Docker Daemon: Connected (v25.0.3)
-[✓] User Permissions: User 'fsociety' is in docker group
-[✓] Available Disk Space: 42.1 GB free
-[✓] Network Connectivity: HTTPS to api.thelastdeploy.com OK
-[✓] TLD CLI Binary: Version v1.1.0 (linux/amd64)
+TLD Doctor  Checking system readiness for TLD labs
 
-All checks passed! System is ready to run labs.
+System Requirements
+  [ok]    Docker       running (v29.9.1)
+  [ok]    bash         /usr/bin/bash
+  [ok]    python3      /usr/bin/python3 (3.12.3)
+
+TLD Setup
+  [ok]    Config file  /home/user/.tld/config.yaml
+  [ok]    Labs synced  66 modules, 669 labs
+  [ok]    Auth         logged in
+
+Connectivity
+  [ok]    TLD API      reachable (https://api.thelastdeploy.com)
+  [ok]    GitHub       reachable
 ```

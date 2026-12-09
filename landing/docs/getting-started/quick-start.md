@@ -1,12 +1,12 @@
 ---
 title: "Quick Start"
-description: "Install the CLI and solve your first lab environment."
+description: "Install the CLI, sync your workspace, and solve your first lab environment."
 section: "Getting Started"
 ---
 
-This guide gets the TLD CLI installed on your machine and walks through running and validating your first lab.
+This guide gets the TLD CLI installed on your machine and walks through syncing, running, and validating your first lab.
 
-<Callout variant="info" title="No account required to start" text="You can run labs and execute checks locally without signing in. Authenticating with `tld login` is only necessary if you want your completed labs and XP saved to your TLD account." />
+<Callout variant="info" title="No account required to browse" text="You can explore the CLI and run `tld doctor` right away. Run `tld login` and `tld sync --all` to authenticate and download labs for your active organization workspace." />
 
 ## 1. Install the CLI Agent
 
@@ -20,7 +20,7 @@ Verify that the binary is installed and reachable in your PATH:
 
 ```bash
 tld version
-# Expected output: tld version v1.1.0 (linux/amd64)
+# Expected output: tld CLI v2.0.0 (linux/amd64)
 ```
 
 ## 2. Verify Your Docker Environment
@@ -38,45 +38,44 @@ sudo usermod -aG docker $USER
 newgrp docker
 ```
 
-## 3. List and Start a Lab
+## 3. Sign In and Sync Your Workspace
 
-List available lab modules:
-
-```bash
-tld lab list
-```
-
-Start the containerized lab `dkr-fix-stopped-container`:
+Authenticate with your TLD account and download the latest modules and labs for your active workspace:
 
 ```bash
-tld lab start dkr-fix-stopped-container
+tld login
+tld sync --all
 ```
 
-The CLI pulls necessary container images, sets up isolated container networks, and writes the scenario instructions to `~/.tld/labs/current/README.md`.
+If you belong to multiple organizations, switch between them anytime with `tld workspace switch <slug>`.
 
-## 4. Solve the Incident
+## 4. Browse and Start a Lab
 
-Read the lab scenario:
+Launch the interactive TUI to browse tracks, modules, and labs (press `/` to search):
 
 ```bash
-cat ~/.tld/labs/current/README.md
+tld
 ```
 
-Investigate the containers using standard Docker commands:
+Or use direct CLI commands to list and start a lab:
 
 ```bash
-docker ps -a
-docker logs <container-id>
+tld list docker
+tld start dkr-start-stopped-container
 ```
 
-Apply your fix in the terminal.
+The CLI provisions an isolated Docker container for the lab and drops you into its shell.
 
-## 5. Validate Your Fix
+## 5. Validate and Clean Up
 
-Run `tld check` to execute the scenario assertion script:
+Inside the lab container, investigate and apply your fix. When ready, run `tld check` from your host terminal (or inside the TUI):
 
 ```bash
 tld check
 ```
 
-If all checks pass, `tld check` returns exit status 0 and displays passing assertions. If any assertion fails, it reports which check failed so you can continue debugging.
+If all assertions pass (`[ok] PASSED`), your completion is signed and submitted to credit XP in your active workspace. When finished, stop and clean up the lab container:
+
+```bash
+tld stop
+```

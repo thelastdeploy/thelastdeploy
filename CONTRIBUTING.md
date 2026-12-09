@@ -49,20 +49,11 @@ You don't need to write code to contribute. Here's everything we welcome:
 
 ```
 /
-├── agent/          # tld CLI (Go) — handles sync, start, check, auth
-├── challenges/     # Lab content — each track is a directory
-│   └── <track>/
-│       └── sections/
-│           └── <section>/
-│               ├── content.md        # Teaching content
-│               └── labs/
-│                   └── <lab-id>/
-│                       ├── README.md       # Lab instructions
-│                       └── validator.sh    # Automated checker
+├── agent/          # tld CLI (Go) — Bubble Tea TUI, workspace sync, runtime, validator
 ├── web/
-│   ├── backend/    # FastAPI REST API
-│   └── frontend/   # Next.js dashboard
-└── landing/        # Marketing site (Next.js)
+│   ├── backend/    # FastAPI REST API (routers, services, settings, onboarding, analytics)
+│   └── frontend/   # Multi-tenant Next.js dashboard (lib/api, lib/types, components/org, components/platform)
+└── landing/        # Marketing site & documentation platform (Next.js)
 ```
 
 ---
@@ -71,19 +62,20 @@ You don't need to write code to contribute. Here's everything we welcome:
 
 ### ⚡ Fast Track: One-Command Isolated Local Docker Setup (Recommended)
 
-Contributors do **not** need to manually set up local databases, execute migrations, or seed challenges. Run the complete isolated local stack with:
+Contributors do **not** need to manually set up local databases or execute migrations. Run the complete isolated local stack with:
 
 ```bash
-make dev-up     # Starts Postgres 16, Backend API, Frontend UI, Landing/Docs & runs Seeder
+make dev-up     # Starts Postgres 16, Backend API, Frontend UI, Landing/Docs & Mailpit
 make dev-logs   # Stream logs for all containers
-make dev-seed   # Re-run challenge seeder on demand
 make dev-down   # Tear down local containers
 ```
 
-- **Frontend Platform UI:** [http://localhost:9000](http://localhost:9000)
+- **Frontend Platform UI:** [http://localhost:9000](http://localhost:9000) (`http://<slug>.org.localhost:9000` for organization workspaces)
 - **Backend API:** [http://localhost:9001](http://localhost:9001)
 - **Landing & Docs:** [http://localhost:9002](http://localhost:9002)
-- **Pre-Seeded Dev Credentials:** `dev@example.com` / `password123`
+- **Mailpit (Dev Email Catcher):** [http://localhost:9003](http://localhost:9003)
+
+> **Architecture Conventions:** Backend changes follow `.agents/skills/backend-architecture/SKILL.md` (layered routers & services) and frontend changes follow `.agents/skills/frontend-architecture/SKILL.md` (centralized API/types, RBAC gating, architectural matrix UI).
 
 ---
 
@@ -159,15 +151,21 @@ npm install && npm run dev    # http://localhost:3002
 
 ## Writing a Lab
 
-Labs live in `challenges/<track>/sections/<section>/labs/<lab-id>/`.
+Curriculum is stored in PostgreSQL and authored either through the web **Curriculum Builder** or locally with `tld pull <module-id>` and `tld publish <dir>` (requires `content.publish` permission in the active workspace).
 
-### Lab directory structure
+### Module & Lab directory structure (for `tld pull` / `tld publish`)
 
 ```
-labs/
-└── tld-<track>-short-name/       # e.g. dkr-fix-broken-container-network
-    ├── README.md                  # Lab instructions shown to the learner
-    └── validator.sh               # Automated checker
+<module-id>/
+├── module.json
+└── sections/
+    └── <section-id>/
+        ├── content.md                  # Teaching content
+        └── labs/
+            └── <lab-id>/               # e.g. dkr-fix-broken-container-network
+                ├── lab.json            # Lab metadata & hints
+                ├── README.md           # Lab instructions shown to the learner
+                └── validator.sh        # Automated checker
 ```
 
 ### README.md format
@@ -271,7 +269,7 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 **Examples:**
 ```
-feat(challenges): add dkr-fix-broken-container-network lab
+feat(curriculum): add dkr-fix-broken-container-network lab
 fix(validator): correct nginx port check in linux-networking
 docs: update contributing guide with validator template
 chore(deps): bump next to 16.2.6
