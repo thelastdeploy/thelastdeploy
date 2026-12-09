@@ -858,7 +858,7 @@ async def get_cli_sync_bundle(
         modules = matching_mods
 
     etag_parts = [
-        f"m:{m.id}:{m.version}:{m.status}:{m.content_hash or ''}:{m.updated_at.isoformat() if m.updated_at else ''}"
+        f"m:{m.id}:{m.version}:{m.status}:{m.topic or ''}:{m.content_hash or ''}:{m.updated_at.isoformat() if m.updated_at else ''}"
         for m in modules
     ]
     for s in sorted(sec_map.values(), key=lambda x: (x.id, x.owner_organization_id)):
