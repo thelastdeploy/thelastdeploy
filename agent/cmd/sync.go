@@ -51,7 +51,7 @@ func runSync(args []string) error {
 	sync.DrainQueue(cfg, tldDir)
 
 	challengesDir := cfg.EffectiveChallengesDir()
-	fmt.Printf("Syncing workspace '%s' from %s...\n", cfg.ActiveOrgSlug(), cfg.APIBaseURL)
+	fmt.Printf("Syncing workspace '%s'...\n", cfg.ActiveOrgSlug())
 	if err := sync.FromBundle(cfg, challengesDir, targetModule, targetLab); err != nil {
 		return err
 	}
