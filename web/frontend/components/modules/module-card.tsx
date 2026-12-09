@@ -74,21 +74,17 @@ export function ModuleCard({ module }: { module: Module }) {
         className="w-full h-full min-h-[260px] p-5 sm:p-6 rounded-none flex flex-col justify-between transition-all duration-150"
         style={{
           border: "none",
-          boxShadow: isCompleted ? "inset 0 0 0 2px var(--accent-primary)" : "none",
-          backgroundColor: isCompleted ? "rgba(var(--accent-primary-rgb),0.08)" : "transparent",
+          boxShadow: "none",
+          backgroundColor: "transparent",
         }}
         onMouseEnter={(e) => {
-          if (!isCompleted) {
-            const isDark = document.documentElement.classList.contains("dark");
-            e.currentTarget.style.boxShadow = `inset 0 0 0 2px ${topic.border}`;
-            e.currentTarget.style.backgroundColor = isDark ? topic.bgDark : topic.bgLight;
-          }
+          const isDark = document.documentElement.classList.contains("dark");
+          e.currentTarget.style.boxShadow = `inset 0 0 0 2px ${topic.border}`;
+          e.currentTarget.style.backgroundColor = isDark ? topic.bgDark : topic.bgLight;
         }}
         onMouseLeave={(e) => {
-          if (!isCompleted) {
-            e.currentTarget.style.boxShadow = "none";
-            e.currentTarget.style.backgroundColor = "transparent";
-          }
+          e.currentTarget.style.boxShadow = "none";
+          e.currentTarget.style.backgroundColor = "transparent";
         }}
       >
         {/* Top */}
