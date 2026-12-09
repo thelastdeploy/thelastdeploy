@@ -107,4 +107,3 @@ func (e *explorerModel) handleSearchKey(msg tea.KeyMsg) (bool, string, bool) {
 		return false, "", true
 	}
 }
-

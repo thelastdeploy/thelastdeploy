@@ -104,7 +104,7 @@ class CohortEnrollmentRequest(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending", server_default="pending", nullable=False)
     reviewed_by: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=True)
 
     cohort: Mapped["Cohort"] = relationship("Cohort", back_populates="enrollment_requests")
     membership: Mapped["OrganizationMembership"] = relationship("OrganizationMembership")

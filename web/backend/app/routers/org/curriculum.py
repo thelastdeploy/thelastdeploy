@@ -36,15 +36,18 @@ async def _resolve_org_curriculum_access(
     if not org:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
 
+    is_platform_admin = await is_user_platform_admin(current_user, db) or await has_platform_permission(
+        current_user, "platform.organizations.manage", db
+    )
+    if org.status == "suspended" and not is_platform_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Organization is suspended")
+
     mem = await db.scalar(
         select(OrganizationMembership).where(
             OrganizationMembership.organization_id == org.id,
             OrganizationMembership.user_id == current_user.id,
             OrganizationMembership.status == "active",
         )
-    )
-    is_platform_admin = await is_user_platform_admin(current_user, db) or await has_platform_permission(
-        current_user, "platform.organizations.manage", db
     )
     can_access = mem is not None and any(
         [await has_org_permission(mem, perm, current_user, db) for perm in required_permissions]

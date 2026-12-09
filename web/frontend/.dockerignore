@@ -3,6 +3,8 @@ node_modules
 .git
 .agents
 .gemini
+.env.local
+.env*.local
 __pycache__
 *.pyc
 dummy_logins.md

@@ -11,10 +11,11 @@ from app.routers import (
 )
 
 
-# Docs enabled in dev or if ENABLE_DOCS is True
-docs_url = "/docs" if (settings.ENVIRONMENT == "development" or settings.ENABLE_DOCS) else None
-redoc_url = "/redoc" if (settings.ENVIRONMENT == "development" or settings.ENABLE_DOCS) else None
-openapi_url = "/openapi.json" if (settings.ENVIRONMENT == "development" or settings.ENABLE_DOCS) else None
+# Docs enabled in dev or when ENABLE_DOCS is explicitly True
+enable_docs = settings.ENABLE_DOCS if settings.ENABLE_DOCS is not None else (settings.ENVIRONMENT == "development")
+docs_url = "/docs" if enable_docs else None
+redoc_url = "/redoc" if enable_docs else None
+openapi_url = "/openapi.json" if enable_docs else None
 
 app = FastAPI(
     title="The Last Deploy API",
@@ -39,10 +40,16 @@ cors_origins = list({
     if origin
 })
 
+cors_origin_regex = (
+    r"^https://([a-zA-Z0-9-]+\.)*thelastdeploy\.com$|^http://([a-zA-Z0-9-]+\.)*(localhost|127\.0\.0\.1)(:\d+)?$"
+    if settings.ENVIRONMENT == "development"
+    else r"^https://([a-zA-Z0-9-]+\.)*thelastdeploy\.com$"
+)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
-    allow_origin_regex=r"^https://([a-zA-Z0-9-]+\.)*thelastdeploy\.com$|^https://([a-zA-Z0-9-]+\.)*vercel\.app$|^http://([a-zA-Z0-9-]+\.)*(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origin_regex=cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

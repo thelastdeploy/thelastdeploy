@@ -288,7 +288,7 @@ async def get_all_modules_full(
             difficulty=m.difficulty,
             estimated_minutes=m.estimated_minutes,
             shared_seed=m.shared_seed or [],
-            total_xp=_total_xp(sections_for_mod, all_labs),
+            total_xp=_total_xp(sections_for_mod, all_labs) if is_module_verified(m.status) else 0,
             total_sections=len(sec_ids),
             sections=section_schemas,
             version=m.version,
@@ -562,22 +562,24 @@ async def export_module_for_pull(
 @router.post("/modules/{module_id}/verify", response_model=dict)
 async def verify_module(
     module_id: str,
+    request: Request,
     background_tasks: BackgroundTasks,
     payload: VerifyModulePayload | None = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return await verify_module_submission(module_id, background_tasks, payload, db, current_user)
+    return await verify_module_submission(module_id, background_tasks, payload, db, current_user, request=request)
 
 
 @router.patch("/modules/{module_id}/reject", response_model=dict)
 async def reject_module(
     module_id: str,
+    request: Request,
     payload: RejectModulePayload,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return await reject_module_submission(module_id, payload, db, current_user)
+    return await reject_module_submission(module_id, payload, db, current_user, request=request)
 
 
 # ---------------------------------------------------------------------------
@@ -601,6 +603,8 @@ async def complete_reading_section(
 ):
     visible_org_ids = await _get_visible_org_ids(request, db, current_user)
 
+    platform_org_id = await db.scalar(select(Organization.id).where(Organization.type == "platform"))
+
     if module_id:
         module = (
             await db.scalars(
@@ -610,8 +614,15 @@ async def complete_reading_section(
                 )
             )
         ).first()
-        if not module:
-            module = (await db.scalars(select(Module).where(Module.id == module_id))).first()
+        if not module and platform_org_id:
+            module = (
+                await db.scalars(
+                    select(Module).where(
+                        Module.id == module_id,
+                        Module.owner_organization_id == platform_org_id,
+                    )
+                )
+            ).first()
         if not module:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")
 
@@ -623,8 +634,15 @@ async def complete_reading_section(
             )
         )
     ).first()
-    if not section:
-        section = (await db.scalars(select(Section).where(Section.id == section_id))).first()
+    if not section and platform_org_id:
+        section = (
+            await db.scalars(
+                select(Section).where(
+                    Section.id == section_id,
+                    Section.owner_organization_id == platform_org_id,
+                )
+            )
+        ).first()
     if not section:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Section not found")
 
@@ -776,6 +794,8 @@ async def get_cli_sync_bundle(
     if module and not modules:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Module '{module}' not found in active workspace")
 
+    platform_org_id = await db.scalar(select(Organization.id).where(Organization.type == "platform"))
+
     all_sec_ids = [sid for m in modules for sid in (m.sections or [])]
     sec_map: dict[str, Section] = {}
     if all_sec_ids:
@@ -790,8 +810,15 @@ async def get_cli_sync_bundle(
         for s in sec_rows:
             sec_map[s.id] = s
         missing_secs = [sid for sid in all_sec_ids if sid not in sec_map]
-        if missing_secs:
-            fallback_secs = (await db.execute(select(Section).where(Section.id.in_(missing_secs)))).scalars().all()
+        if missing_secs and platform_org_id:
+            fallback_secs = (
+                await db.execute(
+                    select(Section).where(
+                        Section.id.in_(missing_secs),
+                        Section.owner_organization_id == platform_org_id,
+                    )
+                )
+            ).scalars().all()
             for s in fallback_secs:
                 sec_map.setdefault(s.id, s)
 
@@ -809,8 +836,15 @@ async def get_cli_sync_bundle(
         for l in lab_rows:
             lab_map[l.id] = l
         missing_labs = [lid for lid in all_lab_ids if lid not in lab_map]
-        if missing_labs:
-            fallback_labs = (await db.execute(select(Lab).where(Lab.id.in_(missing_labs)))).scalars().all()
+        if missing_labs and platform_org_id:
+            fallback_labs = (
+                await db.execute(
+                    select(Lab).where(
+                        Lab.id.in_(missing_labs),
+                        Lab.owner_organization_id == platform_org_id,
+                    )
+                )
+            ).scalars().all()
             for l in fallback_labs:
                 lab_map.setdefault(l.id, l)
 
@@ -824,9 +858,15 @@ async def get_cli_sync_bundle(
         modules = matching_mods
 
     etag_parts = [
-        f"{m.id}:{m.version}:{m.status}:{m.content_hash or ''}:{m.updated_at.isoformat() if m.updated_at else ''}"
+        f"m:{m.id}:{m.version}:{m.status}:{m.content_hash or ''}:{m.updated_at.isoformat() if m.updated_at else ''}"
         for m in modules
     ]
+    for s in sorted(sec_map.values(), key=lambda x: (x.id, x.owner_organization_id)):
+        etag_parts.append(f"s:{s.id}:{s.version}:{s.content_hash or ''}:{s.updated_at.isoformat() if s.updated_at else ''}")
+    for l in sorted(lab_map.values(), key=lambda x: (x.id, x.owner_organization_id)):
+        etag_parts.append(
+            f"l:{l.id}:{l.version}:{l.content_hash or ''}:{l.validator_hash or ''}:{l.updated_at.isoformat() if l.updated_at else ''}"
+        )
     etag_seed = f"{visible_org_ids}|{module or ''}|{lab or ''}|" + "|".join(etag_parts)
     etag = hashlib.sha256(etag_seed.encode()).hexdigest()
 
@@ -948,7 +988,16 @@ async def get_lab(
         )
     ).scalars().first()
     if not lab:
-        lab = (await db.execute(select(Lab).where(Lab.id == lab_id))).scalars().first()
+        platform_org_id = await db.scalar(select(Organization.id).where(Organization.type == "platform"))
+        if platform_org_id:
+            lab = (
+                await db.execute(
+                    select(Lab).where(
+                        Lab.id == lab_id,
+                        Lab.owner_organization_id == platform_org_id,
+                    )
+                )
+            ).scalars().first()
     if not lab:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lab not found")
 

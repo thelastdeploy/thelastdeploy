@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/thelastdeploy/agent/internal/api"
 	"github.com/thelastdeploy/agent/internal/config"
 )
 
@@ -107,8 +108,16 @@ func runLogin(args []string) error {
 				return fmt.Errorf("parse token response: %w", err)
 			}
 
-			// Persist auth token
+			// Persist auth token and refresh identity
 			cfg.AuthToken = loginResp.AccessToken
+			cfg.Username = ""
+			cfg.ActiveOrg = ""
+			var me struct {
+				Username string `json:"username"`
+			}
+			if statusCode, _, meErr := api.NewClient(cfg, 5*time.Second).GetJSON("/me", &me); meErr == nil && statusCode == http.StatusOK && me.Username != "" {
+				cfg.Username = me.Username
+			}
 			if err := config.Save(cfg); err != nil {
 				return fmt.Errorf("save config: %w", err)
 			}

@@ -49,6 +49,7 @@ class OrganizationMembership(Base):
     __table_args__ = (
         UniqueConstraint("id", "organization_id", name="uq_organization_memberships_id_org"),
         Index("idx_org_memberships_user", "user_id"),
+        Index("idx_org_memberships_role_id", "role_id"),
         Index(
             "uq_org_active_membership",
             "organization_id",

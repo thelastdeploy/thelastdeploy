@@ -32,15 +32,19 @@ func wrapPanel(width int, content string) string {
 	return ui.Divider(max(20, width-2)) + "\n" + trimmed + "\n"
 }
 
-func renderHeaderBar(w int, username, org, activeLab string) string {
-	if username == "" {
-		username = "guest"
+func renderHeaderBar(w int, isLoggedIn bool, username, org, activeLab string) string {
+	var left string
+	if !isLoggedIn {
+		left = brandPillStyle.Render("TLD") + " " + ui.Warning.Render("not logged in")
+	} else {
+		if username == "" {
+			username = "authenticated"
+		}
+		if org == "" {
+			org = "tld"
+		}
+		left = brandPillStyle.Render("TLD") + " " + username + " " + workspacePillStyle.Render("Workspace: "+org)
 	}
-	if org == "" {
-		org = "tld"
-	}
-
-	left := brandPillStyle.Render("TLD") + " " + username + " " + workspacePillStyle.Render("Workspace: "+org)
 	right := ""
 	if activeLab != "" {
 		right = activePillStyle.Render("ACTIVE: " + activeLab)
@@ -104,4 +108,3 @@ func stripANSI(s string) string {
 	}
 	return b.String()
 }
-

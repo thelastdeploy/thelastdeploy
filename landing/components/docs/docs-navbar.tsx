@@ -21,7 +21,8 @@ export default function DocsNavbar({
   useEffect(() => {
     const host = window.location.host;
     if (host.startsWith("docs.localhost")) {
-      setMainSiteUrl("http://localhost:3002/");
+      const port = window.location.port ? `:${window.location.port}` : ":9002";
+      setMainSiteUrl(`http://localhost${port}/`);
     } else if (host.startsWith("docs.")) {
       setMainSiteUrl("https://thelastdeploy.com/");
     } else {

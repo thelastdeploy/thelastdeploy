@@ -480,15 +480,18 @@ async def delete_module(
     module_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    org: Organization = Depends(get_current_organization),
+    _: OrganizationMembership = Depends(require_permission("content.publish")),
 ):
-    stmt = select(Module).where(Module.id == module_id)
+    stmt = select(Module).where(
+        Module.id == module_id,
+        Module.owner_organization_id == org.id,
+    )
     result = await db.execute(stmt)
     module = result.scalar_one_or_none()
 
     if not module:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")
-    if module.author_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 
     # Only unverified modules can be deleted
     if is_module_verified(module.status):
@@ -497,18 +500,52 @@ async def delete_module(
             detail="Cannot delete a verified module."
         )
 
-    # CASCADE delete Sections & Labs
+    org_mem_ids = select(OrganizationMembership.id).where(OrganizationMembership.organization_id == org.id)
+
+    # CASCADE delete Sections & Labs scoped to this organization
     sec_ids = module.sections or []
     if sec_ids:
-        sec_rows = (await db.execute(select(Section).where(Section.id.in_(sec_ids)))).scalars().all()
+        sec_rows = (
+            await db.execute(
+                select(Section).where(
+                    Section.id.in_(sec_ids),
+                    Section.owner_organization_id == org.id,
+                )
+            )
+        ).scalars().all()
         lab_ids = [lid for s in sec_rows for lid in (s.labs or [])]
         if lab_ids:
-            await db.execute(delete(LabProgress).where(LabProgress.lab_id.in_(lab_ids)))
-            await db.execute(delete(Lab).where(Lab.id.in_(lab_ids)))
-        await db.execute(delete(SectionProgress).where(SectionProgress.section_id.in_(sec_ids)))
-        await db.execute(delete(Section).where(Section.id.in_(sec_ids)))
+            await db.execute(
+                delete(LabProgress).where(
+                    LabProgress.lab_id.in_(lab_ids),
+                    LabProgress.organization_membership_id.in_(org_mem_ids),
+                )
+            )
+            await db.execute(
+                delete(Lab).where(
+                    Lab.id.in_(lab_ids),
+                    Lab.owner_organization_id == org.id,
+                )
+            )
+        await db.execute(
+            delete(SectionProgress).where(
+                SectionProgress.section_id.in_(sec_ids),
+                SectionProgress.organization_membership_id.in_(org_mem_ids),
+            )
+        )
+        await db.execute(
+            delete(Section).where(
+                Section.id.in_(sec_ids),
+                Section.owner_organization_id == org.id,
+            )
+        )
 
-    await db.execute(delete(Module).where(Module.id == module_id))
+    await db.execute(
+        delete(Module).where(
+            Module.id == module_id,
+            Module.owner_organization_id == org.id,
+        )
+    )
 
     await db.commit()
     return {"detail": f"Module '{module_id}' deleted successfully."}
@@ -522,15 +559,18 @@ async def submit_module_for_verification(
     module_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    org: Organization = Depends(get_current_organization),
+    _: OrganizationMembership = Depends(require_permission("content.publish")),
 ):
-    stmt = select(Module).where(Module.id == module_id)
+    stmt = select(Module).where(
+        Module.id == module_id,
+        Module.owner_organization_id == org.id,
+    )
     result = await db.execute(stmt)
     module = result.scalar_one_or_none()
 
     if not module:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")
-    if module.author_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
 
     if is_module_verified(module.status):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Module is already verified.")

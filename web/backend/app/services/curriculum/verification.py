@@ -1,6 +1,6 @@
 # web/backend/app/services/curriculum/verification.py
 
-from fastapi import BackgroundTasks, HTTPException, status
+from fastapi import BackgroundTasks, HTTPException, Request, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,11 +9,13 @@ from app.models import (
     Lab,
     LabProgress,
     Module,
+    Organization,
     OrganizationMembership,
     Section,
     SectionProgress,
     User,
 )
+from app.onboarding.service import extract_subdomain_org_slug
 from app.schemas import RejectModulePayload, VerifyModulePayload
 from app.services.audit import log_audit_event
 from app.services.curriculum.helpers import compose_module_status, is_module_active, is_module_verified
@@ -37,44 +39,107 @@ async def _require_module_verifier(module: Module, current_user: User, db: Async
         )
 
 
+async def _resolve_target_module(module_id: str, request: Request | None, db: AsyncSession) -> Module:
+    stmt = select(Module).where(Module.id == module_id)
+    if request is not None:
+        org_slug = request.headers.get("x-organization-slug") or request.headers.get("x-organization")
+        org_id_hdr = request.headers.get("x-organization-id")
+        if not org_slug and not org_id_hdr:
+            host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+            org_slug = extract_subdomain_org_slug(host)
+        if org_slug:
+            org_id = await db.scalar(select(Organization.id).where(Organization.slug == org_slug.strip()))
+            if org_id is not None:
+                stmt = stmt.where(Module.owner_organization_id == org_id)
+        elif org_id_hdr:
+            try:
+                stmt = stmt.where(Module.owner_organization_id == int(org_id_hdr))
+            except (ValueError, TypeError):
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid X-Organization-Id header")
+
+    rows = (await db.execute(stmt)).scalars().all()
+    if not rows:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")
+    if len(rows) > 1:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Multiple organizations own this module ID; specify X-Organization-Slug.",
+        )
+    return rows[0]
+
+
 async def verify_module_submission(
     module_id: str,
     background_tasks: BackgroundTasks,
     payload: VerifyModulePayload | None,
     db: AsyncSession,
     current_user: User,
+    request: Request | None = None,
 ) -> dict:
-    module = (await db.execute(select(Module).where(Module.id == module_id))).scalar_one_or_none()
-    if not module:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")
+    module = await _resolve_target_module(module_id, request, db)
 
     await _require_module_verifier(module, current_user, db)
+
+    owner_org_id = module.owner_organization_id
+    org_mem_ids = select(OrganizationMembership.id).where(OrganizationMembership.organization_id == owner_org_id)
 
     total_xp = 0
     if payload and payload.sections:
         for s_input in payload.sections:
             total_xp += s_input.xp
-            await db.execute(update(Section).where(Section.id == s_input.id).values(xp=s_input.xp))
             await db.execute(
-                update(SectionProgress).where(SectionProgress.section_id == s_input.id).values(xp_awarded=s_input.xp)
+                update(Section)
+                .where(Section.id == s_input.id, Section.owner_organization_id == owner_org_id)
+                .values(xp=s_input.xp)
+            )
+            await db.execute(
+                update(SectionProgress)
+                .where(
+                    SectionProgress.section_id == s_input.id,
+                    SectionProgress.organization_membership_id.in_(org_mem_ids),
+                )
+                .values(xp_awarded=s_input.xp)
             )
             for l_input in s_input.labs:
                 total_xp += l_input.xp
-                await db.execute(update(Lab).where(Lab.id == l_input.id).values(xp=l_input.xp))
                 await db.execute(
-                    update(LabProgress).where(LabProgress.lab_id == l_input.id).values(xp_awarded=l_input.xp)
+                    update(Lab)
+                    .where(Lab.id == l_input.id, Lab.owner_organization_id == owner_org_id)
+                    .values(xp=l_input.xp)
+                )
+                await db.execute(
+                    update(LabProgress)
+                    .where(
+                        LabProgress.lab_id == l_input.id,
+                        LabProgress.organization_membership_id.in_(org_mem_ids),
+                    )
+                    .values(xp_awarded=l_input.xp)
                 )
     else:
         sec_ids = module.sections or []
         sections_found: list[Section] = []
         if sec_ids:
-            sec_rows = (await db.execute(select(Section).where(Section.id.in_(sec_ids)))).scalars().all()
+            sec_rows = (
+                await db.execute(
+                    select(Section).where(
+                        Section.id.in_(sec_ids),
+                        Section.owner_organization_id == owner_org_id,
+                    )
+                )
+            ).scalars().all()
             sec_map = {s.id: s for s in sec_rows}
             sections_found = [sec_map[sid] for sid in sec_ids if sid in sec_map]
         all_lab_ids = [lid for s in sections_found for lid in (s.labs or [])]
         labs_found: list[Lab] = []
         if all_lab_ids:
-            labs_found = (await db.execute(select(Lab).where(Lab.id.in_(all_lab_ids)))).scalars().all()
+            labs_found = (
+                await db.execute(
+                    select(Lab).where(
+                        Lab.id.in_(all_lab_ids),
+                        Lab.owner_organization_id == owner_org_id,
+                    )
+                )
+            ).scalars().all()
         total_xp = calculate_module_total_xp(sections_found, labs_found)
 
     module.total_xp = total_xp
@@ -161,10 +226,9 @@ async def reject_module_submission(
     payload: RejectModulePayload,
     db: AsyncSession,
     current_user: User,
+    request: Request | None = None,
 ) -> dict:
-    module = (await db.execute(select(Module).where(Module.id == module_id))).scalar_one_or_none()
-    if not module:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Module not found")
+    module = await _resolve_target_module(module_id, request, db)
 
     await _require_module_verifier(module, current_user, db)
 

@@ -31,7 +31,6 @@ export default function CohortsPage() {
   const [applyingId, setApplyingId] = useState<number | null>(null);
   const [activeOrg, setActiveOrg] = useState<string>("tld");
   const [orgName, setOrgName] = useState<string>("Personal");
-  const [isAdmin, setIsAdmin] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
 
   useEffect(() => {
@@ -49,11 +48,6 @@ export default function CohortsPage() {
         const current = orgsData.find((o) => o.slug === selectedOrg);
         if (current) {
           setOrgName(current.type === "platform" || current.is_platform ? "Personal" : current.name);
-          const adminCheck =
-            current.roles?.some((r) => ["admin", "owner", "platform_admin"].includes(r)) ||
-            user?.is_maintainer ||
-            user?.is_admin;
-          setIsAdmin(!!adminCheck);
         }
       })
       .catch((err) => console.error("Error loading cohorts:", err))

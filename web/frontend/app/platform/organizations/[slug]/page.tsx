@@ -58,14 +58,14 @@ export default function PlatformOrgSettingsPage() {
 
   // Draft editing state
   const [draftEnabled, setDraftEnabled] = useState<Record<string, boolean>>({});
-  const [draftValues, setDraftValues] = useState<Record<string, any>>({});
+  const [draftValues, setDraftValues] = useState<Record<string, unknown>>({});
 
   const [saving, setSaving] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   const hasPerm = (perm: string) => {
     if (!user) return false;
-    if (user.is_admin || user.platform_permissions?.includes("platform.permissions.manage")) return true;
+    if (user.platform_permissions?.includes("platform.permissions.manage")) return true;
     return Boolean(user.platform_permissions?.includes(perm));
   };
 
@@ -447,7 +447,7 @@ export default function PlatformOrgSettingsPage() {
                               </Select>
                             ) : isInt ? (
                               <NumberStepper
-                                value={typeof val === "number" ? val : parseInt(val || "0", 10)}
+                                value={typeof val === "number" ? val : parseInt(String(val ?? "0"), 10)}
                                 min={1}
                                 max={500}
                                 step={1}
@@ -473,7 +473,7 @@ export default function PlatformOrgSettingsPage() {
                               </Select>
                             ) : (
                               <Input
-                                value={val ?? ""}
+                                value={String(val ?? "")}
                                 onChange={(e) => handleValueChange(st.key, e.target.value)}
                                 disabled={!isEnabled}
                                 className="h-8 w-40 text-xs font-mono rounded-none"

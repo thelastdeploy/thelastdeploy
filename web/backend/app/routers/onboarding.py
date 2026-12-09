@@ -4,11 +4,12 @@ import logging
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.dependencies import get_db, get_request_organization
 from app.models import (
     User,
+    UserSession,
     Organization,
     OrganizationInvitation,
     OrganizationAccessRequest,
@@ -25,7 +26,7 @@ from app.schemas import (
     TokenResponse,
     MessageResponse,
 )
-from app.auth import hash_password, decode_token_payload
+from app.auth import ensure_utc, hash_password, decode_token_payload
 from app.routers.auth import _create_session
 from app.settings.service import SettingsService
 from app.email import send_invitation_email
@@ -151,7 +152,7 @@ async def verify_invitation(
             learning_path_name = lp.name
 
     # Check if recipient already exists as a global user
-    user = await db.scalar(select(User).where(User.email == invitation.email))
+    user = await db.scalar(select(User).where(func.lower(User.email) == invitation.email.strip().lower()))
     is_existing = user is not None
 
     return InvitationVerifyResponse(
@@ -193,9 +194,16 @@ async def redeem_invitation(
         token_str = auth_header[7:].strip()
         try:
             payload = decode_token_payload(token_str)
-            if payload and "sub" in payload:
+            if payload and "sub" in payload and payload.get("sid") is not None:
                 user_id = int(payload["sub"])
-                auth_user = await db.scalar(select(User).where(User.id == user_id))
+                session_id = int(payload["sid"])
+                user_session = await db.scalar(select(UserSession).where(UserSession.id == session_id))
+                if (
+                    user_session is not None
+                    and user_session.revoked_at is None
+                    and ensure_utc(user_session.expires_at) >= datetime.now(timezone.utc)
+                ):
+                    auth_user = await db.scalar(select(User).where(User.id == user_id))
         except Exception:
             pass
 
@@ -208,7 +216,7 @@ async def redeem_invitation(
             )
         target_user = auth_user
     else:
-        target_user = await db.scalar(select(User).where(User.email == invitation.email.strip().lower()))
+        target_user = await db.scalar(select(User).where(func.lower(User.email) == invitation.email.strip().lower()))
 
     if not target_user:
         # Case A: New user -> issue short-lived onboarding token
@@ -306,7 +314,7 @@ async def complete_onboarding_setup(
     if len(cleaned_username) < 3:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username must be at least 3 characters")
 
-    existing_username = await db.scalar(select(User).where(User.username == cleaned_username))
+    existing_username = await db.scalar(select(User).where(func.lower(User.username) == cleaned_username.lower()))
     if existing_username:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username is already taken")
 

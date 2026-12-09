@@ -43,7 +43,9 @@ export default function DashboardPage() {
     : process.env.NEXT_PUBLIC_LANDING_URL
     ? `${process.env.NEXT_PUBLIC_LANDING_URL.replace(/\/$/, "")}/docs/getting-started/installation`
     : typeof window !== "undefined" &&
-      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+      (window.location.hostname === "localhost" ||
+        window.location.hostname.endsWith(".localhost") ||
+        window.location.hostname === "127.0.0.1")
     ? "http://localhost:9002/docs/getting-started/installation"
     : "https://docs.thelastdeploy.com/getting-started/installation";
   const handleCopyInstall = () => {

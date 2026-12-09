@@ -88,7 +88,16 @@ async def submit_result(
         )
     ).scalars().first()
     if not lab:
-        lab = (await db.execute(select(Lab).where(Lab.id == body.lab_id))).scalars().first()
+        platform_org_id = await db.scalar(select(Organization.id).where(Organization.type == "platform"))
+        if platform_org_id:
+            lab = (
+                await db.execute(
+                    select(Lab).where(
+                        Lab.id == body.lab_id,
+                        Lab.owner_organization_id == platform_org_id,
+                    )
+                )
+            ).scalars().first()
     if not lab:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lab not found")
 
@@ -100,12 +109,17 @@ async def submit_result(
                 detail="Validator script mismatch. The local validator script has been modified or is out of date. Please run 'tld sync' to update.",
             )
 
-    # 2. Signature verification — requires authenticated user with device_key
-    if body.signature:
+    # 2. Signature verification — mandatory for passing submissions
+    if body.passed or body.signature:
         if not current_user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Authentication required to submit signed results",
+                detail="Authentication required to submit lab results",
+            )
+        if not body.signature:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Result signature is required — please run 'tld check' with a signed CLI session",
             )
         signing_key = current_session.device_key if current_session and current_session.device_key else None
         if not signing_key and current_user:

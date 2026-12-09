@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
-import { buildOrgUrl, setToken } from "@/lib/api/client";
+import { buildOrgHandoffUrl, setToken } from "@/lib/api/client";
 import { InvitationVerifyResponse } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Building2, GraduationCap, ArrowRight, AlertCircle, KeyRound, Clock, Mail } from "lucide-react";
@@ -160,10 +160,10 @@ function JoinContent() {
       } else if (res.access_token) {
         setToken(res.access_token);
         api.setSelectedOrg(invitation.organization_slug);
-        window.location.href = buildOrgUrl(invitation.organization_slug, "/dashboard");
+        window.location.href = buildOrgHandoffUrl(invitation.organization_slug, "/dashboard");
       } else {
         api.setSelectedOrg(invitation.organization_slug);
-        window.location.href = buildOrgUrl(invitation.organization_slug, "/dashboard");
+        window.location.href = buildOrgHandoffUrl(invitation.organization_slug, "/dashboard");
       }
     } catch (err: any) {
       setError(err.message || "Failed to redeem invitation.");

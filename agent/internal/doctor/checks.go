@@ -226,7 +226,7 @@ func checkGitHub() checkResult {
 	resp, err := client.Get("https://github.com")
 	if err != nil {
 		return warn("GitHub", "unreachable",
-			"'tld sync' will fall back to the API if GitHub is unavailable.")
+			"'tld update' requires GitHub access to check or download CLI releases.")
 	}
 	defer resp.Body.Close()
 	return ok("GitHub", "reachable")

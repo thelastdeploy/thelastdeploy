@@ -101,6 +101,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.refreshState()
 		return m, nil
 
+	case workspaceLoadedMsg:
+		m.workspace.applyLoaded(msg)
+		return m, nil
+
 	case labExecDoneMsg:
 		m.refreshState()
 		m.screen = screenMenu
@@ -191,9 +195,9 @@ func (m model) handleMenuSelection(sel string) (tea.Model, tea.Cmd) {
 		m.screen = screenExplorer
 		return m, nil
 	case "workspace":
-		m.workspace.load(m.cfg)
+		cmd := m.workspace.beginLoad(m.cfg)
 		m.screen = screenWorkspace
-		return m, nil
+		return m, cmd
 	case "check":
 		return m.startCaptured("Check Solution", m.handlers.Check)
 	case "stop":
@@ -243,14 +247,15 @@ func (m model) View() string {
 	w := max(30, m.width)
 	h := max(10, m.height)
 
-	header := renderHeaderBar(w, m.cfg.Username, m.cfg.ActiveOrg, m.activeLab)
+	isLoggedIn := m.cfg.AuthToken != ""
+	header := renderHeaderBar(w, isLoggedIn, m.cfg.Username, m.cfg.ActiveOrg, m.activeLab)
 	footer := m.renderFooter(w)
 	bodyHeight := max(4, h-4)
 
 	var body string
 	switch m.screen {
 	case screenMenu:
-		body = m.menu.view(w, bodyHeight, m.currentWorkspaceLabel(), m.activeLab, m.modCount, m.labCount)
+		body = m.menu.view(w, bodyHeight, isLoggedIn, m.currentWorkspaceLabel(), m.activeLab, m.modCount, m.labCount)
 		if m.errMsg != "" {
 			body += "\n" + ui.Danger.Render("  "+m.errMsg)
 		} else if m.statusMsg != "" {

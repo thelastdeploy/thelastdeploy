@@ -109,4 +109,3 @@ func printLabsForModule(baseDir string, mod *cache.Module) error {
 	fmt.Printf("%s %s\n\n", ui.Muted.Render("Next:"), ui.Accent.Render("tld start <lab-id>"))
 	return nil
 }
-

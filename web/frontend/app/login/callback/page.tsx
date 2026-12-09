@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
+import { buildOrgHandoffUrl } from "@/lib/api/client";
 import Link from "next/link";
 
 function CallbackContent() {
@@ -26,7 +27,26 @@ function CallbackContent() {
         const { access_token, device_key } = await api.loginWithGitHub(authCode);
         if (isMounted) {
           await login(access_token, device_key);
-          router.push("/dashboard");
+          let targetSlug = api.getSelectedOrg() || "tld";
+          try {
+            const orgs = await api.getOrganizations();
+            if (orgs && orgs.length > 1 && targetSlug === "tld") {
+              router.push("/select-org");
+              return;
+            }
+            if (orgs && orgs.length === 1) {
+              targetSlug = orgs[0].slug;
+            }
+          } catch {
+            // Fall back to current selected org
+          }
+          api.setSelectedOrg(targetSlug);
+          const targetUrl = buildOrgHandoffUrl(targetSlug, "/dashboard");
+          if (typeof window !== "undefined" && !targetUrl.startsWith(window.location.origin + "/")) {
+            window.location.href = targetUrl;
+          } else {
+            router.push("/dashboard");
+          }
         }
       } catch (err: unknown) {
         if (isMounted) {

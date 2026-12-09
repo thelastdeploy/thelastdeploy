@@ -6,9 +6,10 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, or_, update
+from sqlalchemy import func, select, or_, update
 from app.config import settings
 from app.core import get_db, get_current_user, get_optional_session
+from app.core.rate_limit import rate_limit
 from app.models import User, CLIDeviceAuth, UserSession, Organization, OrganizationMembership, Role
 from app.auth import hash_password, verify_password, ensure_utc, hash_token
 from app.onboarding.service import extract_subdomain_org_slug
@@ -36,7 +37,12 @@ from app.services.auth.session import create_user_session as _create_session
 router = APIRouter()
 
 
-@router.post("/register", response_model=MessageResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=MessageResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("register", max_requests=10, window_seconds=60))],
+)
 async def register(
     body: RegisterRequest,
     background_tasks: BackgroundTasks,
@@ -44,7 +50,10 @@ async def register(
     db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(
-        select(User).where((User.email == body.email) | (User.username == body.username))
+        select(User).where(
+            (func.lower(User.email) == body.email.strip().lower())
+            | (func.lower(User.username) == body.username.strip().lower())
+        )
     )
     existing = result.scalar_one_or_none()
     if existing:
@@ -82,6 +91,12 @@ async def register(
         target_org = await db.scalar(select(Organization).where(Organization.slug == org_slug_header.strip()))
     elif subdomain_slug:
         target_org = await db.scalar(select(Organization).where(Organization.slug == subdomain_slug))
+
+    if target_org and target_org.status == "suspended":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This organization is currently suspended and cannot accept new registrations.",
+        )
 
     if not target_org or target_org.type == "platform":
         # Root / Platform Registration (thelastdeploy.com)
@@ -133,14 +148,18 @@ async def check_username(username: str, db: AsyncSession = Depends(get_db)):
     normalized = username.strip()
     if len(normalized) < 3:
         return {"available": False, "detail": "Username must be at least 3 characters."}
-    result = await db.execute(select(User).where(User.username == normalized))
+    result = await db.execute(select(User).where(func.lower(User.username) == normalized.lower()))
     exists = result.scalar_one_or_none() is not None
     return {"available": not exists}
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(rate_limit("login", max_requests=15, window_seconds=60))],
+)
 async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(User).where(User.email == body.email))
+    result = await db.execute(select(User).where(func.lower(User.email) == body.email.strip().lower()))
     user = result.scalar_one_or_none()
 
     if user is None or not verify_password(body.password, user.password_hash):
@@ -159,7 +178,11 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
     return TokenResponse(access_token=token, device_key=session.device_key)
 
 
-@router.post("/verify-email", response_model=MessageResponse)
+@router.post(
+    "/verify-email",
+    response_model=MessageResponse,
+    dependencies=[Depends(rate_limit("verify-email", max_requests=15, window_seconds=60))],
+)
 async def verify_email(body: VerifyEmailRequest, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.verification_token == body.token))
     user = result.scalar_one_or_none()
@@ -185,13 +208,17 @@ async def verify_email(body: VerifyEmailRequest, db: AsyncSession = Depends(get_
     return MessageResponse(detail="Email verified successfully. You can now log in.")
 
 
-@router.post("/forgot-password", response_model=MessageResponse)
+@router.post(
+    "/forgot-password",
+    response_model=MessageResponse,
+    dependencies=[Depends(rate_limit("forgot-password", max_requests=5, window_seconds=60))],
+)
 async def forgot_password(
     body: ForgotPasswordRequest,
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
-    result = await db.execute(select(User).where(User.email == body.email))
+    result = await db.execute(select(User).where(func.lower(User.email) == body.email.strip().lower()))
     user = result.scalar_one_or_none()
 
     if user:
@@ -210,7 +237,11 @@ async def forgot_password(
     )
 
 
-@router.post("/reset-password", response_model=MessageResponse)
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    dependencies=[Depends(rate_limit("reset-password", max_requests=10, window_seconds=60))],
+)
 async def reset_password(body: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.reset_token == body.token))
     user = result.scalar_one_or_none()
@@ -248,13 +279,17 @@ async def reset_password(body: ResetPasswordRequest, db: AsyncSession = Depends(
     return MessageResponse(detail="Password has been reset successfully. You can now log in.")
 
 
-@router.post("/resend-verification", response_model=MessageResponse)
+@router.post(
+    "/resend-verification",
+    response_model=MessageResponse,
+    dependencies=[Depends(rate_limit("resend-verification", max_requests=5, window_seconds=60))],
+)
 async def resend_verification(
     body: ResendVerificationRequest,
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
-    result = await db.execute(select(User).where(User.email == body.email))
+    result = await db.execute(select(User).where(func.lower(User.email) == body.email.strip().lower()))
     user = result.scalar_one_or_none()
 
     if not user:
@@ -308,7 +343,11 @@ async def cli_device_code(db: AsyncSession = Depends(get_db)):
     )
 
 
-@router.post("/cli/authorize", response_model=MessageResponse)
+@router.post(
+    "/cli/authorize",
+    response_model=MessageResponse,
+    dependencies=[Depends(rate_limit("cli-authorize", max_requests=20, window_seconds=60))],
+)
 async def cli_authorize(
     body: CLIAuthorizeRequest,
     current_user: User = Depends(get_current_user),
@@ -361,7 +400,10 @@ async def cli_authorize(
     )
 
 
-@router.post("/cli/token")
+@router.post(
+    "/cli/token",
+    dependencies=[Depends(rate_limit("cli-token", max_requests=60, window_seconds=60))],
+)
 async def cli_token(body: CLITokenRequest, request: Request, db: AsyncSession = Depends(get_db)):
     dev_hash = hash_token(body.device_code)
     result = await db.execute(

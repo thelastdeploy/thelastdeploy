@@ -65,25 +65,26 @@ async def get_current_user(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
     sid = payload.get("sid")
-    if sid is not None:
-        try:
-            session_id = int(sid)
-            s_result = await db.execute(select(UserSession).where(UserSession.id == session_id))
-            user_session = s_result.scalar_one_or_none()
-            if user_session is None:
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session not found")
-            if user_session.revoked_at is not None:
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has been revoked")
-            if ensure_utc(user_session.expires_at) < datetime.now(timezone.utc):
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has expired")
+    if sid is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session")
+    try:
+        session_id = int(sid)
+        s_result = await db.execute(select(UserSession).where(UserSession.id == session_id))
+        user_session = s_result.scalar_one_or_none()
+        if user_session is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session not found")
+        if user_session.revoked_at is not None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has been revoked")
+        if ensure_utc(user_session.expires_at) < datetime.now(timezone.utc):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has expired")
 
-            user_session.last_used_at = datetime.now(timezone.utc)
-            db.add(user_session)
-            await db.commit()
-        except HTTPException:
-            raise
-        except Exception:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session")
+        user_session.last_used_at = datetime.now(timezone.utc)
+        db.add(user_session)
+        await db.commit()
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session")
 
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()

@@ -64,13 +64,15 @@ export function setToken(token: string): void {
   if (typeof window === "undefined") return;
   localStorage.setItem("token", token);
   const maxAge = 60 * 60 * 24 * 7;
-  document.cookie = `tld_token=${encodeURIComponent(token)}; path=/; max-age=${maxAge}; SameSite=Lax${getCookieDomain()}`;
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `tld_token=${encodeURIComponent(token)}; path=/; max-age=${maxAge}; SameSite=Lax${secure}${getCookieDomain()}`;
 }
 
 export function clearToken(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem("token");
-  document.cookie = `tld_token=; path=/; max-age=0; SameSite=Lax${getCookieDomain()}`;
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `tld_token=; path=/; max-age=0; SameSite=Lax${secure}${getCookieDomain()}`;
 }
 
 export function getStoredSelectedOrg(): string | null {
