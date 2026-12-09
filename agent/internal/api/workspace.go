@@ -36,10 +36,15 @@ func HasPermission(org *OrganizationItem, perm string) bool {
 
 // ListOrganizations fetches all workspaces the authenticated user belongs to.
 func ListOrganizations(cfg *config.Config) ([]OrganizationItem, error) {
+	return ListOrganizationsWithTimeout(cfg, 10*time.Second)
+}
+
+// ListOrganizationsWithTimeout fetches all workspaces with a custom HTTP timeout.
+func ListOrganizationsWithTimeout(cfg *config.Config, timeout time.Duration) ([]OrganizationItem, error) {
 	if cfg == nil || cfg.AuthToken == "" {
 		return nil, fmt.Errorf("not authenticated")
 	}
-	client := NewClient(cfg, 10*time.Second)
+	client := NewClient(cfg, timeout)
 	var orgs []OrganizationItem
 	code, body, err := client.GetJSON("/organizations", &orgs)
 	if err != nil {
@@ -53,7 +58,12 @@ func ListOrganizations(cfg *config.Config) ([]OrganizationItem, error) {
 
 // ResolveActiveWorkspace returns the OrganizationItem matching cfg.ActiveOrgSlug().
 func ResolveActiveWorkspace(cfg *config.Config) (*OrganizationItem, error) {
-	orgs, err := ListOrganizations(cfg)
+	return ResolveActiveWorkspaceWithTimeout(cfg, 10*time.Second)
+}
+
+// ResolveActiveWorkspaceWithTimeout resolves the active workspace with a custom HTTP timeout.
+func ResolveActiveWorkspaceWithTimeout(cfg *config.Config, timeout time.Duration) (*OrganizationItem, error) {
+	orgs, err := ListOrganizationsWithTimeout(cfg, timeout)
 	if err != nil {
 		return nil, err
 	}
@@ -63,10 +73,12 @@ func ResolveActiveWorkspace(cfg *config.Config) (*OrganizationItem, error) {
 			return &orgs[i], nil
 		}
 	}
-	for i := range orgs {
-		if orgs[i].IsPlatform || orgs[i].Type == "platform" || orgs[i].Slug == "tld" {
-			return &orgs[i], nil
+	if cfg.ActiveOrg == "" {
+		for i := range orgs {
+			if orgs[i].IsPlatform || orgs[i].Type == "platform" || orgs[i].Slug == "tld" {
+				return &orgs[i], nil
+			}
 		}
 	}
-	return nil, fmt.Errorf("active workspace '%s' not found", activeSlug)
+	return nil, fmt.Errorf("active workspace '%s' not found in your memberships — run 'tld workspace' to switch", activeSlug)
 }

@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import has_org_permission, has_platform_permission, is_user_platform_admin
+from app.onboarding.service import extract_subdomain_org_slug
 from app.hashing import compute_lab_hash, compute_module_hash, compute_section_hash
 from app.models import (
     Cohort,
@@ -44,22 +45,32 @@ async def get_visible_org_ids(request: Request, db: AsyncSession, current_user: 
     """
     org_slug = request.headers.get("x-organization-slug") or request.headers.get("x-organization")
     org_id_hdr = request.headers.get("x-organization-id")
+    if not org_slug and not org_id_hdr:
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host") or ""
+        org_slug = extract_subdomain_org_slug(host)
 
     platform_org_id = await db.scalar(select(Organization.id).where(Organization.type == "platform"))
 
     target_org_id = None
+    explicit_org_requested = bool(org_slug or org_id_hdr)
     if org_slug:
-        matched_id = await db.scalar(select(Organization.id).where(Organization.slug == org_slug.strip()))
-        if matched_id:
-            target_org_id = matched_id
+        org_obj = await db.scalar(select(Organization).where(Organization.slug == org_slug.strip()))
+        if not org_obj:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found.")
+        if org_obj.status == "suspended":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Organization is suspended.")
+        target_org_id = org_obj.id
     elif org_id_hdr:
         try:
             target_id = int(org_id_hdr)
-            exists = await db.scalar(select(Organization.id).where(Organization.id == target_id))
-            if exists:
-                target_org_id = target_id
         except (ValueError, TypeError):
-            pass
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid X-Organization-Id header.")
+        org_obj = await db.scalar(select(Organization).where(Organization.id == target_id))
+        if not org_obj:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found.")
+        if org_obj.status == "suspended":
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Organization is suspended.")
+        target_org_id = org_obj.id
     elif current_user:
         primary_membership = (
             await db.execute(
@@ -68,6 +79,7 @@ async def get_visible_org_ids(request: Request, db: AsyncSession, current_user: 
                 .where(
                     OrganizationMembership.user_id == current_user.id,
                     OrganizationMembership.status == "active",
+                    Organization.status != "suspended",
                     Organization.type != "platform",
                 )
                 .order_by(OrganizationMembership.created_at.asc())
@@ -95,6 +107,10 @@ async def get_visible_org_ids(request: Request, db: AsyncSession, current_user: 
                 is_authorized = True
         if is_authorized:
             return [target_org_id]
+        if explicit_org_requested:
+            if not current_user:
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required for organization workspace.")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not a member of this organization.")
         return [platform_org_id] if platform_org_id else []
 
     if target_org_id:
@@ -192,11 +208,18 @@ async def export_module_for_pull_service(module_id: str, db: AsyncSession) -> Mo
     if not platform_org:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Platform organization not configured.")
 
-    module = (await db.execute(select(Module).where(Module.id == module_id))).scalar_one_or_none()
+    module = (
+        await db.execute(
+            select(Module).where(
+                Module.id == module_id,
+                Module.owner_organization_id == platform_org.id,
+            )
+        )
+    ).scalar_one_or_none()
     if not module:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Module '{module_id}' not found.")
 
-    if module.owner_organization_id != platform_org.id or module.status != "verified":
+    if module.status != "verified":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only official verified TLD curriculum modules can be pulled for customization.",
@@ -205,14 +228,28 @@ async def export_module_for_pull_service(module_id: str, db: AsyncSession) -> Mo
     sec_ids = module.sections or []
     sections: list[Section] = []
     if sec_ids:
-        sec_rows = (await db.execute(select(Section).where(Section.id.in_(sec_ids)))).scalars().all()
+        sec_rows = (
+            await db.execute(
+                select(Section).where(
+                    Section.id.in_(sec_ids),
+                    Section.owner_organization_id == platform_org.id,
+                )
+            )
+        ).scalars().all()
         sec_map = {s.id: s for s in sec_rows}
         sections = [sec_map[sid] for sid in sec_ids if sid in sec_map]
 
     all_lab_ids = [lid for s in sections for lid in (s.labs or [])]
     lab_map: dict[str, Lab] = {}
     if all_lab_ids:
-        lab_rows = (await db.execute(select(Lab).where(Lab.id.in_(all_lab_ids)))).scalars().all()
+        lab_rows = (
+            await db.execute(
+                select(Lab).where(
+                    Lab.id.in_(all_lab_ids),
+                    Lab.owner_organization_id == platform_org.id,
+                )
+            )
+        ).scalars().all()
         lab_map = {l.id: l for l in lab_rows}
 
     raw_mod_yaml = (

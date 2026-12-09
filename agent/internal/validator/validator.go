@@ -111,11 +111,16 @@ func Run(labID, sectionID, scriptPath, deviceKeyPath string) (*Result, error) {
 	labDir := filepath.Dir(scriptPath)
 
 	if strings.HasSuffix(scriptPath, ".py") {
-		pythonBin, err := GetPythonInterpreter(labDir)
-		if err != nil {
-			return nil, fmt.Errorf("python environment error: %w", err)
+		reqPath := filepath.Join(labDir, "requirements.txt")
+		if _, err := os.Stat(reqPath); err == nil {
+			pythonBin, err := GetPythonInterpreter(labDir)
+			if err != nil {
+				return nil, fmt.Errorf("python environment error: %w", err)
+			}
+			cmd = exec.Command(pythonBin, scriptPath)
+		} else {
+			cmd = exec.Command("python3", scriptPath)
 		}
-		cmd = exec.Command(pythonBin, scriptPath)
 	} else {
 		cmd = exec.Command("/bin/bash", scriptPath)
 	}

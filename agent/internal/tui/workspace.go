@@ -10,34 +10,44 @@ import (
 	"github.com/thelastdeploy/agent/internal/ui"
 )
 
-type workspaceModel struct {
-	orgs   []api.OrganizationItem
-	active string
-	cursor int
-	errMsg string
-	loaded bool
+type workspaceLoadedMsg struct {
+	orgs []api.OrganizationItem
+	err  error
 }
 
-func (w *workspaceModel) load(cfg *config.Config) {
-	w.active = cfg.ActiveOrg
-	if w.active == "" {
-		w.active = "tld"
-	}
+type workspaceModel struct {
+	orgs    []api.OrganizationItem
+	active  string
+	cursor  int
+	errMsg  string
+	loading bool
+}
+
+func (w *workspaceModel) beginLoad(cfg *config.Config) tea.Cmd {
+	w.active = cfg.ActiveOrgSlug()
+	w.errMsg = ""
+	w.orgs = nil
 	if cfg.AuthToken == "" {
 		w.errMsg = "Not logged in. Run 'tld login' first."
-		w.loaded = true
+		w.loading = false
+		return nil
+	}
+	w.loading = true
+	return func() tea.Msg {
+		orgs, err := api.ListOrganizations(cfg)
+		return workspaceLoadedMsg{orgs: orgs, err: err}
+	}
+}
+
+func (w *workspaceModel) applyLoaded(msg workspaceLoadedMsg) {
+	w.loading = false
+	if msg.err != nil {
+		w.errMsg = msg.err.Error()
 		return
 	}
-	orgs, err := api.ListOrganizations(cfg)
-	if err != nil {
-		w.errMsg = err.Error()
-		w.loaded = true
-		return
-	}
-	w.orgs = orgs
+	w.orgs = msg.orgs
 	w.errMsg = ""
-	w.loaded = true
-	for i, o := range orgs {
+	for i, o := range w.orgs {
 		if o.Slug == w.active {
 			w.cursor = i
 			break
@@ -51,15 +61,15 @@ func (w *workspaceModel) handleKey(msg tea.KeyMsg) (bool, string) {
 	case "esc", "left", "h", "backspace":
 		return true, ""
 	case "up", "k":
-		if w.cursor > 0 {
+		if !w.loading && w.cursor > 0 {
 			w.cursor--
 		}
 	case "down", "j":
-		if w.cursor < len(w.orgs)-1 {
+		if !w.loading && w.cursor < len(w.orgs)-1 {
 			w.cursor++
 		}
 	case "enter":
-		if w.cursor >= 0 && w.cursor < len(w.orgs) {
+		if !w.loading && w.cursor >= 0 && w.cursor < len(w.orgs) {
 			return true, w.orgs[w.cursor].Slug
 		}
 	}
@@ -68,19 +78,24 @@ func (w *workspaceModel) handleKey(msg tea.KeyMsg) (bool, string) {
 
 func (w workspaceModel) view(width int) string {
 	var b strings.Builder
-	b.WriteString(breadcrumbStyle.Render("Home › Switch Workspace") + "  " +
-		ui.Muted.Render(fmt.Sprintf("[%d available]", len(w.orgs))) + "\n")
+	title := breadcrumbStyle.Render("Home › Switch Workspace")
+	if !w.loading && w.errMsg == "" {
+		title += "  " + ui.Muted.Render(fmt.Sprintf("[%d available]", len(w.orgs)))
+	}
+	b.WriteString(title + "\n")
+
+	if w.loading {
+		b.WriteString(wrapPanel(width, "\n  "+ui.Accent.Render("Loading workspaces...")+"\n"))
+		return b.String()
+	}
 
 	if w.errMsg != "" {
-		b.WriteString(ui.Divider(max(20, width-2)) + "\n")
-		b.WriteString(ui.Warning.Render("  "+w.errMsg) + "\n")
-		b.WriteString(ui.Muted.Render("  Press Esc or Backspace to return.") + "\n")
+		b.WriteString(wrapPanel(width, "  "+ui.Warning.Render(w.errMsg)+"\n  "+ui.Muted.Render("Press Esc or Backspace to return.")))
 		return b.String()
 	}
 
 	if len(w.orgs) == 0 {
-		b.WriteString(ui.Divider(max(20, width-2)) + "\n")
-		b.WriteString(ui.Muted.Render("  No workspaces available.") + "\n")
+		b.WriteString(wrapPanel(width, "  "+ui.Muted.Render("No workspaces available.")))
 		return b.String()
 	}
 

@@ -30,11 +30,3 @@ components:
       - "landing/**"
     deployment: "vercel"
     working_directory: "landing"
-
-  challenges:
-    description: "Challenge Modules"
-    paths:
-      - "challenges/**"
-      - "web/backend/seed/**"
-    deployment: "database-seed"
-    working_directory: "web/backend"

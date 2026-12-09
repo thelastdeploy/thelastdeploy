@@ -3,7 +3,7 @@
 import secrets
 import httpx
 from fastapi import HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import hash_password
@@ -21,11 +21,13 @@ async def _provision_oauth_user(
     request: Request,
 ) -> TokenResponse:
     """Find or create a verified user for OAuth login, ensure platform membership, and issue a session."""
-    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    user = (await db.execute(select(User).where(func.lower(User.email) == email.strip().lower()))).scalar_one_or_none()
 
     if not user:
         final_username = suggested_username
-        username_check = await db.execute(select(User).where(User.username == final_username))
+        username_check = await db.execute(
+            select(User).where(func.lower(User.username) == final_username.strip().lower())
+        )
         if username_check.scalar_one_or_none():
             final_username = f"{final_username}_{secrets.token_hex(3).lower()}"
 
@@ -113,11 +115,11 @@ async def authenticate_github_user(
                     (e["email"] for e in emails_data if e.get("primary") and e.get("verified")),
                     None,
                 )
-                if primary_verified:
-                    email = primary_verified
-                else:
-                    primary = next((e["email"] for e in emails_data if e.get("primary")), None)
-                    email = primary or (emails_data[0]["email"] if emails_data else None)
+                any_verified = next(
+                    (e["email"] for e in emails_data if e.get("verified")),
+                    None,
+                )
+                email = primary_verified or any_verified
 
         if not email:
             raise HTTPException(

@@ -24,6 +24,8 @@ func runLogout(args []string) error {
 	_, _, _ = api.NewClient(cfg, 5*time.Second).PostJSON("/logout", nil)
 
 	cfg.AuthToken = ""
+	cfg.Username = ""
+	cfg.ActiveOrg = ""
 	if err := config.Save(cfg); err != nil {
 		return fmt.Errorf("save config: %w", err)
 	}

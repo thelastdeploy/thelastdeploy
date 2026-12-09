@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"golang.org/x/term"
 
@@ -138,7 +139,7 @@ func printUsage() {
 	showPublish := false
 	showPull := false
 	if cfg, err := config.Load(); err == nil && cfg.AuthToken != "" {
-		if ws, err := api.ResolveActiveWorkspace(cfg); err == nil && api.HasPermission(ws, "content.publish") {
+		if ws, err := api.ResolveActiveWorkspaceWithTimeout(cfg, 800*time.Millisecond); err == nil && api.HasPermission(ws, "content.publish") {
 			showPublish = true
 			if ws.Type != "platform" && !ws.IsPlatform && ws.Slug != "tld" {
 				showPull = true

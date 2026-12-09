@@ -4,6 +4,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { Terminal, ShieldCheck, XCircle, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,6 @@ function CliVerifyContent() {
   const [status, setStatus] = useState<"idle" | "authorizing" | "success" | "denied" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
 
-  // Redirect to login if user is not authenticated
   useEffect(() => {
     if (!loading && !user) {
       const currentQuery = typeof window !== "undefined" ? window.location.search : "";
@@ -28,7 +28,6 @@ function CliVerifyContent() {
     }
   }, [user, loading, router]);
 
-  // Pre-fill userCode if code changes in URL
   useEffect(() => {
     if (codeFromUrl) {
       setUserCode(codeFromUrl);
@@ -70,92 +69,81 @@ function CliVerifyContent() {
 
   if (loading || !user) {
     return (
-      <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
-        <div className="flex flex-col items-center space-y-4">
-          <div className="w-12 h-12 border-4 border-[var(--accent-primary)] border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-muted-foreground text-sm">Preparing CLI verification...</p>
+      <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4">
+        <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)]" />
+          <span>Preparing CLI verification...</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4 transition-colors duration-300">
-      <div className="w-full max-w-md bg-card border border-border p-8 rounded-2xl shadow-xl space-y-6">
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-5 bg-[var(--accent-primary)] mx-auto">
-            <span className="text-black font-black text-xl">T</span>
+    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center px-4 py-12">
+      <div className="w-full max-w-md border border-border bg-card rounded-none divide-y divide-border">
+        {/* Header */}
+        <div className="p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 border border-border bg-muted/40 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+              <Terminal className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+              <span>Device Auth</span>
+            </div>
+            <span className="font-mono text-xs text-muted-foreground truncate max-w-[180px]">
+              @{user.username}
+            </span>
           </div>
-          <h1 className="text-2xl font-black text-foreground">CLI Authorization</h1>
-          <p className="text-muted-foreground text-sm mt-2">
-            Authorize your local **tld** agent to sync labs and run validators on your behalf.
-          </p>
+
+          <div>
+            <h1 className="text-2xl font-black tracking-tight text-foreground">CLI Authorization</h1>
+            <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
+              Authorize your local{" "}
+              <code className="px-1.5 py-0.5 border border-border bg-muted/50 font-mono text-xs text-foreground">
+                tld
+              </code>{" "}
+              agent to sync labs and submit validated results on your behalf.
+            </p>
+          </div>
         </div>
 
+        {/* Body */}
         {status === "success" ? (
-          <div className="text-center space-y-5 py-4">
-            <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20 text-emerald-500 animate-pulse">
-              <svg
-                className="w-8 h-8"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2.5}
-                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                />
-              </svg>
+          <div className="p-6 space-y-5">
+            <div className="flex items-start gap-3 p-4 border border-[var(--accent-primary)]/30 bg-[var(--accent-primary)]/5">
+              <ShieldCheck className="w-5 h-5 text-[var(--accent-primary)] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h2 className="text-sm font-bold text-foreground">Authorization Granted</h2>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {message || "The CLI agent is now paired with your The Last Deploy account."}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-foreground">Authorization Granted</h2>
-              <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                {message || "The CLI agent has been successfully paired with your DevLab account."}
-              </p>
-              <p className="text-xs text-[var(--accent-primary)] font-semibold mt-4">
-                You can now safely close this tab and return to your terminal.
-              </p>
-            </div>
+            <p className="font-mono text-xs text-[var(--accent-primary)]">
+              You can now close this tab and return to your terminal.
+            </p>
           </div>
         ) : status === "denied" ? (
-          <div className="text-center space-y-5 py-4">
-            <div className="w-16 h-16 mx-auto rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20 text-red-500">
-              <svg
-                className="w-8 h-8"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2.5}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
+          <div className="p-6 space-y-5">
+            <div className="flex items-start gap-3 p-4 border border-red-500/30 bg-red-500/5">
+              <XCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h2 className="text-sm font-bold text-foreground">Authorization Denied</h2>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {message || "CLI authorization was declined."}
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-bold text-foreground">Authorization Denied</h2>
-              <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                {message || "CLI authorization was declined."}
-              </p>
-              <p className="text-xs text-muted-foreground mt-4">
-                You can safely close this tab and return to your terminal.
-              </p>
-            </div>
+            <p className="font-mono text-xs text-muted-foreground">
+              You can safely close this tab and return to your terminal.
+            </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
+          <form onSubmit={handleSubmit} className="divide-y divide-border">
+            <div className="p-6 space-y-3">
               <Label
                 htmlFor="userCode"
-                className="text-muted-foreground/80 text-xs font-semibold uppercase tracking-wider block text-center"
+                className="font-mono text-[11px] font-semibold uppercase tracking-widest text-muted-foreground block"
               >
-                Enter User Code
+                Verification Code
               </Label>
               <Input
                 id="userCode"
@@ -165,29 +153,29 @@ function CliVerifyContent() {
                 onChange={(e) => setUserCode(e.target.value)}
                 required
                 disabled={status === "authorizing"}
-                className="bg-card border-border text-foreground placeholder:text-muted-foreground/45 h-14 rounded-xl text-center text-xl font-bold tracking-widest uppercase focus:border-[var(--accent-primary)] focus:ring-0 w-full"
+                className="bg-background border-border text-foreground placeholder:text-muted-foreground/45 h-14 rounded-none text-center font-mono text-2xl font-bold tracking-[0.22em] uppercase focus:border-[var(--accent-primary)] focus-visible:ring-0 w-full"
               />
+
+              {status === "error" && message && (
+                <div className="text-xs font-mono text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/25 px-3 py-2.5 rounded-none">
+                  {message}
+                </div>
+              )}
             </div>
 
-            {status === "error" && message && (
-              <div className="text-sm text-red-500 bg-red-500/10 border border-red-500/20 px-4 py-3 rounded-xl text-center">
-                {message}
-              </div>
-            )}
-
-            <div className="flex items-center gap-3 pt-2">
+            <div className="grid grid-cols-2 divide-x divide-border">
               <button
                 type="button"
                 onClick={handleDeny}
                 disabled={status === "authorizing" || !userCode.trim()}
-                className="flex-1 h-12 rounded-xl font-bold border border-border hover:bg-muted text-foreground transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-12 rounded-none font-mono text-xs font-semibold uppercase tracking-wider text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Deny
               </button>
               <button
                 type="submit"
                 disabled={status === "authorizing" || !userCode.trim()}
-                className="flex-1 h-12 rounded-xl font-bold text-background bg-[var(--accent-primary)] hover:opacity-90 hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed transition-all text-white dark:text-black cursor-pointer shadow-sm shadow-[rgba(var(--accent-primary-rgb),0.1)]"
+                className="h-12 rounded-none font-mono text-xs font-bold uppercase tracking-wider bg-[var(--accent-primary)] text-white dark:text-black hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {status === "authorizing" ? "Authorizing..." : "Authorize CLI"}
               </button>
@@ -204,7 +192,9 @@ export default function CliVerifyPage() {
     <Suspense
       fallback={
         <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
-          <div className="text-muted-foreground animate-pulse text-sm">Loading page...</div>
+          <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground animate-pulse">
+            Loading verification...
+          </div>
         </div>
       }
     >

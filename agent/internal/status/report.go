@@ -115,4 +115,3 @@ func fetchUsername(cfg *config.Config) string {
 	}
 	return me.Username
 }
-

@@ -3,7 +3,7 @@
 import secrets
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
+from sqlalchemy import select, func, delete
 from app.dependencies import get_db, get_current_user, is_user_maintainer, is_user_platform_admin, has_platform_permission
 from app.models import User, LabProgress, SectionProgress, PlatformPermission, PlatformUserPermission, Organization, OrganizationMembership
 from app.schemas import MeResponse, ProfileUpdateRequest, PasswordUpdateRequest, MessageResponse
@@ -63,20 +63,20 @@ async def get_me(
     org_slug = request.headers.get("x-organization-slug") or request.headers.get("x-organization")
     org_id_hdr = request.headers.get("x-organization-id")
 
-    mem_stmt = select(OrganizationMembership).join(Organization)
+    mem_stmt = select(OrganizationMembership).join(Organization).where(
+        OrganizationMembership.user_id == current_user.id,
+        OrganizationMembership.status != "removed",
+    )
     if org_slug:
-        mem_stmt = mem_stmt.where(Organization.slug == org_slug.strip(), OrganizationMembership.user_id == current_user.id)
+        mem_stmt = mem_stmt.where(Organization.slug == org_slug.strip())
     elif org_id_hdr:
         try:
-            mem_stmt = mem_stmt.where(Organization.id == int(org_id_hdr), OrganizationMembership.user_id == current_user.id)
+            mem_stmt = mem_stmt.where(Organization.id == int(org_id_hdr))
         except (ValueError, TypeError):
-            pass
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid X-Organization-Id header")
     else:
         # Default to TLD platform organization membership or first active membership
-        mem_stmt = mem_stmt.where(
-            OrganizationMembership.user_id == current_user.id,
-            OrganizationMembership.status != "removed",
-        ).order_by((Organization.type == "platform").desc(), OrganizationMembership.created_at.asc())
+        mem_stmt = mem_stmt.order_by((Organization.type == "platform").desc(), OrganizationMembership.created_at.asc())
 
     active_membership = (await db.execute(mem_stmt)).scalars().first()
     active_xp = int(active_membership.total_xp) if active_membership else 0
@@ -106,9 +106,9 @@ async def update_profile(
 ):
     email_changed = False
     
-    if body.username and body.username != current_user.username:
+    if body.username and body.username.lower() != current_user.username.lower():
         # Check conflict
-        result = await db.execute(select(User).where(User.username == body.username))
+        result = await db.execute(select(User).where(func.lower(User.username) == body.username.strip().lower()))
         if result.scalar_one_or_none():
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -116,9 +116,9 @@ async def update_profile(
             )
         current_user.username = body.username
 
-    if body.email and body.email != current_user.email:
+    if body.email and body.email.lower() != current_user.email.lower():
         # Check conflict
-        result = await db.execute(select(User).where(User.email == body.email))
+        result = await db.execute(select(User).where(func.lower(User.email) == body.email.strip().lower()))
         if result.scalar_one_or_none():
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,

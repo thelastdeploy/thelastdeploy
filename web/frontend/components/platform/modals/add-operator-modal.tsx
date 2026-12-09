@@ -27,8 +27,9 @@ export function AddOperatorModal({ isOpen, onClose, onSubmit }: AddOperatorModal
       await onSubmit(identity.trim());
       setIdentity("");
       onClose();
-    } catch (err: any) {
-      alert("Error adding operator: " + err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Unknown error";
+      alert("Error adding operator: " + msg);
     } finally {
       setLoading(false);
     }
@@ -40,7 +41,7 @@ export function AddOperatorModal({ isOpen, onClose, onSubmit }: AddOperatorModal
         <div className="p-6 pb-3">
           <h2 className="text-base font-bold text-foreground">Add Platform User</h2>
           <p className="text-xs text-muted-foreground mt-1">
-            Enter an existing user's username or email. They will initially be provisioned with standard platform viewer access (<code>analytics.view</code>, <code>users.view</code>).
+            Enter an existing user&apos;s username or email. They will initially be provisioned with standard platform viewer access (<code>analytics.view</code>, <code>users.view</code>).
           </p>
         </div>
         <form onSubmit={handleSubmit}>

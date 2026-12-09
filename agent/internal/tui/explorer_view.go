@@ -225,4 +225,3 @@ func (e explorerModel) renderPreview(w int) string {
 	}
 	return ""
 }
-

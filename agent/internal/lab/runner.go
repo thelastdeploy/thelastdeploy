@@ -54,7 +54,7 @@ func Start(lab *cache.Lab) error {
 		fmt.Printf("  ✓ Using local image %s\n", instanceSpec.Image)
 	} else {
 		if err := eng.Pull(ctx, instanceSpec.Image); err != nil {
-			fmt.Fprintf(os.Stderr, "  info: using local image: %v\n", err)
+			fmt.Fprintf(os.Stderr, "  [warn] failed to pull image %s: %v\n", instanceSpec.Image, err)
 		}
 	}
 
@@ -211,8 +211,8 @@ func injectInContainerTLD(ctx context.Context, eng *docker.DockerEngine, contain
 			containerAPIBaseURL = strings.Replace(containerAPIBaseURL, "localhost", "host.docker.internal", 1)
 			containerAPIBaseURL = strings.Replace(containerAPIBaseURL, "127.0.0.1", "host.docker.internal", 1)
 		}
-		containerCfg := fmt.Sprintf("# In-container TLD config\nenvironment: %s\napi_base_url: %s\ndevice_key_path: /root/.tld/device.key\nchallenges_dir: /tld/challenges\nchallenges_repo: %s\nauth_token: %s\nusername: %s\n",
-			cfg.Environment, containerAPIBaseURL, cfg.ChallengesRepo, cfg.AuthToken, cfg.Username)
+		containerCfg := fmt.Sprintf("# In-container TLD config\nenvironment: %s\napi_base_url: %s\ndevice_key_path: /root/.tld/device.key\nchallenges_dir: /tld/challenges\nauth_token: %s\nusername: %s\nactive_org: %s\n",
+			cfg.Environment, containerAPIBaseURL, cfg.AuthToken, cfg.Username, cfg.ActiveOrgSlug())
 
 		if tmpCfgFile, err := os.CreateTemp("", "tld-cfg-*.yaml"); err == nil {
 			tmpCfgPath := tmpCfgFile.Name()
@@ -282,7 +282,7 @@ func stageLabWorkspace(ctx context.Context, eng *docker.DockerEngine, containerI
 		// Skip CLI metadata and validator files
 		if name == "lab.yaml" || name == "lab.json" ||
 			name == "validator.sh" || name == "validator.py" ||
-			name == ".DS_Store" {
+			name == "cleanup.sh" || name == ".DS_Store" {
 			continue
 		}
 

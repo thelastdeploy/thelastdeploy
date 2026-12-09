@@ -6,6 +6,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
+import { buildOrgHandoffUrl } from "@/lib/api/client";
 import { OrganizationMembershipInfo } from "@/lib/types";
 import { Building2, GraduationCap, Globe, Layers } from "lucide-react";
 
@@ -46,7 +47,12 @@ export default function SelectOrgPage() {
   const handleSelectOrg = (slug: string) => {
     api.setSelectedOrg(slug);
     setSelectedSlug(slug);
-    router.push("/dashboard");
+    const targetUrl = buildOrgHandoffUrl(slug, "/dashboard");
+    if (typeof window !== "undefined" && !targetUrl.startsWith(window.location.origin + "/")) {
+      window.location.href = targetUrl;
+    } else {
+      router.push("/dashboard");
+    }
   };
 
   const sortedOrgs = useMemo(() => {

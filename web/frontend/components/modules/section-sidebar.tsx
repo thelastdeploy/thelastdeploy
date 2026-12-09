@@ -32,7 +32,9 @@ function getCliDocsUrl(): string {
   }
   if (
     typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+    (window.location.hostname === "localhost" ||
+      window.location.hostname.endsWith(".localhost") ||
+      window.location.hostname === "127.0.0.1")
   ) {
     return "http://localhost:9002/docs/getting-started/installation";
   }

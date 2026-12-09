@@ -9,14 +9,13 @@ import (
 )
 
 type Config struct {
-	APIBaseURL     string
-	DeviceKeyPath  string
-	ChallengesDir  string
-	AuthToken      string
-	Username       string
-	ActiveOrg      string
-	ChallengesRepo string
-	Environment    string // "production" or "local"
+	APIBaseURL    string
+	DeviceKeyPath string
+	ChallengesDir string
+	AuthToken     string
+	Username      string
+	ActiveOrg     string
+	Environment   string // "production" or "local"
 }
 
 var (
@@ -27,8 +26,6 @@ var (
 	// BuildEnvironment is the build environment name ("production" or "local"). Can be overridden via -ldflags.
 	BuildEnvironment = "production"
 )
-
-const defaultChallengesRepo = "thelastdeploy/thelastdeploy"
 
 func IsDevEnv(cfg *Config) bool {
 	if cfg == nil {
@@ -119,11 +116,10 @@ func defaults() *Config {
 	}
 
 	return &Config{
-		APIBaseURL:     baseURL,
-		DeviceKeyPath:  filepath.Join(dir, "device.key"),
-		ChallengesDir:  filepath.Join(dir, "challenges"),
-		ChallengesRepo: defaultChallengesRepo,
-		Environment:    mode,
+		APIBaseURL:    baseURL,
+		DeviceKeyPath: filepath.Join(dir, "device.key"),
+		ChallengesDir: filepath.Join(dir, "challenges"),
+		Environment:   mode,
 	}
 }
 
@@ -152,10 +148,6 @@ func parse(raw string) *Config {
 		case "challenges_dir":
 			if val != "" {
 				cfg.ChallengesDir = expandHome(val)
-			}
-		case "challenges_repo":
-			if val != "" {
-				cfg.ChallengesRepo = val
 			}
 		case "auth_token":
 			cfg.AuthToken = val
@@ -198,8 +190,8 @@ func write(path string, cfg *Config) error {
 	if cfg.ActiveOrg != "" {
 		orgLine = fmt.Sprintf("active_org: %s\n", strings.TrimSpace(cfg.ActiveOrg))
 	}
-	content := fmt.Sprintf("# The Last Deploy — agent configuration\n# Generated automatically on first run. Safe to edit.\nenvironment: %s\napi_base_url: %s\ndevice_key_path: %s\nchallenges_dir: %s\nchallenges_repo: %s\n%s%s%s",
-		cfg.Environment, cfg.APIBaseURL, cfg.DeviceKeyPath, cfg.ChallengesDir, cfg.ChallengesRepo, authLine, userLine, orgLine)
+	content := fmt.Sprintf("# The Last Deploy — agent configuration\n# Generated automatically on first run. Safe to edit.\nenvironment: %s\napi_base_url: %s\ndevice_key_path: %s\nchallenges_dir: %s\n%s%s%s",
+		cfg.Environment, cfg.APIBaseURL, cfg.DeviceKeyPath, cfg.ChallengesDir, authLine, userLine, orgLine)
 	return os.WriteFile(path, []byte(content), 0600)
 }
 

@@ -75,7 +75,7 @@ func (m *menuModel) handleKey(msg tea.KeyMsg) (selectedID string, handled bool) 
 	return "", false
 }
 
-func (m menuModel) view(width, height int, workspaceLabel, activeLab string, modCount, labCount int) string {
+func (m menuModel) view(width, height int, isLoggedIn bool, workspaceLabel, activeLab string, modCount, labCount int) string {
 	var b strings.Builder
 
 	cardW := max(28, width-4)
@@ -83,17 +83,27 @@ func (m menuModel) view(width, height int, workspaceLabel, activeLab string, mod
 	if activeLab != "" {
 		activeTxt = ui.Success.Render(activeLab)
 	}
+
+	var topLeftLabel, topLeftVal string
+	if isLoggedIn {
+		topLeftLabel = "Workspace:"
+		topLeftVal = ui.Accent.Render(ui.Truncate(workspaceLabel, max(12, cardW/2-12)))
+	} else {
+		topLeftLabel = "Auth:"
+		topLeftVal = ui.Warning.Render("Not logged in (press 'l')")
+	}
+
 	cardContent := fmt.Sprintf(
-		"%s %s   %s %s\n%s %d modules, %d labs   %s %s",
-		ui.Muted.Render("Workspace:"), ui.Accent.Render(ui.Truncate(workspaceLabel, max(12, cardW/2-12))),
+		"%s %s   %s %s\n%s %s, %s   %s %s",
+		ui.Muted.Render(topLeftLabel), topLeftVal,
 		ui.Muted.Render("Active Lab:"), activeTxt,
-		ui.Muted.Render("Synced:"), modCount, labCount,
+		ui.Muted.Render("Synced:"), ui.Plural(modCount, "module", "modules"), ui.Plural(labCount, "lab", "labs"),
 		ui.Muted.Render("Tip:"), ui.Muted.Render("Press '/' inside Browse to search"),
 	)
 	if width < 68 {
 		cardContent = fmt.Sprintf(
 			"%s %s\n%s %s · %s\n%s %s",
-			ui.Muted.Render("Workspace:"), ui.Accent.Render(ui.Truncate(workspaceLabel, cardW-12)),
+			ui.Muted.Render(topLeftLabel), topLeftVal,
 			ui.Muted.Render("Synced:"), ui.Plural(modCount, "module", "modules"), ui.Plural(labCount, "lab", "labs"),
 			ui.Muted.Render("Active:"), activeTxt,
 		)
