@@ -100,7 +100,7 @@ async def list_cohorts(
     if not organization:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found.")
 
-    if organization.type == "platform" and not include_inactive:
+    if organization.type == "platform" and not include_inactive and not current_user:
         stmt = select(Cohort).where(Cohort.organization_id == organization.id, Cohort.status == "active").order_by(Cohort.created_at.desc())
         cohorts = (await db.execute(stmt)).scalars().all()
         return [

@@ -55,12 +55,17 @@ async def track_anonymous_event(body: AnalyticsTrackRequest):
 @router.get("/organizations/{org_slug}/analytics/overview", response_model=AnalyticsOverviewResponse)
 async def get_org_analytics_overview(
     org_slug: str,
+    period: str = Query("30d", regex="^(7d|30d|90d|all|custom)$"),
+    start_date: datetime | None = Query(None),
+    end_date: datetime | None = Query(None),
     membership: OrganizationMembership = Depends(require_permission("analytics.view")),
     org_and_mem: tuple[Organization, OrganizationMembership] = Depends(get_current_organization),
     db: AsyncSession = Depends(get_db),
 ):
     org, _ = org_and_mem
-    return await AnalyticsServiceReporting.get_organization_overview(db, org)
+    return await AnalyticsServiceReporting.get_organization_overview(
+        db, org, period=period, start_date=start_date, end_date=end_date
+    )
 
 
 @router.get("/organizations/{org_slug}/analytics/trends", response_model=AnalyticsTrendsResponse)

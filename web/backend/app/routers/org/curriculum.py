@@ -68,7 +68,7 @@ async def list_organization_curriculum(
 ):
     """List all modules belonging to this organization's workspace catalog."""
     org = await _resolve_org_curriculum_access(
-        org_slug, current_user, db, ("content.view", "content.publish", "content.verify", "content.status.manage", "content.delete")
+        org_slug, current_user, db, ("content.view", "content.verify", "content.status.manage", "content.delete")
     )
 
     stmt = (

@@ -25,6 +25,19 @@ class AnalyticsOverviewResponse(BaseModel):
     learners_started: int
     learners_completed_lab: int
     learners_not_started: int
+    learners_completed_module: int = 0
+    dau: int = 0
+    wau: int = 0
+    mau: int = 0
+    stickiness_pct: float = 0.0
+    active_learners_in_period: int = 0
+    inactive_learners_14d: int = 0
+    lab_completions_in_period: int = 0
+    lab_completions_delta_pct: float | None = None
+    new_learners_in_period: int = 0
+    new_learners_delta_pct: float | None = None
+    xp_earned_in_period: int = 0
+    xp_earned_delta_pct: float | None = None
 
 
 class ActivityTrendPoint(BaseModel):
@@ -46,6 +59,7 @@ class AnalyticsTrendsResponse(BaseModel):
     xp_earned: list[XpTrendPoint]
     new_members: list[ActivityTrendPoint]
     new_learners: list[ActivityTrendPoint]
+    active_learners: list[ActivityTrendPoint] = []
 
 
 class CohortAnalyticsItem(BaseModel):
@@ -115,6 +129,22 @@ class ContentItemMetric(BaseModel):
     is_tld_owned: bool
     completions_count: int
     distinct_learners_count: int
+    total_labs: int = 0
+    completion_rate_pct: float = 0.0
+
+
+class TopicMetric(BaseModel):
+    topic: str
+    modules_count: int
+    completions_count: int
+    distinct_learners_count: int
+
+
+class DifficultyMetric(BaseModel):
+    difficulty: str
+    modules_count: int
+    completions_count: int
+    distinct_learners_count: int
 
 
 class ContentAnalyticsResponse(BaseModel):
@@ -128,6 +158,8 @@ class ContentAnalyticsResponse(BaseModel):
     unverified_lab_completions: int
     tld_owned_modules_count: int
     org_owned_modules_count: int
+    by_topic: list[TopicMetric] = []
+    by_difficulty: list[DifficultyMetric] = []
 
 
 class XpRangeDistribution(BaseModel):

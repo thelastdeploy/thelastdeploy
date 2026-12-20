@@ -23,7 +23,6 @@ export const WORKSPACE_MANAGEMENT_PERMISSIONS = [
   "learning_paths.view",
   "learning_paths.manage",
   "content.view",
-  "content.publish",
   "content.verify",
   "content.status.manage",
   "content.delete",
@@ -73,16 +72,18 @@ export function canManageWorkspace(
 }
 
 /** Check whether the caller can access a learner portal page (Modules, Paths, Cohorts).
- * Platform orgs (e.g. default 'tld') are always publicly accessible; non-platform orgs require portal.*.view. */
+ * Unauthenticated visitors can browse the platform org ('tld') publicly; authenticated users
+ * (including in 'tld') must hold the corresponding `portal.*.view` permission in their org role. */
 export function canAccessPortalPage(
   user: User | null | undefined,
   org: OrganizationResponse | OrganizationMembershipInfo | null | undefined,
   permission: (typeof LEARNER_PORTAL_PERMISSIONS)[number]
 ): boolean {
-  if (!org || org.type === "platform" || ("is_platform" in org && org.is_platform)) {
-    return true;
+  if (!user) {
+    return !org || org.type === "platform" || ("is_platform" in org && Boolean(org.is_platform));
   }
   if (hasPlatformOrgAdmin(user)) return true;
+  if (!org) return false;
   const perms = org.permissions || [];
   return perms.includes(permission);
 }

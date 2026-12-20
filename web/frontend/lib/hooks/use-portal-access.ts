@@ -29,8 +29,8 @@ export function usePortalAccess(
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user || orgSlug === "tld") {
-      setAllowed(true);
+    if (!user) {
+      setAllowed(orgSlug === "tld");
       setChecking(false);
       return;
     }
