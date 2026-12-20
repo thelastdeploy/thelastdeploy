@@ -45,7 +45,7 @@ async def list_learning_paths(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found.")
 
     is_platform_org = organization.type == "platform"
-    if is_platform_org and not include_inactive:
+    if is_platform_org and not include_inactive and not current_user:
         stmt = (
             select(LearningPath)
             .where(

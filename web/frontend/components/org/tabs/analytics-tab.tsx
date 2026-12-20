@@ -1,18 +1,29 @@
 "use client";
 
-import React from "react";
-import { Award, Download, TrendingUp } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Download } from "lucide-react";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { PeriodSelector } from "@/components/shared/period-selector";
 import type {
   AnalyticsOverviewResponse,
   AnalyticsTrendsResponse,
   CohortAnalyticsItem,
   ContentAnalyticsResponse,
+  LearnerAnalyticsItem,
+  PathAnalyticsItem,
   XpAnalyticsResponse,
 } from "@/lib/types";
+import { OverviewSubtab } from "@/components/org/analytics/overview-subtab";
+import { ContentSubtab } from "@/components/org/analytics/content-subtab";
+import { CohortsPathsSubtab } from "@/components/org/analytics/cohorts-paths-subtab";
+import { LearnersSubtab } from "@/components/org/analytics/learners-subtab";
+
+type AnalyticsSubtab = "overview" | "content" | "cohorts" | "learners";
 
 interface OrgAnalyticsTabProps {
+  orgSlug: string;
   analyticsPeriod: string;
   analyticsLoading: boolean;
   exportLoading: string | null;
@@ -22,12 +33,13 @@ interface OrgAnalyticsTabProps {
   analyticsContent: ContentAnalyticsResponse | null;
   analyticsXp: XpAnalyticsResponse | null;
   canExport?: boolean;
-  onChangePeriod: (period: string) => void;
+  onChangePeriod: (period: string, startDate?: string, endDate?: string) => void;
   onRefresh: () => void;
   onExport: (type: "learners" | "activity" | "cohorts" | "content") => void;
 }
 
 export function OrgAnalyticsTab({
+  orgSlug,
   analyticsPeriod,
   analyticsLoading,
   exportLoading,
@@ -41,333 +53,187 @@ export function OrgAnalyticsTab({
   onRefresh,
   onExport,
 }: OrgAnalyticsTabProps) {
+  const [subtab, setSubtab] = useState<AnalyticsSubtab>("overview");
+  const [showCustomRange, setShowCustomRange] = useState(false);
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+
+  const [paths, setPaths] = useState<PathAnalyticsItem[]>([]);
+  const [pathsLoaded, setPathsLoaded] = useState(false);
+  const [pathsLoading, setPathsLoading] = useState(false);
+
+  const [learners, setLearners] = useState<LearnerAnalyticsItem[]>([]);
+  const [learnersLoaded, setLearnersLoaded] = useState(false);
+  const [learnersLoading, setLearnersLoading] = useState(false);
+
+  useEffect(() => {
+    setPathsLoaded(false);
+    setLearnersLoaded(false);
+  }, [orgSlug]);
+
+  useEffect(() => {
+    if (subtab === "cohorts" && !pathsLoaded) {
+      setPathsLoading(true);
+      api
+        .getOrgAnalyticsPaths(orgSlug)
+        .then((data) => {
+          setPaths(data);
+          setPathsLoaded(true);
+        })
+        .catch(() => {})
+        .finally(() => setPathsLoading(false));
+    }
+    if (subtab === "learners" && !learnersLoaded) {
+      setLearnersLoading(true);
+      api
+        .getOrgAnalyticsLearners(orgSlug)
+        .then((data) => {
+          setLearners(data);
+          setLearnersLoaded(true);
+        })
+        .catch(() => {})
+        .finally(() => setLearnersLoading(false));
+    }
+  }, [subtab, orgSlug, pathsLoaded, learnersLoaded]);
+
+  const handleApplyCustomRange = () => {
+    if (!customStart || !customEnd) return;
+    onChangePeriod("custom", new Date(customStart).toISOString(), new Date(customEnd).toISOString());
+  };
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-none bg-card border border-border">
-        <PeriodSelector
-          value={analyticsPeriod}
-          onChange={onChangePeriod}
-          onRefresh={onRefresh}
-          loading={analyticsLoading}
-        />
-
-        {canExport && (
+    <div className="space-y-6">
+      {/* Control Bar: Period + Custom Range + Exports */}
+      <div className="flex flex-col gap-3 p-4 rounded-none bg-card border border-border">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider font-mono mr-1">
-              Export:
-            </span>
-            {(["learners", "activity", "cohorts", "content"] as const).map((expType) => (
-              <Button
-                key={expType}
-                size="sm"
-                variant="outline"
-                onClick={() => onExport(expType)}
-                disabled={exportLoading === expType}
-                className="h-8 px-2.5 rounded-none border-border text-xs font-semibold gap-1.5 cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                <span className="capitalize">{expType}</span>
-              </Button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="relative overflow-visible">
-        <div className="grid grid-cols-2 md:grid-cols-4 relative">
-          <div className="p-5 relative">
-            <span className="text-[11px] font-mono text-muted-foreground font-semibold uppercase tracking-wider">
-              Learners Participation
-            </span>
-            <p className="text-3xl font-black font-mono text-foreground mt-2">
-              {analyticsOverview
-                ? `${analyticsOverview.learners_started} / ${analyticsOverview.total_learners}`
-                : "—"}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              {analyticsOverview && analyticsOverview.total_learners > 0
-                ? `${Math.round(
-                    (analyticsOverview.learners_started / analyticsOverview.total_learners) * 100
-                  )}% active learners`
-                : "0% active"}
-            </p>
-            <div className="matrix-line-v right-0" />
+            <PeriodSelector
+              value={analyticsPeriod}
+              onChange={(p) => {
+                setShowCustomRange(false);
+                onChangePeriod(p);
+              }}
+              onRefresh={onRefresh}
+              loading={analyticsLoading}
+            />
+            <button
+              type="button"
+              onClick={() => setShowCustomRange((v) => !v)}
+              className={`h-8 px-3 text-xs font-bold rounded-none border transition-all cursor-pointer ${
+                analyticsPeriod === "custom" || showCustomRange
+                  ? "bg-[var(--accent-primary)]/10 text-[var(--accent-primary)] border-[var(--accent-primary)]"
+                  : "bg-transparent text-muted-foreground border-border hover:text-foreground"
+              }`}
+            >
+              Custom
+            </button>
           </div>
 
-          <div className="p-5 relative">
-            <span className="text-[11px] font-mono text-muted-foreground font-semibold uppercase tracking-wider">
-              Labs Completed
-            </span>
-            <p className="text-3xl font-black font-mono text-[var(--accent-primary)] mt-2">
-              {analyticsOverview?.total_completed_labs ?? "—"}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              {analyticsOverview?.total_completed_sections ?? 0} reading sections finished
-            </p>
-            <div className="matrix-line-v right-0 hidden md:block" />
-          </div>
-
-          <div className="p-5 relative">
-            <span className="text-[11px] font-mono text-muted-foreground font-semibold uppercase tracking-wider">
-              Verified XP
-            </span>
-            <p className="text-3xl font-black font-mono text-emerald-500 mt-2">
-              {analyticsOverview?.total_verified_xp ?? "—"}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-1">Authoritative tenant score</p>
-            <div className="matrix-line-v right-0" />
-          </div>
-
-          <div className="p-5 relative">
-            <span className="text-[11px] font-mono text-muted-foreground font-semibold uppercase tracking-wider">
-              Unverified XP
-            </span>
-            <p className="text-3xl font-black font-mono text-amber-500 mt-2">
-              {analyticsOverview?.total_unverified_xp ?? "—"}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-1">From custom/pending content</p>
-          </div>
-        </div>
-        <div className="matrix-line-h bottom-0" />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 relative overflow-visible">
-        <div className="p-6 relative space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">Activity Trends</h3>
-              <p className="text-xs text-muted-foreground">
-                Lab completions &amp; XP earned ({analyticsPeriod})
-              </p>
-            </div>
-            <TrendingUp className="h-4 w-4 text-[var(--accent-primary)]" />
-          </div>
-          {analyticsTrends && analyticsTrends.lab_completions.filter((p) => p.count > 0).length > 0 ? (
-            <div className="space-y-1 max-h-60 overflow-y-auto pr-1">
-              {analyticsTrends.lab_completions
-                .filter((p) => p.count > 0)
-                .slice(-10)
-                .reverse()
-                .map((pt) => {
-                  const xpPoint = analyticsTrends.xp_earned.find((x) => x.date === pt.date);
-                  return (
-                    <div
-                      key={pt.date}
-                      className="flex items-center justify-between py-2 border-b border-border/40 text-xs"
-                    >
-                      <span className="font-mono text-muted-foreground">{pt.date}</span>
-                      <div className="flex items-center gap-3">
-                        <span className="font-bold text-foreground">
-                          {pt.count} lab{pt.count > 1 ? "s" : ""}
-                        </span>
-                        {xpPoint && xpPoint.xp > 0 && (
-                          <span className="font-mono text-[var(--accent-primary)] font-bold">
-                            +{xpPoint.xp} XP
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          ) : (
-            <div className="py-8 text-center text-xs font-mono text-muted-foreground">
-              No completion activity recorded in selected timeframe.
-            </div>
-          )}
-          <div className="matrix-line-v right-0 hidden md:block" />
-        </div>
-
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">XP Distribution</h3>
-              <p className="text-xs text-muted-foreground">
-                Summary metrics across organization members
-              </p>
-            </div>
-            <Award className="h-4 w-4 text-emerald-500" />
-          </div>
-          <div className="grid grid-cols-4 gap-2 text-center">
-            <div className="p-2.5 border border-border bg-muted/20 rounded-none">
-              <span className="text-[10px] font-mono text-muted-foreground uppercase font-bold">
-                Average
+          {canExport && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider font-mono mr-1">
+                Export:
               </span>
-              <p className="text-sm font-black font-mono mt-1">{analyticsXp?.average_xp ?? 0}</p>
-            </div>
-            <div className="p-2.5 border border-border bg-muted/20 rounded-none">
-              <span className="text-[10px] font-mono text-muted-foreground uppercase font-bold">
-                Median
-              </span>
-              <p className="text-sm font-black font-mono mt-1">{analyticsXp?.median_xp ?? 0}</p>
-            </div>
-            <div className="p-2.5 border border-border bg-muted/20 rounded-none">
-              <span className="text-[10px] font-mono text-muted-foreground uppercase font-bold">
-                Min
-              </span>
-              <p className="text-sm font-black font-mono mt-1">{analyticsXp?.min_xp ?? 0}</p>
-            </div>
-            <div className="p-2.5 border border-border bg-muted/20 rounded-none">
-              <span className="text-[10px] font-mono text-muted-foreground uppercase font-bold">
-                Max
-              </span>
-              <p className="text-sm font-black font-mono mt-1 text-[var(--accent-primary)]">
-                {analyticsXp?.max_xp ?? 0}
-              </p>
-            </div>
-          </div>
-
-          {analyticsXp && analyticsXp.distribution.length > 0 && (
-            <div className="space-y-2 pt-2">
-              {analyticsXp.distribution.map((d) => (
-                <div
-                  key={d.range_label}
-                  className="flex items-center justify-between text-xs py-1 border-b border-border/40"
+              {(["learners", "activity", "cohorts", "content"] as const).map((expType) => (
+                <Button
+                  key={expType}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onExport(expType)}
+                  disabled={exportLoading === expType}
+                  className="h-8 px-2.5 rounded-none border-border text-xs font-semibold gap-1.5 cursor-pointer"
                 >
-                  <span className="text-muted-foreground font-mono">{d.range_label}</span>
-                  <span className="font-bold font-mono text-foreground">
-                    {d.learner_count} learners
-                  </span>
-                </div>
+                  <Download className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  <span className="capitalize">{expType}</span>
+                </Button>
               ))}
             </div>
           )}
         </div>
+
+        {showCustomRange && (
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/60">
+            <span className="text-[11px] font-mono text-muted-foreground">From:</span>
+            <Input
+              type="date"
+              value={customStart}
+              onChange={(e) => setCustomStart(e.target.value)}
+              className="h-8 w-40 rounded-none text-xs font-mono"
+            />
+            <span className="text-[11px] font-mono text-muted-foreground">To:</span>
+            <Input
+              type="date"
+              value={customEnd}
+              onChange={(e) => setCustomEnd(e.target.value)}
+              className="h-8 w-40 rounded-none text-xs font-mono"
+            />
+            <Button
+              size="sm"
+              onClick={handleApplyCustomRange}
+              disabled={!customStart || !customEnd || analyticsLoading}
+              className="h-8 rounded-none bg-[var(--accent-primary)] text-white dark:text-black text-xs font-bold cursor-pointer"
+            >
+              Apply Range
+            </Button>
+          </div>
+        )}
       </div>
 
-      <div className="space-y-3">
-        <div>
-          <h3 className="text-base font-bold text-foreground">Cohort Performance</h3>
-          <p className="text-xs text-muted-foreground">Progress and XP generated by cohorts</p>
-        </div>
-        <div className="relative overflow-visible">
-          <div className="relative">
-            <div className="grid grid-cols-12 gap-3 px-4 py-3 text-muted-foreground font-mono uppercase text-[10px] font-semibold">
-              <div className="col-span-3">Cohort</div>
-              <div className="col-span-2">Status</div>
-              <div className="col-span-1">Members</div>
-              <div className="col-span-2">Learners Active</div>
-              <div className="col-span-2">Completed Labs</div>
-              <div className="col-span-1">Verified XP</div>
-              <div className="col-span-1 text-right">Unverified</div>
-            </div>
-            <div className="matrix-line-h bottom-0" />
-          </div>
-          <div className="flex flex-col relative">
-            {analyticsCohorts.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground text-xs font-mono">
-                No cohorts configured in this organization.
-              </div>
-            ) : (
-              analyticsCohorts.map((c, idx) => (
-                <div key={c.cohort_id} className="relative">
-                  <div className="grid grid-cols-12 gap-3 px-4 py-3.5 items-center text-xs">
-                    <div className="col-span-3 font-bold text-foreground truncate">{c.name}</div>
-                    <div className="col-span-2">
-                      <span className="capitalize font-mono px-2 py-0.5 text-[10px] bg-muted font-bold">
-                        {c.status}
-                      </span>
-                    </div>
-                    <div className="col-span-1 font-mono">{c.member_count}</div>
-                    <div className="col-span-2 font-mono text-[var(--accent-primary)] font-bold">
-                      {c.learners_started}
-                    </div>
-                    <div className="col-span-2 font-mono">{c.completed_labs}</div>
-                    <div className="col-span-1 font-mono text-emerald-500 font-bold">
-                      {c.total_verified_xp} XP
-                    </div>
-                    <div className="col-span-1 text-right font-mono text-amber-500">
-                      {c.total_unverified_xp} XP
-                    </div>
-                  </div>
-                  {idx < analyticsCohorts.length - 1 && <div className="matrix-line-h bottom-0" />}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+      {/* Sub-tab Switcher */}
+      <div className="flex items-center border-b border-border overflow-x-auto">
+        {(
+          [
+            { key: "overview", label: "Overview & Growth" },
+            { key: "content", label: "Content & Topics" },
+            { key: "cohorts", label: "Cohorts & Paths" },
+            { key: "learners", label: "Learners" },
+          ] as const
+        ).map((tab) => {
+          const active = subtab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setSubtab(tab.key)}
+              className={`-mb-px px-4 py-2.5 text-xs font-mono font-bold uppercase tracking-wider border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                active
+                  ? "border-[var(--accent-primary)] text-[var(--accent-primary)]"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-      {analyticsContent && (
-        <div className="grid grid-cols-1 md:grid-cols-2 border-y border-border/60 divide-y md:divide-y-0 md:divide-x divide-border/50">
-          <div className="py-5 pr-0 md:pr-6 space-y-4">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">Most Completed Modules</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Top modules with recorded lab completions
-              </p>
-            </div>
-            {analyticsContent.most_completed_modules.filter((m) => m.completions_count > 0).length >
-            0 ? (
-              <div className="divide-y divide-border/40">
-                {analyticsContent.most_completed_modules
-                  .filter((m) => m.completions_count > 0)
-                  .slice(0, 5)
-                  .map((m) => (
-                    <div key={m.id} className="flex items-center justify-between py-2.5 text-xs">
-                      <div>
-                        <p className="font-bold text-foreground">{m.title}</p>
-                        <span className="text-[10px] font-mono text-muted-foreground">
-                          {m.is_tld_owned ? "TLD Core" : "Custom Org"} • {m.distinct_learners_count}{" "}
-                          learners
-                        </span>
-                      </div>
-                      <span className="font-mono font-bold text-[var(--accent-primary)]">
-                        {m.completions_count} finished
-                      </span>
-                    </div>
-                  ))}
-              </div>
-            ) : (
-              <p className="py-6 text-center text-xs text-muted-foreground font-mono">
-                No module completions recorded yet.
-              </p>
-            )}
-          </div>
+      {subtab === "overview" && (
+        <OverviewSubtab
+          analyticsPeriod={analyticsPeriod}
+          analyticsOverview={analyticsOverview}
+          analyticsTrends={analyticsTrends}
+          analyticsXp={analyticsXp}
+        />
+      )}
 
-          <div className="py-5 pl-0 md:pl-6 space-y-4">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">
-                Content Ownership &amp; Verification
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Module catalog breakdown for this organization
-              </p>
-            </div>
-            <div className="divide-y divide-border/40 text-xs">
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">Verified Modules Available</span>
-                <span className="font-bold text-emerald-500 font-mono">
-                  {analyticsContent.verified_modules_count}
-                </span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">Custom / Unverified Modules</span>
-                <span className="font-bold text-amber-500 font-mono">
-                  {analyticsContent.unverified_modules_count}
-                </span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">TLD-Owned Modules</span>
-                <span className="font-bold text-foreground font-mono">
-                  {analyticsContent.tld_owned_modules_count}
-                </span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">Organization-Owned Modules</span>
-                <span className="font-bold text-foreground font-mono">
-                  {analyticsContent.org_owned_modules_count}
-                </span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground">Verified Lab Completions</span>
-                <span className="font-bold text-emerald-500 font-mono">
-                  {analyticsContent.verified_lab_completions}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+      {subtab === "content" && <ContentSubtab analyticsContent={analyticsContent} />}
+
+      {subtab === "cohorts" && (
+        <CohortsPathsSubtab
+          orgSlug={orgSlug}
+          analyticsCohorts={analyticsCohorts}
+          analyticsPaths={paths}
+          pathsLoading={pathsLoading}
+        />
+      )}
+
+      {subtab === "learners" && (
+        <LearnersSubtab
+          orgSlug={orgSlug}
+          learners={learners}
+          cohorts={analyticsCohorts}
+          loading={learnersLoading}
+        />
       )}
     </div>
   );

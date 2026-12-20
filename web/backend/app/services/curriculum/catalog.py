@@ -133,7 +133,7 @@ async def resolve_learner_module_scope(
         return True, None
 
     org = await db.scalar(select(Organization).where(Organization.id == visible_org_ids[0]))
-    if not org or org.type == "platform":
+    if not org or (org.type == "platform" and not current_user):
         return True, None
 
     from app.settings.service import SettingsService
@@ -151,9 +151,11 @@ async def resolve_learner_module_scope(
             OrganizationMembership.status == "active",
         )
     )
+    if org.type == "platform" and not caller_mem and not is_admin:
+        return True, None
+
     can_manage_content = is_admin or (
         await has_org_permission(caller_mem, "content.view", current_user, db)
-        or await has_org_permission(caller_mem, "content.publish", current_user, db)
         or await has_org_permission(caller_mem, "content.verify", current_user, db)
         or await has_org_permission(caller_mem, "content.status.manage", current_user, db)
     )

@@ -1,7 +1,8 @@
 # web/backend/app/analytics/org_reporting.py
 
 import statistics
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from typing import Any
 from sqlalchemy import Date, and_, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,6 +17,7 @@ from app.analytics.schemas import (
     CohortXpSummary,
     ContentAnalyticsResponse,
     ContentItemMetric,
+    DifficultyMetric,
     LearnerAnalyticsItem,
     LearnerCompletedLabItem,
     LearnerCompletedSectionItem,
@@ -24,6 +26,7 @@ from app.analytics.schemas import (
     PathAnalyticsItem,
     PathDetailAnalyticsResponse,
     PathModuleDetailItem,
+    TopicMetric,
     XpAnalyticsResponse,
     XpRangeDistribution,
 )
@@ -44,11 +47,57 @@ from app.models import (
 from app.services.curriculum.helpers import VERIFIED_MODULE_STATUSES, is_module_verified
 
 
+def _calc_delta_pct(current: int, previous: int) -> float | None:
+    """Compute percentage change from previous to current period."""
+    if previous <= 0:
+        return 100.0 if current > 0 else 0.0
+    return round(((current - previous) / previous) * 100.0, 1)
+
+
+async def _count_active_members_between(
+    db: AsyncSession,
+    org_id: int,
+    start_dt: datetime | None,
+    end_dt: datetime | None = None,
+) -> int:
+    """Count distinct active org members with lab or section progress in [start_dt, end_dt]."""
+    lab_q = (
+        select(LabProgress.organization_membership_id.label("mid"))
+        .join(OrganizationMembership, OrganizationMembership.id == LabProgress.organization_membership_id)
+        .where(
+            OrganizationMembership.organization_id == org_id,
+            OrganizationMembership.status == "active",
+        )
+    )
+    sec_q = (
+        select(SectionProgress.organization_membership_id.label("mid"))
+        .join(OrganizationMembership, OrganizationMembership.id == SectionProgress.organization_membership_id)
+        .where(
+            OrganizationMembership.organization_id == org_id,
+            OrganizationMembership.status == "active",
+        )
+    )
+    if start_dt:
+        lab_q = lab_q.where(LabProgress.created_at >= start_dt)
+        sec_q = sec_q.where(SectionProgress.created_at >= start_dt)
+    if end_dt:
+        lab_q = lab_q.where(LabProgress.created_at <= end_dt)
+        sec_q = sec_q.where(SectionProgress.created_at <= end_dt)
+    union_sub = lab_q.union(sec_q).subquery()
+    return await db.scalar(select(func.count(func.distinct(union_sub.c.mid)))) or 0
+
+
 class OrgAnalyticsReporting:
     """Organization-scoped analytics queries."""
 
     @staticmethod
-    async def get_organization_overview(db: AsyncSession, org: Organization) -> AnalyticsOverviewResponse:
+    async def get_organization_overview(
+        db: AsyncSession,
+        org: Organization,
+        period: str = "30d",
+        start_date: datetime | None = None,
+        end_date: datetime | None = None,
+    ) -> AnalyticsOverviewResponse:
         total_members = await db.scalar(
             select(func.count(OrganizationMembership.id)).where(
                 OrganizationMembership.organization_id == org.id,
@@ -147,6 +196,101 @@ class OrgAnalyticsReporting:
 
         learners_not_started = max(0, total_learners - learners_started)
 
+        now = datetime.now(timezone.utc)
+        dau = await _count_active_members_between(db, org.id, now - timedelta(days=1), now)
+        wau = await _count_active_members_between(db, org.id, now - timedelta(days=7), now)
+        mau = await _count_active_members_between(db, org.id, now - timedelta(days=30), now)
+        stickiness_pct = round((dau / mau) * 100.0, 1) if mau > 0 else 0.0
+
+        active_14d = await _count_active_members_between(db, org.id, now - timedelta(days=14), now)
+        inactive_learners_14d = max(0, total_members - active_14d)
+
+        # Full module completions: distinct active members who completed all labs of at least 1 available module
+        avail_mod_full = (
+            await db.execute(
+                select(Module.id, Module.sections).where(
+                    or_(Module.status.in_(VERIFIED_MODULE_STATUSES), Module.owner_organization_id == org.id)
+                )
+            )
+        ).all()
+        sec_labs_rows = (
+            await db.execute(
+                select(Section.id, Section.labs).where(
+                    or_(Section.owner_organization_id == org.id, Section.owner_organization_id == 1)
+                )
+            )
+        ).all()
+        sec_labs_map = {r[0]: (r[1] or []) for r in sec_labs_rows}
+        member_labs_rows = (
+            await db.execute(
+                select(LabProgress.organization_membership_id, LabProgress.lab_id)
+                .join(OrganizationMembership, OrganizationMembership.id == LabProgress.organization_membership_id)
+                .where(
+                    OrganizationMembership.organization_id == org.id,
+                    OrganizationMembership.status == "active",
+                )
+            )
+        ).all()
+        member_lab_sets: dict[int, set[str]] = {}
+        for mid, lid in member_labs_rows:
+            member_lab_sets.setdefault(mid, set()).add(lid)
+
+        completed_mod_members: set[int] = set()
+        for _, m_secs in avail_mod_full:
+            m_labs = {lid for sid in (m_secs or []) for lid in sec_labs_map.get(sid, [])}
+            if not m_labs:
+                continue
+            for mid, done_labs in member_lab_sets.items():
+                if m_labs.issubset(done_labs):
+                    completed_mod_members.add(mid)
+        learners_completed_module = len(completed_mod_members)
+
+        # Period metrics & period-over-period deltas
+        s_dt, e_dt = resolve_date_range(period, start_date, end_date)
+        active_learners_in_period = await _count_active_members_between(db, org.id, s_dt, e_dt)
+
+        async def _period_counts(p_start: datetime | None, p_end: datetime | None) -> tuple[int, int, int]:
+            lq = (
+                select(func.count(LabProgress.id), func.coalesce(func.sum(LabProgress.xp_awarded), 0))
+                .join(OrganizationMembership, OrganizationMembership.id == LabProgress.organization_membership_id)
+                .where(OrganizationMembership.organization_id == org.id)
+            )
+            sq = (
+                select(func.coalesce(func.sum(SectionProgress.xp_awarded), 0))
+                .join(OrganizationMembership, OrganizationMembership.id == SectionProgress.organization_membership_id)
+                .where(OrganizationMembership.organization_id == org.id)
+            )
+            mq = (
+                select(func.count(OrganizationMembership.id))
+                .where(
+                    OrganizationMembership.organization_id == org.id,
+                    OrganizationMembership.status != "removed",
+                )
+            )
+            if p_start:
+                lq = lq.where(LabProgress.created_at >= p_start)
+                sq = sq.where(SectionProgress.created_at >= p_start)
+                mq = mq.where(OrganizationMembership.joined_at >= p_start)
+            if p_end:
+                lq = lq.where(LabProgress.created_at <= p_end)
+                sq = sq.where(SectionProgress.created_at <= p_end)
+                mq = mq.where(OrganizationMembership.joined_at <= p_end)
+            l_row = (await db.execute(lq)).first()
+            s_xp = await db.scalar(sq) or 0
+            m_cnt = await db.scalar(mq) or 0
+            return (int(l_row[0]) if l_row else 0, int(m_cnt), int((l_row[1] if l_row else 0) + s_xp))
+
+        lab_in_p, new_in_p, xp_in_p = await _period_counts(s_dt, e_dt)
+        lab_delta: float | None = None
+        new_delta: float | None = None
+        xp_delta: float | None = None
+        if s_dt and e_dt:
+            span = e_dt - s_dt
+            prev_labs, prev_new, prev_xp = await _period_counts(s_dt - span, s_dt)
+            lab_delta = _calc_delta_pct(lab_in_p, prev_labs)
+            new_delta = _calc_delta_pct(new_in_p, prev_new)
+            xp_delta = _calc_delta_pct(xp_in_p, prev_xp)
+
         return AnalyticsOverviewResponse(
             organization_id=org.id,
             organization_slug=org.slug,
@@ -165,6 +309,19 @@ class OrgAnalyticsReporting:
             learners_started=learners_started,
             learners_completed_lab=learners_completed_lab,
             learners_not_started=learners_not_started,
+            learners_completed_module=learners_completed_module,
+            dau=dau,
+            wau=wau,
+            mau=mau,
+            stickiness_pct=stickiness_pct,
+            active_learners_in_period=active_learners_in_period,
+            inactive_learners_14d=inactive_learners_14d,
+            lab_completions_in_period=lab_in_p,
+            lab_completions_delta_pct=lab_delta,
+            new_learners_in_period=new_in_p,
+            new_learners_delta_pct=new_delta,
+            xp_earned_in_period=xp_in_p,
+            xp_earned_delta_pct=xp_delta,
         )
 
     @staticmethod
@@ -259,6 +416,30 @@ class OrgAnalyticsReporting:
         lrn_q = lrn_q.group_by(cast(OrganizationMembership.joined_at, Date)).order_by(cast(OrganizationMembership.joined_at, Date).asc())
         lrn_map = {row[0].isoformat(): int(row[1]) for row in (await db.execute(lrn_q)).all() if row[0]}
 
+        act_lab_q = (
+            select(cast(LabProgress.created_at, Date).label("d"), LabProgress.organization_membership_id.label("mid"))
+            .join(OrganizationMembership, OrganizationMembership.id == LabProgress.organization_membership_id)
+            .where(OrganizationMembership.organization_id == org.id)
+        )
+        act_sec_q = (
+            select(cast(SectionProgress.created_at, Date).label("d"), SectionProgress.organization_membership_id.label("mid"))
+            .join(OrganizationMembership, OrganizationMembership.id == SectionProgress.organization_membership_id)
+            .where(OrganizationMembership.organization_id == org.id)
+        )
+        if s_dt:
+            act_lab_q = act_lab_q.where(LabProgress.created_at >= s_dt)
+            act_sec_q = act_sec_q.where(SectionProgress.created_at >= s_dt)
+        if e_dt:
+            act_lab_q = act_lab_q.where(LabProgress.created_at <= e_dt)
+            act_sec_q = act_sec_q.where(SectionProgress.created_at <= e_dt)
+        act_union = act_lab_q.union(act_sec_q).subquery()
+        act_rows = (
+            await db.execute(
+                select(act_union.c.d, func.count(func.distinct(act_union.c.mid))).group_by(act_union.c.d)
+            )
+        ).all()
+        act_map = {row[0].isoformat(): int(row[1]) for row in act_rows if row[0]}
+
         return AnalyticsTrendsResponse(
             period=period,
             start_date=s_dt.isoformat() if s_dt else None,
@@ -268,6 +449,7 @@ class OrgAnalyticsReporting:
             xp_earned=fill_xp_series(xp_map, s_dt, e_dt),
             new_members=fill_date_series(mem_map, s_dt, e_dt),
             new_learners=fill_date_series(lrn_map, s_dt, e_dt),
+            active_learners=fill_date_series(act_map, s_dt, e_dt),
         )
 
     @staticmethod
@@ -607,6 +789,23 @@ class OrgAnalyticsReporting:
         verified_lab_comps = 0
         unverified_lab_comps = 0
 
+        topic_agg: dict[str, dict[str, Any]] = {}
+        diff_agg: dict[str, dict[str, Any]] = {}
+
+        # Preload member -> completed lab_ids once to compute module completion rates & topic/difficulty distinct learners
+        org_member_labs_rows = (
+            await db.execute(
+                select(LabProgress.organization_membership_id, LabProgress.lab_id)
+                .join(OrganizationMembership, OrganizationMembership.id == LabProgress.organization_membership_id)
+                .where(OrganizationMembership.organization_id == org.id)
+            )
+        ).all()
+        lab_to_members: dict[str, set[int]] = {}
+        member_to_labs: dict[int, set[str]] = {}
+        for mid, lid in org_member_labs_rows:
+            lab_to_members.setdefault(lid, set()).add(mid)
+            member_to_labs.setdefault(mid, set()).add(lid)
+
         for m in modules:
             is_verified = is_module_verified(m.status)
             is_tld = m.owner_organization_id == 1 or m.owner_organization_id is None
@@ -621,33 +820,80 @@ class OrgAnalyticsReporting:
 
             mod_labs = [lid for sid in (m.sections or []) if sid in sec_dict and sec_dict[sid].labs for lid in sec_dict[sid].labs]
             tot_comp = 0
+            mod_members: set[int] = set()
             for lid in mod_labs:
                 c_cnt, _ = lab_stats.get(lid, (0, 0))
                 tot_comp += c_cnt
+                mod_members.update(lab_to_members.get(lid, set()))
                 if is_verified:
                     verified_lab_comps += c_cnt
                 else:
                     unverified_lab_comps += c_cnt
 
-            if mod_labs:
-                distinct_cnt = await db.scalar(
-                    select(func.count(func.distinct(LabProgress.organization_membership_id)))
-                    .join(OrganizationMembership, OrganizationMembership.id == LabProgress.organization_membership_id)
-                    .where(OrganizationMembership.organization_id == org.id, LabProgress.lab_id.in_(mod_labs))
-                ) or 0
-            else:
-                distinct_cnt = 0
+            distinct_cnt = len(mod_members)
+            mod_lab_set = set(mod_labs)
+            completed_all_count = (
+                sum(1 for mid in mod_members if mod_lab_set.issubset(member_to_labs.get(mid, set())))
+                if mod_lab_set
+                else 0
+            )
+            completion_rate_pct = round((completed_all_count / distinct_cnt) * 100.0, 1) if distinct_cnt > 0 else 0.0
+
+            t_key = (m.topic or "general").strip().lower()
+            t_entry = topic_agg.setdefault(t_key, {"modules": 0, "completions": 0, "members": set()})
+            t_entry["modules"] += 1
+            t_entry["completions"] += tot_comp
+            t_entry["members"].update(mod_members)
+
+            d_key = (m.difficulty or "unspecified").strip().lower()
+            d_entry = diff_agg.setdefault(d_key, {"modules": 0, "completions": 0, "members": set()})
+            d_entry["modules"] += 1
+            d_entry["completions"] += tot_comp
+            d_entry["members"].update(mod_members)
 
             module_metrics.append(
                 ContentItemMetric(
-                    id=m.id, title=m.title, status=m.status,
-                    owner_organization_id=m.owner_organization_id, is_tld_owned=is_tld,
-                    completions_count=tot_comp, distinct_learners_count=distinct_cnt,
+                    id=m.id,
+                    title=m.title,
+                    status=m.status,
+                    owner_organization_id=m.owner_organization_id,
+                    is_tld_owned=is_tld,
+                    completions_count=tot_comp,
+                    distinct_learners_count=distinct_cnt,
+                    total_labs=len(mod_labs),
+                    completion_rate_pct=completion_rate_pct,
                 )
             )
 
         module_metrics.sort(key=lambda x: x.completions_count, reverse=True)
         least_completed_modules = sorted(module_metrics, key=lambda x: x.completions_count)[:10]
+
+        by_topic = sorted(
+            [
+                TopicMetric(
+                    topic=k,
+                    modules_count=v["modules"],
+                    completions_count=v["completions"],
+                    distinct_learners_count=len(v["members"]),
+                )
+                for k, v in topic_agg.items()
+            ],
+            key=lambda x: x.completions_count,
+            reverse=True,
+        )
+        by_difficulty = sorted(
+            [
+                DifficultyMetric(
+                    difficulty=k,
+                    modules_count=v["modules"],
+                    completions_count=v["completions"],
+                    distinct_learners_count=len(v["members"]),
+                )
+                for k, v in diff_agg.items()
+            ],
+            key=lambda x: x.completions_count,
+            reverse=True,
+        )
 
         return ContentAnalyticsResponse(
             most_completed_modules=module_metrics[:10],
@@ -660,6 +906,8 @@ class OrgAnalyticsReporting:
             unverified_lab_completions=unverified_lab_comps,
             tld_owned_modules_count=tld_mod_count,
             org_owned_modules_count=org_mod_count,
+            by_topic=by_topic,
+            by_difficulty=by_difficulty,
         )
 
     @staticmethod

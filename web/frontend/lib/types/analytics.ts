@@ -16,6 +16,19 @@ export interface AnalyticsOverviewResponse {
   learners_started: number;
   learners_completed_lab: number;
   learners_not_started: number;
+  learners_completed_module?: number;
+  dau?: number;
+  wau?: number;
+  mau?: number;
+  stickiness_pct?: number;
+  active_learners_in_period?: number;
+  inactive_learners_14d?: number;
+  lab_completions_in_period?: number;
+  lab_completions_delta_pct?: number | null;
+  new_learners_in_period?: number;
+  new_learners_delta_pct?: number | null;
+  xp_earned_in_period?: number;
+  xp_earned_delta_pct?: number | null;
 }
 
 export interface ActivityTrendPoint {
@@ -37,6 +50,7 @@ export interface AnalyticsTrendsResponse {
   xp_earned: XpTrendPoint[];
   new_members: ActivityTrendPoint[];
   new_learners: ActivityTrendPoint[];
+  active_learners?: ActivityTrendPoint[];
 }
 
 export interface CohortAnalyticsItem {
@@ -53,12 +67,73 @@ export interface CohortAnalyticsItem {
   total_unverified_xp: number;
 }
 
+export interface CohortLearnerProgressItem {
+  user_id: number;
+  username: string;
+  email: string;
+  joined_at?: string | null;
+  completed_labs: number;
+  completed_sections: number;
+  verified_xp: number;
+  unverified_xp: number;
+  last_active_at?: string | null;
+}
+
+export interface CohortDetailAnalyticsResponse {
+  cohort: CohortAnalyticsItem;
+  learners: CohortLearnerProgressItem[];
+  activity_trends: ActivityTrendPoint[];
+}
+
+export interface PathAnalyticsItem {
+  path_id: number;
+  name: string;
+  slug: string;
+  visibility: string;
+  status: string;
+  module_count: number;
+  module_ids: string[];
+  learners_with_access: number;
+  learners_with_progress: number;
+  completed_labs: number;
+}
+
+export interface PathModuleDetailItem {
+  module_id: string;
+  title: string;
+  status: string;
+  total_labs: number;
+  total_sections: number;
+  completed_labs: number;
+}
+
+export interface PathDetailAnalyticsResponse {
+  path: PathAnalyticsItem;
+  modules: PathModuleDetailItem[];
+}
+
 export interface ContentItemMetric {
   id: string;
   title: string;
   status: string;
   owner_organization_id?: number | null;
   is_tld_owned: boolean;
+  completions_count: number;
+  distinct_learners_count: number;
+  total_labs?: number;
+  completion_rate_pct?: number;
+}
+
+export interface TopicMetric {
+  topic: string;
+  modules_count: number;
+  completions_count: number;
+  distinct_learners_count: number;
+}
+
+export interface DifficultyMetric {
+  difficulty: string;
+  modules_count: number;
   completions_count: number;
   distinct_learners_count: number;
 }
@@ -74,6 +149,8 @@ export interface ContentAnalyticsResponse {
   unverified_lab_completions: number;
   tld_owned_modules_count: number;
   org_owned_modules_count: number;
+  by_topic?: TopicMetric[];
+  by_difficulty?: DifficultyMetric[];
 }
 
 export interface XpRangeDistribution {

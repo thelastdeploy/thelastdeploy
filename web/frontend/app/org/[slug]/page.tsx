@@ -221,7 +221,7 @@ export default function OrgAdminPage() {
       if (hasOrgPerm(user, org, "settings.view", "settings.cohorts.manage")) loadSettings();
     }
     if (activeTab === "paths" && hasOrgPerm(user, org, "learning_paths.view", "learning_paths.manage")) loadLearningPaths();
-    if (activeTab === "curriculum" && hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage", "content.delete")) loadCurriculum();
+    if (activeTab === "curriculum" && hasOrgPerm(user, org, "content.view", "content.verify", "content.status.manage", "content.delete")) loadCurriculum();
     if (
       activeTab === "settings" &&
       hasOrgPerm(
@@ -274,7 +274,7 @@ export default function OrgAdminPage() {
       const canManageInvites = hasOrgPerm(user, orgData, "invitations.manage");
       const canViewRequests = hasOrgPerm(user, orgData, "access_requests.view", "access_requests.manage");
       const canManageCohortReqs = hasOrgPerm(user, orgData, "cohorts.members.manage", "cohorts.manage");
-      const canViewCurriculum = hasOrgPerm(user, orgData, "content.view", "content.publish", "content.verify", "content.status.manage", "content.delete");
+      const canViewCurriculum = hasOrgPerm(user, orgData, "content.view", "content.verify", "content.status.manage", "content.delete");
       const canViewRoles = hasOrgPerm(user, orgData, "roles.view", "roles.manage", "roles.assign");
 
       if (!canViewOverview) {
@@ -443,12 +443,16 @@ export default function OrgAdminPage() {
     }
   };
 
-  const loadAnalytics = async (period: string = analyticsPeriod) => {
+  const loadAnalytics = async (
+    period: string = analyticsPeriod,
+    startDate?: string,
+    endDate?: string
+  ) => {
     setAnalyticsLoading(true);
     try {
       const [ov, tr, coh, con, xp] = await Promise.all([
-        api.getOrgAnalyticsOverview(orgSlug).catch(() => null),
-        api.getOrgAnalyticsTrends(orgSlug, period).catch(() => null),
+        api.getOrgAnalyticsOverview(orgSlug, period, startDate, endDate).catch(() => null),
+        api.getOrgAnalyticsTrends(orgSlug, period, startDate, endDate).catch(() => null),
         api.getOrgAnalyticsCohorts(orgSlug).catch(() => []),
         api.getOrgAnalyticsContent(orgSlug).catch(() => null),
         api.getOrgAnalyticsXp(orgSlug).catch(() => null),
@@ -789,7 +793,7 @@ export default function OrgAdminPage() {
   const canManageCohortRequests = hasOrgPerm(user, org, "cohorts.members.manage", "cohorts.manage");
   const canViewPaths = hasOrgPerm(user, org, "learning_paths.view", "learning_paths.manage");
   const canManagePaths = hasOrgPerm(user, org, "learning_paths.manage");
-  const canViewCurriculum = hasOrgPerm(user, org, "content.view", "content.publish", "content.verify", "content.status.manage", "content.delete");
+  const canViewCurriculum = hasOrgPerm(user, org, "content.view", "content.verify", "content.status.manage", "content.delete");
   const canPublishCurriculum = hasOrgPerm(user, org, "content.publish");
   const canManageContentStatus = hasOrgPerm(user, org, "content.status.manage");
   const canVerifyCurriculum = hasOrgPerm(user, org, "content.verify");
@@ -1050,6 +1054,7 @@ export default function OrgAdminPage() {
 
           {activeTab === "analytics" && canViewAnalytics && (
             <OrgAnalyticsTab
+              orgSlug={orgSlug}
               analyticsPeriod={analyticsPeriod}
               analyticsLoading={analyticsLoading}
               exportLoading={exportLoading}
@@ -1059,9 +1064,9 @@ export default function OrgAdminPage() {
               analyticsContent={analyticsContent}
               analyticsXp={analyticsXp}
               canExport={canExportAnalytics}
-              onChangePeriod={(p) => {
+              onChangePeriod={(p, s, e) => {
                 setAnalyticsPeriod(p);
-                loadAnalytics(p);
+                loadAnalytics(p, s, e);
               }}
               onRefresh={() => loadAnalytics(analyticsPeriod)}
               onExport={handleExport}

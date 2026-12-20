@@ -4,12 +4,14 @@ import type {
   AnalyticsTrendsResponse,
   AuditLogResponse,
   CohortAnalyticsItem,
+  CohortDetailAnalyticsResponse,
   CohortEnrollmentRequestResponse,
   CohortMemberResponse,
   CohortResponse,
   ContentAnalyticsResponse,
   InvitationResponse,
   InvitationStatsResponse,
+  LearnerAnalyticsItem,
   LearnerDetailAnalyticsResponse,
   LearningPathResponse,
   Module,
@@ -20,6 +22,8 @@ import type {
   OrgRoleCreateRequest,
   OrgRoleUpdateRequest,
   OrgSettingItemResponse,
+  PathAnalyticsItem,
+  PathDetailAnalyticsResponse,
   XpAnalyticsResponse,
 } from "../types";
 import { clearDashboardCache } from "../dashboard/use-dashboard-cache";
@@ -351,8 +355,12 @@ export const orgApi = {
   getOrgAuditLogs: (orgSlug: string, limit: number = 50, offset: number = 0) =>
     request<AuditLogResponse[]>(`/organizations/${orgSlug}/audit-logs?limit=${limit}&offset=${offset}`),
 
-  getOrgAnalyticsOverview: (orgSlug: string) =>
-    request<AnalyticsOverviewResponse>(`/organizations/${orgSlug}/analytics/overview`),
+  getOrgAnalyticsOverview: (orgSlug: string, period: string = "30d", startDate?: string, endDate?: string) => {
+    let url = `/organizations/${orgSlug}/analytics/overview?period=${period}`;
+    if (startDate) url += `&start_date=${encodeURIComponent(startDate)}`;
+    if (endDate) url += `&end_date=${encodeURIComponent(endDate)}`;
+    return request<AnalyticsOverviewResponse>(url);
+  },
 
   getOrgAnalyticsTrends: (orgSlug: string, period: string = "30d", startDate?: string, endDate?: string) => {
     let url = `/organizations/${orgSlug}/analytics/trends?period=${period}`;
@@ -364,11 +372,28 @@ export const orgApi = {
   getOrgAnalyticsCohorts: (orgSlug: string) =>
     request<CohortAnalyticsItem[]>(`/organizations/${orgSlug}/analytics/cohorts`),
 
+  getOrgAnalyticsCohortDetail: (orgSlug: string, cohortId: number) =>
+    request<CohortDetailAnalyticsResponse>(`/organizations/${orgSlug}/analytics/cohorts/${cohortId}`),
+
+  getOrgAnalyticsPaths: (orgSlug: string) =>
+    request<PathAnalyticsItem[]>(`/organizations/${orgSlug}/analytics/paths`),
+
+  getOrgAnalyticsPathDetail: (orgSlug: string, pathId: number) =>
+    request<PathDetailAnalyticsResponse>(`/organizations/${orgSlug}/analytics/paths/${pathId}`),
+
   getOrgAnalyticsContent: (orgSlug: string) =>
     request<ContentAnalyticsResponse>(`/organizations/${orgSlug}/analytics/content`),
 
   getOrgAnalyticsXp: (orgSlug: string) =>
     request<XpAnalyticsResponse>(`/organizations/${orgSlug}/analytics/xp`),
+
+  getOrgAnalyticsLearners: (orgSlug: string, cohortId?: number, search?: string) => {
+    const params = new URLSearchParams();
+    if (cohortId) params.set("cohort_id", String(cohortId));
+    if (search) params.set("search", search);
+    const qs = params.toString();
+    return request<LearnerAnalyticsItem[]>(`/organizations/${orgSlug}/analytics/learners${qs ? `?${qs}` : ""}`);
+  },
 
   getOrgAnalyticsLearnerDetail: (orgSlug: string, userId: number) =>
     request<LearnerDetailAnalyticsResponse>(`/organizations/${orgSlug}/analytics/learners/${userId}`),
