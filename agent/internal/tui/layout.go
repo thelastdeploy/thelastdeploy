@@ -43,7 +43,7 @@ func renderHeaderBar(w int, isLoggedIn bool, username, org, activeLab string) st
 		if org == "" {
 			org = "tld"
 		}
-		left = brandPillStyle.Render("TLD") + " " + username + " " + workspacePillStyle.Render("Workspace: "+org)
+		left = brandPillStyle.Render("TLD") + " " + ui.SectionHdr.Render(username) + " " + workspacePillStyle.Render("Workspace: "+org)
 	}
 	right := ""
 	if activeLab != "" {
