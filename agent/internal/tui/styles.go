@@ -11,7 +11,6 @@ var (
 	headerBarStyle = lipgloss.NewStyle().
 			Bold(true).
 			Foreground(ui.TextColor).
-			Background(ui.CardBg).
 			Padding(0, 1)
 
 	brandPillStyle = lipgloss.NewStyle().
@@ -33,7 +32,6 @@ var (
 			Padding(0, 1)
 
 	footerBarStyle = lipgloss.NewStyle().
-			Background(ui.CardBg).
 			Padding(0, 1)
 
 	footerKeyStyle = lipgloss.NewStyle().
@@ -46,7 +44,6 @@ var (
 	summaryCardStyle = lipgloss.NewStyle().
 				Border(lipgloss.RoundedBorder()).
 				BorderForeground(ui.SubtleColor).
-				Background(ui.CardBg).
 				Padding(0, 1)
 
 	panelBoxStyle = lipgloss.NewStyle().
