@@ -12,6 +12,14 @@ import (
 	"github.com/thelastdeploy/agent/internal/runtime"
 )
 
+const (
+	TLDNetworkName  = "tld-net"
+	TLDMirrorName   = "tld-registry-mirror"
+	TLDMirrorVolume = "tld-registry-cache"
+	TLDMirrorImage  = "registry:2"
+	TLDMirrorURL    = "http://tld-registry-mirror:5000"
+)
+
 type DockerEngine struct{}
 
 func New() *DockerEngine {
@@ -51,6 +59,63 @@ func (d *DockerEngine) ImageExists(ctx context.Context, image string) (bool, err
 	return true, nil
 }
 
+// IsMirrorRunning checks whether the local pull-through registry mirror container is running.
+func (d *DockerEngine) IsMirrorRunning(ctx context.Context) bool {
+	cmd := exec.CommandContext(ctx, "docker", "inspect", "-f", "{{.State.Running}}", TLDMirrorName)
+	out, err := cmd.Output()
+	return err == nil && strings.TrimSpace(string(out)) == "true"
+}
+
+func (d *DockerEngine) networkExists(ctx context.Context, name string) bool {
+	return exec.CommandContext(ctx, "docker", "network", "inspect", name).Run() == nil
+}
+
+// EnsureRegistryMirror starts the local pull-through registry mirror and shared bridge network if not already running.
+func (d *DockerEngine) EnsureRegistryMirror(ctx context.Context) bool {
+	if !d.networkExists(ctx, TLDNetworkName) {
+		if out, err := exec.CommandContext(ctx, "docker", "network", "create", TLDNetworkName).CombinedOutput(); err != nil {
+			fmt.Fprintf(os.Stderr, "  [warn] failed to create %s network (continuing without mirror): %v %s\n", TLDNetworkName, err, strings.TrimSpace(string(out)))
+			return false
+		}
+	}
+
+	if d.IsMirrorRunning(ctx) {
+		return true
+	}
+
+	if exec.CommandContext(ctx, "docker", "volume", "inspect", TLDMirrorVolume).Run() != nil {
+		if out, err := exec.CommandContext(ctx, "docker", "volume", "create", TLDMirrorVolume).CombinedOutput(); err != nil {
+			fmt.Fprintf(os.Stderr, "  [warn] failed to create %s volume (continuing without mirror): %v %s\n", TLDMirrorVolume, err, strings.TrimSpace(string(out)))
+			return false
+		}
+	}
+
+	_ = exec.CommandContext(ctx, "docker", "rm", "-f", TLDMirrorName).Run()
+
+	runArgs := []string{
+		"run", "-d",
+		"--name", TLDMirrorName,
+		"--restart", "unless-stopped",
+		"--network", TLDNetworkName,
+		"-v", TLDMirrorVolume + ":/var/lib/registry",
+		"-e", "REGISTRY_PROXY_REMOTEURL=https://registry-1.docker.io",
+		"-e", "REGISTRY_STORAGE_DELETE_ENABLED=true",
+	}
+	if user := os.Getenv("TLD_DOCKER_USERNAME"); user != "" {
+		runArgs = append(runArgs, "-e", "REGISTRY_PROXY_USERNAME="+user)
+	}
+	if pass := os.Getenv("TLD_DOCKER_PASSWORD"); pass != "" {
+		runArgs = append(runArgs, "-e", "REGISTRY_PROXY_PASSWORD="+pass)
+	}
+	runArgs = append(runArgs, TLDMirrorImage)
+
+	if out, err := exec.CommandContext(ctx, "docker", runArgs...).CombinedOutput(); err != nil {
+		fmt.Fprintf(os.Stderr, "  [warn] failed to start %s (continuing without mirror): %v %s\n", TLDMirrorName, err, strings.TrimSpace(string(out)))
+		return false
+	}
+	return true
+}
+
 func (d *DockerEngine) Create(ctx context.Context, spec *runtime.InstanceSpec) (string, error) {
 	if err := d.IsAvailable(ctx); err != nil {
 		return "", err
@@ -59,11 +124,16 @@ func (d *DockerEngine) Create(ctx context.Context, spec *runtime.InstanceSpec) (
 	// Remove existing container with same name if stale
 	_ = d.Destroy(ctx, spec.InstanceID)
 
+	mirrorActive := d.EnsureRegistryMirror(ctx)
+
 	args := []string{
 		"run", "-d",
 		"--name", spec.InstanceID,
 		"--add-host=host.docker.internal:host-gateway",
 		"--rm",
+	}
+	if mirrorActive || d.networkExists(ctx, TLDNetworkName) {
+		args = append(args, "--network", TLDNetworkName)
 	}
 
 	if spec.WorkspaceDir != "" {
