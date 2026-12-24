@@ -86,6 +86,9 @@ func Start(lab *cache.Lab) error {
 	// Ensure sudo wrapper exists for root container execution
 	_, _ = eng.Exec(ctx, containerID, []string{"/bin/bash", "-c", "echo '#!/bin/sh\nexec \"$@\"' > /usr/local/bin/sudo && chmod +x /usr/local/bin/sudo"})
 
+	// Configure inner container runtime to use local pull-through registry mirror if running
+	configureRegistryMirror(ctx, eng, containerID, instanceSpec.Image, lab)
+
 	// If running Kubernetes profile, wait for cluster readiness before proceeding
 	if strings.Contains(instanceSpec.Image, "kind") || (lab.Environment != nil && lab.Environment.Profile == "tld-kind") {
 		fmt.Println("  Waiting for Kubernetes cluster readiness...")
@@ -367,4 +370,55 @@ func shortID(id string) string {
 		return id[:12]
 	}
 	return id
+}
+
+func configureRegistryMirror(ctx context.Context, eng *docker.DockerEngine, containerID, image string, lab *cache.Lab) {
+	if !eng.IsMirrorRunning(ctx) {
+		return
+	}
+
+	profile := ""
+	if lab != nil && lab.Environment != nil {
+		profile = lab.Environment.Profile
+	}
+
+	if strings.Contains(image, "dind") || profile == "tld-dind" {
+		script := fmt.Sprintf(`python3 - <<'PY'
+import json, os
+p = "/etc/docker/daemon.json"
+os.makedirs("/etc/docker", exist_ok=True)
+data = {}
+if os.path.exists(p):
+    try:
+        with open(p) as f:
+            data = json.load(f)
+    except Exception:
+        data = {}
+mirrors = data.get("registry-mirrors", [])
+if "%s" not in mirrors:
+    mirrors.insert(0, "%s")
+data["registry-mirrors"] = mirrors
+with open(p, "w") as f:
+    json.dump(data, f, indent=2)
+PY
+systemctl restart docker || service docker restart || true
+for i in $(seq 1 30); do
+    docker info >/dev/null 2>&1 && break
+    sleep 0.5
+done`, docker.TLDMirrorURL, docker.TLDMirrorURL)
+		_, _ = eng.Exec(ctx, containerID, []string{"/bin/bash", "-c", script})
+		return
+	}
+
+	if strings.Contains(image, "kind") || profile == "tld-kind" {
+		script := fmt.Sprintf(`mkdir -p /etc/rancher/k3s
+cat <<'EOF' > /etc/rancher/k3s/registries.yaml
+mirrors:
+  "docker.io":
+    endpoint:
+      - "%s"
+EOF
+systemctl restart k3s 2>/dev/null || true`, docker.TLDMirrorURL)
+		_, _ = eng.Exec(ctx, containerID, []string{"/bin/bash", "-c", script})
+	}
 }
