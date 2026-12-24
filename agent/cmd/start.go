@@ -36,8 +36,8 @@ func runStart(args []string) error {
 		return err
 	}
 
-	// Check if module is verified. If not, prompt warning.
-	if !cache.IsModuleVerified(cfg.EffectiveChallengesDir(), l.ModuleID) {
+	// Check if module is verified. If not, prompt warning (auto-proceed in non-interactive test mode).
+	if os.Getenv("TLD_NON_INTERACTIVE") != "1" && !cache.IsModuleVerified(cfg.EffectiveChallengesDir(), l.ModuleID) {
 		fmt.Printf("\x1b[1;33m[warn] WARNING: The module '%s' is UNVERIFIED by the TLD team.\x1b[0m\n", l.ModuleID)
 		fmt.Println("   Unverified modules may run arbitrary validator or setup commands.")
 		fmt.Println("   Please only run if you trust the author.")
