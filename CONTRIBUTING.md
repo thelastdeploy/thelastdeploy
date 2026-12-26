@@ -39,6 +39,7 @@ To keep reviews meaningful for everyone:
 - **No low-effort or spam PRs:** Trivial single-line typo, whitespace, or comment-only PRs will be closed without merging. Group documentation improvements into a cohesive, meaningful PR.
 - **No unverified AI PRs:** If you use AI tools, you must read [`AGENTS.md`](./AGENTS.md) first, personally review every line, and run local verification before opening a PR. Unverified, hallucinated, or off-architecture AI PRs will be closed.
 - **Focus on refinement over major new features:** Unless discussed with maintainers in an issue first, prioritize learner experience (UX), performance, documentation, security, bug fixes, and platform test suites.
+- **One assignee per issue:** Comment on an issue to request assignment before coding, and wait for maintainer confirmation. Unassigned PRs or duplicate PRs for an already-assigned issue may be closed.
 - **Learner-first language:** Across UI copy, CLI output, and docs, always refer to people learning on TLD as **learners** (never "users").
 
 ---
@@ -185,7 +186,7 @@ npm run dev              # Runs on http://localhost:3002 (or pass -p 9002)
 
 ## Submitting a Pull Request
 
-1. **Fork** the repository and create your branch from `main`:
+1. **Fork** the repository and create your branch from `dev`:
    ```bash
    git checkout -b feat/your-feature-name
    # or
@@ -202,7 +203,7 @@ npm run dev              # Runs on http://localhost:3002 (or pass -p 9002)
 
 4. **Follow the [commit convention](#commit-convention).**
 
-5. **Open a Pull Request** against `main` with:
+5. **Open a Pull Request** against `dev` with:
    - A clear title (`feat: add nginx reverse proxy lab`)
    - What changed and why
    - Screenshots for UI changes
