@@ -262,7 +262,7 @@ Please refer to our [SECURITY.md](./SECURITY.md) policy for response timelines a
 
 ## Community & Support
 
-- 💬 **Discord** — [Join our Discord community](https://discord.gg/tgShvdV8f)
+- 💬 **Discord** — [Join our Discord community](https://discord.gg/JGgu4QTB8G)
 - ⭐ **GitHub** — Star the repository on [GitHub](https://github.com/thelastdeploy/thelastdeploy)
 - 🔧 **Issues** — [Open an issue](https://github.com/thelastdeploy/thelastdeploy/issues) for bug reports or feature requests
 
