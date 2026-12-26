@@ -398,24 +398,86 @@ func parseLabFolder(labFolder, entryName string, order int, baseline *TLDBaselin
 func parseSeedCommands(rawYAML string) []string {
 	seedCmds := []string{}
 	inSeedCmds := false
+	inBlock := false
+	listIndent := 0
+	blockIndent := -1
+	var blockLines []string
+
+	flushBlock := func() {
+		if !inBlock {
+			return
+		}
+		cmd := strings.TrimRight(strings.Join(blockLines, "\n"), "\n")
+		if strings.TrimSpace(cmd) != "" {
+			seedCmds = append(seedCmds, cmd)
+		}
+		inBlock = false
+		blockIndent = -1
+		blockLines = nil
+	}
+
 	for _, line := range strings.Split(rawYAML, "\n") {
 		trimmed := strings.TrimSpace(line)
+		indent := len(line) - len(strings.TrimLeft(line, " "))
+
+		if inBlock {
+			if trimmed == "" {
+				if blockIndent >= 0 {
+					blockLines = append(blockLines, "")
+				}
+				continue
+			}
+			if blockIndent == -1 && indent > listIndent {
+				blockIndent = indent
+			}
+			if blockIndent >= 0 && indent >= blockIndent {
+				blockLines = append(blockLines, line[blockIndent:])
+				continue
+			}
+			flushBlock()
+		}
+
 		if strings.HasPrefix(trimmed, "seed_commands:") {
 			inSeedCmds = true
 			continue
 		}
 		if inSeedCmds {
-			if strings.Contains(trimmed, ":") && !strings.HasPrefix(trimmed, "-") {
+			if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+				continue
+			}
+			if indent == 0 || (strings.Contains(trimmed, ":") && !strings.HasPrefix(trimmed, "-")) {
 				inSeedCmds = false
 				continue
 			}
 			if strings.HasPrefix(trimmed, "-") {
-				cmd := strings.Trim(strings.TrimSpace(trimmed[1:]), `"'`)
+				afterDash := strings.TrimSpace(trimmed[1:])
+				if afterDash == "|" || afterDash == "|-" || afterDash == "|+" || afterDash == ">" || afterDash == ">-" {
+					inBlock = true
+					listIndent = indent
+					blockIndent = -1
+					blockLines = nil
+					continue
+				}
+				cmd := unquoteYAMLSeed(afterDash)
 				if cmd != "" {
 					seedCmds = append(seedCmds, cmd)
 				}
 			}
 		}
 	}
+	flushBlock()
 	return seedCmds
+}
+
+func unquoteYAMLSeed(s string) string {
+	s = strings.TrimSpace(s)
+	if len(s) >= 2 {
+		if s[0] == '"' && s[len(s)-1] == '"' {
+			return strings.ReplaceAll(s[1:len(s)-1], `\"`, `"`)
+		}
+		if s[0] == '\'' && s[len(s)-1] == '\'' {
+			return strings.ReplaceAll(s[1:len(s)-1], "''", "'")
+		}
+	}
+	return s
 }
