@@ -1,5 +1,7 @@
 # The Last Deploy — Module Authoring Specification
 
+> **v2 Note:** Curriculum in TLD v2 is stored in PostgreSQL and authored via the web **Curriculum Builder** or `tld pull <module-id>` / `tld publish <dir>` using JSON metadata (`module.json`, `lab.json`). The principles below still apply, while the exact v2 JSON schema is defined by `agent/internal/builder/types.go` and `web/backend/app/schemas/`.
+
 **Version:** 1.1
 **Purpose:** Authoritative guidelines for creating, modifying, and reviewing learning modules in The Last Deploy.
 

@@ -1,0 +1,23 @@
+name: Documentation Improvement
+description: Report outdated docs or propose meaningful improvements to guides, architecture docs, or CLI reference.
+title: "docs(<scope>): "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please avoid trivial single-word typo issues. Group related doc fixes into a meaningful improvement.
+  - type: input
+    id: target
+    attributes:
+      label: Affected File(s) or Section
+      placeholder: "e.g., landing/docs/contributing/ or README.md"
+    validations:
+      required: true
+  - type: textarea
+    id: gap
+    attributes:
+      label: What is outdated, missing, or unclear?
+    validations:
+      required: true
+

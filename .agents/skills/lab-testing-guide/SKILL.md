@@ -69,7 +69,7 @@ Inspect each lab's `lab.yaml` and `validator.sh`:
 ### Directory & File Placement
 Test journeys are stored under:
 ```
-tests/labs/<track>/<module>/<section>/<lab_id>/positive/student_<action>.sh
+tests/labs/labs/<track>/<module>/<section>/<lab_id>/positive/student_<action>.sh
 ```
 *Always mark scripts as executable*: `chmod +x <test_script>.sh`.
 

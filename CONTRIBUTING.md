@@ -2,7 +2,7 @@
 
 First off — thank you for taking the time to contribute! 🎉
 
-TLD is built in public and every contribution matters, whether it's fixing a typo, improving a lab, writing a new validator, or helping someone on Discord.
+TLD is built in public and every meaningful contribution matters — whether it's refining the learner experience, building platform test suites, improving documentation, hardening security, or fixing bugs.
 
 This guide explains how to get involved.
 
@@ -11,6 +11,7 @@ This guide explains how to get involved.
 ## Table of Contents
 
 - [Code of Conduct](#code-of-conduct)
+- [Contribution Quality & Anti-Spam Policy](#contribution-quality--anti-spam-policy)
 - [Ways to Contribute](#ways-to-contribute)
 - [Project Structure](#project-structure)
 - [Development Setup](#development-setup)
@@ -26,6 +27,17 @@ This guide explains how to get involved.
 ## Code of Conduct
 
 This project follows our [Code of Conduct](./CODE_OF_CONDUCT.md). By participating, you agree to uphold these standards. Please report unacceptable behaviour to the maintainers.
+
+---
+
+## Contribution Quality & Anti-Spam Policy
+
+To keep reviews meaningful for everyone:
+
+- **No low-effort or spam PRs:** Trivial single-line typo, whitespace, or comment-only PRs will be closed without merging. Group documentation improvements into a cohesive, meaningful PR.
+- **No unverified AI PRs:** If you use AI tools, you must read [`AGENTS.md`](./AGENTS.md) first, personally review every line, and run local verification before opening a PR. Unverified, hallucinated, or off-architecture AI PRs will be closed.
+- **Focus on refinement over major new features:** Unless discussed with maintainers in an issue first, prioritize learner experience (UX), performance, documentation, security, bug fixes, and platform test suites.
+- **Learner-first language:** Across UI copy, CLI output, and docs, always refer to people learning on TLD as **learners** (never "users").
 
 ---
 
@@ -53,7 +65,9 @@ You don't need to write code to contribute. Here's everything we welcome:
 ├── web/
 │   ├── backend/    # FastAPI REST API (routers, services, settings, onboarding, analytics)
 │   └── frontend/   # Multi-tenant Next.js dashboard (lib/api, lib/types, components/org, components/platform)
-└── landing/        # Marketing site & documentation platform (Next.js)
+├── landing/        # Marketing site & documentation platform (Next.js)
+├── tests/          # Test suites (labs/, backend/, frontend/, landing/, cli/)
+└── AGENTS.md       # Master routing guide for AI-assisted development
 ```
 
 ---
@@ -132,10 +146,10 @@ npm install && npm run dev    # http://localhost:3002
 2. **Make your changes.** Keep PRs focused — one concern per PR.
 
 3. **Test your changes:**
+   - For the CLI (`agent/`): `make verify && make build-dev`
+   - For the web frontend / landing: `npx tsc --noEmit` and verify in browser
+   - For the backend: restart `tld-backend` and run your tests under `tests/backend/`
    - For validators: run `tld check` against a passing and failing state
-   - For the CLI: `make build && ./bin/tld <command>`
-   - For the web: run the dev server and verify in browser
-   - For the landing page: `npm run dev` in `/landing`
 
 4. **Follow the [commit convention](#commit-convention).**
 

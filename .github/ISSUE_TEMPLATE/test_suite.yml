@@ -1,0 +1,25 @@
+name: Test Suite & CI Contribution
+description: Propose or claim work on platform test suites (tests/backend, tests/frontend, tests/landing, tests/cli) or CI.
+title: "test(<scope>): "
+labels: ["testing"]
+body:
+  - type: dropdown
+    id: suite
+    attributes:
+      label: Target Suite
+      options:
+        - Backend (tests/backend/)
+        - Frontend (tests/frontend/)
+        - Landing & Docs (tests/landing/)
+        - CLI (tests/cli/ & agent/)
+        - CI Pipeline (.github/workflows/)
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Proposed Design / Plan
+      description: Briefly describe how you plan to structure the runner, fixtures/mocks, and what scenarios you will cover.
+    validations:
+      required: true
+

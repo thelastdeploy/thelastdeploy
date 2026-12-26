@@ -45,7 +45,9 @@ Everything runs locally in isolated sandboxes. No cloud costs. Forever free and 
 │   └── frontend/   # Multi-tenant web dashboard & lab UI — Next.js App Router (app.thelastdeploy.com & *.org.thelastdeploy.com)
 ├── infra/
 │   └── local/      # Local multi-container development environment (Docker Compose)
+├── tests/          # Test suites (labs/, backend/, frontend/, landing/, cli/)
 ├── bin/            # Compiled CLI binaries (gitignored)
+├── AGENTS.md       # AI contributor routing & repo standards
 ├── Makefile        # Developer workflow shortcuts & setup scripts
 ├── SECURITY.md     # Security disclosure policy & contacts
 └── LICENSE         # Apache 2.0

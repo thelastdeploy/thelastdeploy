@@ -1,0 +1,49 @@
+name: Bug Report
+description: Report a reproducible bug in the CLI, Web App, Backend, or Landing/Docs.
+title: "fix(<scope>): "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping improve The Last Deploy! Please provide clear steps so maintainers and contributors can reproduce the issue.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CLI (agent/)
+        - Web Frontend (web/frontend/)
+        - Backend API (web/backend/)
+        - Landing & Docs (landing/)
+        - Lab Environment / Validator
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `tld ...` or open `/modules`
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "OS (e.g. Ubuntu 24.04), Docker version, tld version"
+
