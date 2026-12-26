@@ -2,6 +2,8 @@
 
 First off — thank you for taking the time to contribute! 🎉
 
+Even if this is your **first open-source contribution**, you are welcome here. A large codebase shouldn't feel off-limits to beginners — this guide walks you through everything step by step so you can get your local environment running smoothly and pick up a meaningful issue.
+
 TLD is built in public and every meaningful contribution matters — whether it's refining the learner experience, building platform test suites, improving documentation, hardening security, or fixing bugs.
 
 This guide explains how to get involved.
@@ -74,63 +76,110 @@ You don't need to write code to contribute. Here's everything we welcome:
 
 ## Development Setup
 
-### ⚡ Fast Track: One-Command Isolated Local Docker Setup (Recommended)
+You do **not** need to be an expert in every part of the stack to contribute. Pick the area you're interested in (Web Frontend, Landing/Docs, Backend API, or Go CLI) and follow the steps below.
 
-Contributors do **not** need to manually set up local databases or execute migrations. Run the complete isolated local stack with:
+### Step 1: Fork & Clone
 
-```bash
-make dev-up     # Starts Postgres 16, Backend API, Frontend UI, Landing/Docs & Mailpit
-make dev-logs   # Stream logs for all containers
-make dev-down   # Tear down local containers
-```
-
-- **Frontend Platform UI:** [http://localhost:9000](http://localhost:9000) (`http://<slug>.org.localhost:9000` for organization workspaces)
-- **Backend API:** [http://localhost:9001](http://localhost:9001)
-- **Landing & Docs:** [http://localhost:9002](http://localhost:9002)
-- **Mailpit (Dev Email Catcher):** [http://localhost:9003](http://localhost:9003)
-
-> **Architecture Conventions:** Backend changes follow `.agents/skills/backend-architecture/SKILL.md` (layered routers & services) and frontend changes follow `.agents/skills/frontend-architecture/SKILL.md` (centralized API/types, RBAC gating, architectural matrix UI).
+1. Click **Fork** on GitHub to create your own copy of `thelastdeploy/thelastdeploy`.
+2. Clone your fork and enter the project directory:
+   ```bash
+   git clone https://github.com/<your-username>/thelastdeploy.git
+   cd thelastdeploy
+   ```
 
 ---
 
-### Manual Setup (Without Docker)
+### Step 2: Prerequisites
 
-#### Prerequisites
+What you need depends on what you're working on:
 
-- Go 1.21+
-- Node.js 18+
-- Python 3.11+
-- Docker 24+
+- **For the full local web stack (easiest):** `Docker` (24+), `Docker Compose`, and `Make`
+- **If editing the Go CLI (`agent/`):** `Go` 1.25+
+- **If running Frontend/Landing outside Docker:** `Node.js` 18+ and `npm`
+- **If running Backend outside Docker:** `Python` 3.11+
 
-#### CLI (agent)
+---
+
+### Step 3: Start the Local Stack with One Command (Recommended)
+
+Contributors do **not** need to manually install Postgres or configure databases. Run the complete isolated local stack with:
 
 ```bash
-make build          # builds to ./bin/tld
-make install        # builds + installs to /usr/local/bin
+make dev-up     # Starts Postgres 16, Backend API, Frontend UI, Landing/Docs & Mailpit
 ```
 
-#### Web backend
+> **First-time note:** The first `make dev-up` builds the local Docker images and may take a couple of minutes. Subsequent starts are fast.
+
+Once running, open these local endpoints in your browser:
+
+- **Web Dashboard (Frontend):** [http://localhost:9000](http://localhost:9000) (`http://<slug>.org.localhost:9000` for organization workspaces)
+- **Backend API & Swagger Docs:** [http://localhost:9001](http://localhost:9001) / [http://localhost:9001/docs](http://localhost:9001/docs)
+- **Landing & Documentation Site:** [http://localhost:9002](http://localhost:9002)
+- **Mailpit (Local Email Catcher):** [http://localhost:9003](http://localhost:9003) — catches all signup verification, password-reset, and invitation emails locally so you never need real SMTP credentials.
+
+Useful Docker stack commands:
+```bash
+make dev-logs     # Stream live logs from all containers
+make dev-migrate  # Run Alembic database migrations (if needed)
+make dev-down     # Stop containers (keeps your local DB data)
+make dev-clean    # Stop containers and wipe local DB volumes for a fresh start
+```
+
+---
+
+### Step 4: Build & Run the Dev CLI (`agent/`)
+
+If you're working on the Go CLI or TUI, use the **dev build** so it talks to your local backend (`http://localhost:9001`) and uses an isolated `~/.tld-dev` folder:
+
+```bash
+make build-dev           # Compiles ./bin/tld-dev
+./bin/tld-dev doctor     # Checks your local system & Docker setup
+make verify              # Runs gofmt check, go vet ./..., and go test ./...
+```
+
+---
+
+### Manual Setup (Only if Developing Outside Docker)
+
+If you prefer running a single service directly on your host:
+
+#### Web backend (`web/backend/`)
 
 ```bash
 cd web/backend
+cp .env.example .env     # Fill in DATABASE_URL pointing to your Postgres instance
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-uvicorn main:app --reload
+alembic upgrade head
+uvicorn main:app --reload --port 9001
 ```
 
-#### Web frontend
+#### Web frontend (`web/frontend/`)
 
 ```bash
 cd web/frontend
-npm install && npm run dev
+npm install
+NEXT_PUBLIC_API_URL=http://localhost:9001 npm run dev -- -p 9000
 ```
 
-#### Landing page
+#### Landing & docs (`landing/`)
 
 ```bash
 cd landing
-npm install && npm run dev    # http://localhost:3002
+npm install
+npm run dev              # Runs on http://localhost:3002 (or pass -p 9002)
 ```
+
+---
+
+### Quick Troubleshooting for First-Time Contributors
+
+- **Port already in use (`9000`–`9003` or `5432`):** Check if another local service or Postgres instance is using the port and stop it before running `make dev-up`.
+- **Where do verification/reset emails go?** Open Mailpit at [http://localhost:9003](http://localhost:9003) — every email sent by the local backend appears there.
+- **Backend changes not reflected?** Restart the backend container with `docker restart tld-backend`.
+- **Stuck on setup?** Ask in [Discord](https://discord.gg/tgShvdV8f) or comment on the issue you're working on—maintainers and fellow contributors are happy to help!
+
+> **Architecture Conventions:** Read [`AGENTS.md`](./AGENTS.md) before making changes—it routes you to the exact architecture guide for `web/backend/`, `web/frontend/`, `landing/`, `agent/`, and `tests/`.
 
 ---
 
