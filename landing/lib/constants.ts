@@ -16,7 +16,7 @@ export const APP_URL =
 
 export const SOCIAL_LINKS = {
   github: "https://github.com/thelastdeploy/thelastdeploy",
-  discord: "https://discord.gg/tgShvdV8f",
+  discord: "https://discord.gg/JGgu4QTB8G",
   linkedin: "https://www.linkedin.com/company/thelastdeploy/",
   blog: "https://thelastdeploy.hashnode.dev/",
 } as const;

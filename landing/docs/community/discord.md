@@ -8,7 +8,7 @@ section: "Community"
 
 The TLD Discord server is used for technical assistance with labs, debugging environment issues, and discussing project development.
 
-* **Invite Link:** [discord.gg/thelastdeploy](https://discord.gg/thelastdeploy)
+* **Invite Link:** [discord.gg/JGgu4QTB8G](https://discord.gg/JGgu4QTB8G)
 
 ### Key Channels
 

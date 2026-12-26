@@ -178,7 +178,7 @@ npm run dev              # Runs on http://localhost:3002 (or pass -p 9002)
 - **Port already in use (`9000`–`9003` or `5432`):** Check if another local service or Postgres instance is using the port and stop it before running `make dev-up`.
 - **Where do verification/reset emails go?** Open Mailpit at [http://localhost:9003](http://localhost:9003) — every email sent by the local backend appears there.
 - **Backend changes not reflected?** Restart the backend container with `docker restart tld-backend`.
-- **Stuck on setup?** Ask in [Discord](https://discord.gg/tgShvdV8f) or comment on the issue you're working on—maintainers and fellow contributors are happy to help!
+- **Stuck on setup?** Ask in [Discord](https://discord.gg/JGgu4QTB8G) or comment on the issue you're working on—maintainers and fellow contributors are happy to help!
 
 > **Architecture Conventions:** Read [`AGENTS.md`](./AGENTS.md) before making changes—it routes you to the exact architecture guide for `web/backend/`, `web/frontend/`, `landing/`, `agent/`, and `tests/`.
 
@@ -361,7 +361,7 @@ Open an issue using the **Feature Request** template. Please search existing iss
 
 ## Questions?
 
-- **Discord**: [Join the server](https://discord.gg/tgShvdV8f)
+- **Discord**: [Join the server](https://discord.gg/JGgu4QTB8G)
 - **GitHub Discussions**: For longer-form questions and ideas
 - **Issues**: For bugs and concrete feature requests
 
