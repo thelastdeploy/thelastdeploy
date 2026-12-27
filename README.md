@@ -45,7 +45,9 @@ Everything runs locally in isolated sandboxes. No cloud costs. Forever free and 
 │   └── frontend/   # Multi-tenant web dashboard & lab UI — Next.js App Router (app.thelastdeploy.com & *.org.thelastdeploy.com)
 ├── infra/
 │   └── local/      # Local multi-container development environment (Docker Compose)
+├── tests/          # Test suites (labs/, backend/, frontend/, landing/, cli/)
 ├── bin/            # Compiled CLI binaries (gitignored)
+├── AGENTS.md       # AI contributor routing & repo standards
 ├── Makefile        # Developer workflow shortcuts & setup scripts
 ├── SECURITY.md     # Security disclosure policy & contacts
 └── LICENSE         # Apache 2.0
@@ -241,10 +243,13 @@ The Last Deploy provides hands-on challenge modules across key DevOps & Cloud In
 
 ## Contributing
 
-We welcome contributions! Whether you are adding new lab challenges, improving validator checks, enhancing documentation, or fixing bugs:
+We welcome contributors of all experience levels — even if this is your very first open-source contribution! Big projects can look intimidating, so we've put together a step-by-step setup guide to help you get running quickly:
 
-- Check out [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution guidelines and module creation guides.
-- Open an issue or pull request to start a discussion.
+1. **Fork & clone** the repository
+2. **Start the local web stack** with `make dev-up` (runs Postgres, Backend, Frontend, Landing/Docs, and Mailpit in Docker)
+3. **Build the dev CLI** with `make build-dev` (creates `./bin/tld-dev` pointed at `localhost:9001`)
+
+👉 Read [CONTRIBUTING.md](./CONTRIBUTING.md) for the full beginner-friendly walkthrough, component-by-component setup, and PR guidelines.
 
 ---
 
@@ -257,7 +262,7 @@ Please refer to our [SECURITY.md](./SECURITY.md) policy for response timelines a
 
 ## Community & Support
 
-- 💬 **Discord** — [Join our Discord community](https://discord.gg/tgShvdV8f)
+- 💬 **Discord** — [Join our Discord community](https://discord.gg/JGgu4QTB8G)
 - ⭐ **GitHub** — Star the repository on [GitHub](https://github.com/thelastdeploy/thelastdeploy)
 - 🔧 **Issues** — [Open an issue](https://github.com/thelastdeploy/thelastdeploy/issues) for bug reports or feature requests
 

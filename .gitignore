@@ -74,7 +74,7 @@ build/
 .coverage
 htmlcov/
 coverage.xml
-/tests/reports/
+/tests/labs/reports/
 
 # Misc
 *.bak
@@ -85,3 +85,7 @@ coverage.xml
 dummy_logins.md
 local_dev_logins.md
 pre_v2_migration.dump
+
+/modules/
+/local-publish/
+IDEAS.md
