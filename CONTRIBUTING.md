@@ -42,6 +42,8 @@ To keep reviews meaningful for everyone:
 - **One assignee per issue:** Comment on an issue to request assignment before coding, and wait for maintainer confirmation. Unassigned PRs or duplicate PRs for an already-assigned issue may be closed.
 - **Learner-first language:** Across UI copy, CLI output, and docs, always refer to people learning on TLD as **learners** (never "users").
 
+> **Maintainer Review Schedule:** Maintainers review issues and PRs in batches **2–3 times a week** (evenings/weekends IST). Please allow 24–72 hours for a response — no need to tag or DM maintainers for faster reviews.
+
 ---
 
 ## Ways to Contribute
