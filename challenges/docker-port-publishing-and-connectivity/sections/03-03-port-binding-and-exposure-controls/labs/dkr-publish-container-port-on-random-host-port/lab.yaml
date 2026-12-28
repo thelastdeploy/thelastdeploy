@@ -1,0 +1,13 @@
+id: dkr-publish-container-port-on-random-host-port
+title: Publish container port on random host port
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f port-ephemeral-web || true
+  - mkdir -p $HOME/port-labs
+  - rm -f $HOME/port-labs/random_port.txt

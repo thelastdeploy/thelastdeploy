@@ -1,0 +1,9 @@
+id: docker-port-publishing-and-connectivity
+title: Docker Port Publishing and Connectivity
+description: Publish container ports to the host, bind to specific interfaces or ephemeral
+  ports, test HTTP and TCP connectivity, and troubleshoot port mapping, loopback binding,
+  and host port conflicts.
+topic: docker
+difficulty: beginner
+estimated_minutes: 90
+version: 1
