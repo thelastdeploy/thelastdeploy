@@ -1,0 +1,18 @@
+id: dkr-reset-development-environment
+title: Reset Development Environment
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cdw-labs/reset-env
+  - 'printf ''%s\n'' ''services:'' ''  app:'' ''    image: alpine:3.18.5'' ''    volumes:''
+    ''      - dev_state:/data'' ''    command: [\"sh\", \"-c\", \"if [ ! -f /data/STALE_DATA
+    ]; then echo fresh > /data/FRESH_INIT; fi; sleep infinity\"]'' '''' ''volumes:''
+    ''  dev_state:'' > $HOME/cdw-labs/reset-env/compose.yaml'
+  - cd $HOME/cdw-labs/reset-env && docker compose up -d
+  - cd $HOME/cdw-labs/reset-env && docker compose exec -T app sh -c 'echo stale >
+    /data/STALE_DATA && rm -f /data/FRESH_INIT

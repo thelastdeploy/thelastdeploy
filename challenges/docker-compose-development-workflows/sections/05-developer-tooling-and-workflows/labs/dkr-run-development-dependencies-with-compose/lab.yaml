@@ -1,0 +1,15 @@
+id: dkr-run-development-dependencies-with-compose
+title: Run Development Dependencies with Compose
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cdw-labs/dev-deps
+  - 'printf ''%s\n'' ''services:'' ''  cache:'' ''    image: nginx:alpine'' ''    ports:''
+    ''      - \"8095:80\"'' ''  queue:'' ''    image: alpine:3.18.5'' ''    command:
+    [\"sh\", \"-c\", \"sleep infinity\"]'' ''  app:'' ''    image: alpine:3.18.5''
+    ''    command: [\"sh\", \"-c\", \"sleep infinity\"]'' > $HOME/cdw-labs/dev-deps/compose.yaml'

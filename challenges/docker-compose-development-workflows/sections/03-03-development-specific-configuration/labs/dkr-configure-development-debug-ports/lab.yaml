@@ -1,0 +1,15 @@
+id: dkr-configure-development-debug-ports
+title: Configure development debug ports
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdw-dbg down 2>/dev/null || true
+  - mkdir -p $HOME/cdw-labs/dbg-port
+  - 'printf "name: cdw-dbg\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sh\", \"-c\", \"while true; do nc -l -p 9229; done\"]\n" > $HOME/cdw-labs/dbg-port/compose.yaml'
+  - rm -f $HOME/cdw-labs/dbg-port/compose.override.yaml

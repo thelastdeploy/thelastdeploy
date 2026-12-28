@@ -1,0 +1,15 @@
+id: dkr-create-compose-development-override
+title: Create Compose development override
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdw-ovr down 2>/dev/null || true
+  - mkdir -p $HOME/cdw-labs/override
+  - 'printf "name: cdw-ovr\nservices:\n  api:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    environment:\n      APP_ENV: production\n" > $HOME/cdw-labs/override/compose.yaml'
+  - rm -f $HOME/cdw-labs/override/compose.override.yaml

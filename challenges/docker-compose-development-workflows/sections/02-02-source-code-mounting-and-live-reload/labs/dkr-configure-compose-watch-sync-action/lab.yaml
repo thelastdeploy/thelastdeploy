@@ -1,0 +1,12 @@
+id: dkr-configure-compose-watch-sync-action
+title: Configure Compose watch sync action
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cdw-labs/watch-sync/html
+  - rm -f $HOME/cdw-labs/watch-sync/compose.yaml

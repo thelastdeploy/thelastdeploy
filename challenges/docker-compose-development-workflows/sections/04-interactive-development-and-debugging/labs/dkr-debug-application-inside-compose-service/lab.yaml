@@ -1,0 +1,15 @@
+id: dkr-debug-application-inside-compose-service
+title: Debug Application Inside Compose Service
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cdw-labs/debug-app/public
+  - echo "debug-ok" > $HOME/cdw-labs/debug-app/public/index.html
+  - 'printf ''%s\n'' ''services:'' ''  web:'' ''    image: nginx:alpine'' ''    ports:''
+    ''      - \"8094:80\"'' ''    volumes:'' ''      - ./public:/srv/wrong-html''
+    > $HOME/cdw-labs/debug-app/compose.yaml'

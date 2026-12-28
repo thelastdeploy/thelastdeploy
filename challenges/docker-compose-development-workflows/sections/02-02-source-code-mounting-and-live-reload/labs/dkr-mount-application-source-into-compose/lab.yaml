@@ -1,0 +1,14 @@
+id: dkr-mount-application-source-into-compose
+title: Mount application source into Compose
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdw-src down 2>/dev/null || true
+  - mkdir -p $HOME/cdw-labs/src-mount/src
+  - echo "<h1>v1</h1>" > $HOME/cdw-labs/src-mount/src/index.html
+  - rm -f $HOME/cdw-labs/src-mount/compose.yaml

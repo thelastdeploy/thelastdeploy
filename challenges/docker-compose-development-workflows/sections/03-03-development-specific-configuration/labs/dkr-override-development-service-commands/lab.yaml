@@ -1,0 +1,15 @@
+id: dkr-override-development-service-commands
+title: Override development service commands
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdw-cmd down 2>/dev/null || true
+  - mkdir -p $HOME/cdw-labs/cmd-ovr
+  - 'printf "name: cdw-cmd\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sh\", \"-c\", \"echo prod-mode > /tmp/mode && sleep 1000\"]\n" > $HOME/cdw-labs/cmd-ovr/compose.yaml'
+  - rm -f $HOME/cdw-labs/cmd-ovr/compose.dev.yaml

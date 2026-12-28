@@ -1,0 +1,15 @@
+id: dkr-run-interactive-development-service
+title: Run Interactive Development Service
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cdw-labs/interactive-run/workspace
+  - echo "2.4.1" > $HOME/cdw-labs/interactive-run/workspace/VERSION
+  - 'printf ''%s\n'' ''services:'' ''  toolbox:'' ''    image: alpine:3.18.5'' ''    working_dir:
+    /workspace'' ''    volumes:'' ''      - ./workspace:/workspace'' ''    command:
+    [\"sh\", \"-c\", \"echo toolbox-ready\"]'' > $HOME/cdw-labs/interactive-run/compose.yaml'

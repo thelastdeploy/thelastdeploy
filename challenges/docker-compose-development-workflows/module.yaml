@@ -1,0 +1,10 @@
+id: docker-compose-development-workflows
+title: Docker Compose Development Workflows
+description: "Use Docker Compose as a repeatable daily development environment \u2014\
+  \ mount source code for live reload, configure develop.watch sync actions, manage\
+  \ dev overrides and debug ports, run interactive exec sessions, and reset local\
+  \ dev state cleanly."
+topic: docker
+difficulty: intermediate
+estimated_minutes: 95
+version: 1
