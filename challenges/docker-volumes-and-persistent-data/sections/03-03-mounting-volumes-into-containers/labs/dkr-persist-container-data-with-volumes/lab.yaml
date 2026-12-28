@@ -1,0 +1,13 @@
+id: dkr-persist-container-data-with-volumes
+title: Persist container data with volumes
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f vol-persist-reader || true
+  - docker volume rm vol-persist-db || true
+  - docker volume create vol-persist-db

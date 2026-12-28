@@ -1,0 +1,14 @@
+id: dkr-inspect-docker-volume
+title: Inspect Docker volume
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker volume rm vol-inspect-target || true
+  - docker volume create --label tier=db vol-inspect-target
+  - mkdir -p $HOME/vol-labs
+  - rm -f $HOME/vol-labs/volume_info.txt

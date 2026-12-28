@@ -1,0 +1,12 @@
+id: dkr-mount-volume-into-container
+title: Mount volume into container
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f vol-web-app || true
+  - docker volume rm vol-web-data || true

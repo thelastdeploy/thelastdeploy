@@ -1,0 +1,15 @@
+id: dkr-restore-volume-data
+title: Restore volume data
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker volume rm vol-restore-dst || true
+  - mkdir -p /tmp/vol-seed-tar $HOME/vol-labs
+  - echo "restored-data" > /tmp/vol-seed-tar/app.dat
+  - tar -czf $HOME/vol-labs/seed-backup.tar.gz -C /tmp/vol-seed-tar .
+  - rm -rf /tmp/vol-seed-tar

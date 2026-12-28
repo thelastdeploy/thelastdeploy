@@ -1,0 +1,16 @@
+id: dkr-verify-volume-data-persistence
+title: Verify volume data persistence
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f vol-integrity-svc || true
+  - docker volume rm vol-integrity || true
+  - docker volume create vol-integrity
+  - docker run -d --name vol-integrity-svc -v vol-integrity:/data alpine:3.18.5 sleep
+    1000
+  - docker exec vol-integrity-svc sh -c 'echo v1-data > /data/checksum.txt

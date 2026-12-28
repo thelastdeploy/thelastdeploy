@@ -1,0 +1,15 @@
+id: dkr-investigate-volume-mount-issues
+title: Investigate volume mount issues
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f vol-ro-broken || true
+  - docker volume rm vol-ro-target || true
+  - docker volume create vol-ro-target
+  - docker run -d --name vol-ro-broken -v vol-ro-target:/data:ro alpine:3.18.5 sleep
+    1000

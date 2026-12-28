@@ -1,0 +1,17 @@
+id: dkr-remove-unused-volumes-safely
+title: Remove unused volumes safely
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f vol-active-app || true
+  - docker volume rm vol-active-data vol-dangling-a vol-dangling-b || true
+  - docker volume create vol-active-data
+  - docker volume create vol-dangling-a
+  - docker volume create vol-dangling-b
+  - docker run -d --name vol-active-app -v vol-active-data:/data alpine:3.18.5 sleep
+    1000

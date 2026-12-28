@@ -1,0 +1,9 @@
+id: docker-volumes-and-persistent-data
+title: Docker Volumes and Persistent Data
+description: Understand ephemeral container storage vs persistent Docker volumes,
+  mount and share volumes across containers, back up and restore volume data, and
+  troubleshoot mount and permission issues.
+topic: docker
+difficulty: beginner
+estimated_minutes: 90
+version: 1

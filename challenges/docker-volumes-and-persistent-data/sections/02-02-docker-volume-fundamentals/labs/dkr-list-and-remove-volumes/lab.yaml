@@ -1,0 +1,16 @@
+id: dkr-list-and-remove-volumes
+title: List and remove volumes
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f vol-keeper || true
+  - docker volume rm vol-keep-me vol-old-1 vol-old-2 || true
+  - docker volume create vol-keep-me
+  - docker volume create vol-old-1
+  - docker volume create vol-old-2
+  - docker run -d --name vol-keeper -v vol-keep-me:/data alpine:3.18.5 sleep 1000

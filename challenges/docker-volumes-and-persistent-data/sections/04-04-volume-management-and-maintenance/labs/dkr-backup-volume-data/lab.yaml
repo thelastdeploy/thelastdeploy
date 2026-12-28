@@ -1,0 +1,16 @@
+id: dkr-backup-volume-data
+title: Backup volume data
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker volume rm vol-backup-src || true
+  - docker volume create vol-backup-src
+  - 'docker run --rm -v vol-backup-src:/data alpine:3.18.5 sh -c "echo \"mode: prod\"
+    > /data/config.yaml && echo ok > /data/state.db'
+  - mkdir -p $HOME/vol-labs
+  - rm -f $HOME/vol-labs/backup.tar.gz

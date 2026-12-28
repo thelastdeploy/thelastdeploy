@@ -1,0 +1,17 @@
+id: dkr-diagnose-volume-permission-problems
+title: Diagnose volume permission problems
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f vol-perm-app || true
+  - docker volume rm vol-perm-data || true
+  - docker volume create vol-perm-data
+  - docker run --rm -v vol-perm-data:/data alpine:3.18.5 sh -c 'chown 0:0 /data &&
+    chmod 700 /data
+  - docker run -d --name vol-perm-app -u 1000:1000 -v vol-perm-data:/data alpine:3.18.5
+    sleep 1000
