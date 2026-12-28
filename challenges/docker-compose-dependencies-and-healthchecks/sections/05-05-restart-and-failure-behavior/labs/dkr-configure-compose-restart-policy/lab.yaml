@@ -1,0 +1,13 @@
+id: dkr-configure-compose-restart-policy
+title: Configure Compose restart policy
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdh-restart down 2>/dev/null || true
+  - mkdir -p $HOME/cdh-labs/restart
+  - rm -f $HOME/cdh-labs/restart/compose.yaml

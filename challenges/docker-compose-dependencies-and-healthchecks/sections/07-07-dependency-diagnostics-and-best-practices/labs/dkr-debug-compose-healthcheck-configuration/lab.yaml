@@ -1,0 +1,17 @@
+id: dkr-debug-compose-healthcheck-configuration
+title: Debug Compose healthcheck configuration
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdh-hc-bug down 2>/dev/null || true
+  - mkdir -p $HOME/cdh-labs/hc-bug
+  - 'printf "name: cdh-hc-bug\nservices:\n  web:\n    image: nginx:alpine\n    healthcheck:\n      test:
+    [\"CMD\", \"curl\", \"-f\", \"http://localhost:8080\"]\n      interval: 1s\n      retries:
+    2\n" > $HOME/cdh-labs/hc-bug/compose.yaml'
+  - docker compose -f $HOME/cdh-labs/hc-bug/compose.yaml up -d
+  - sleep 3

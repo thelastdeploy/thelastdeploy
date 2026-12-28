@@ -1,0 +1,19 @@
+id: dkr-investigate-dependent-service-failure
+title: Investigate dependent service failure
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdh-dep-fail down 2>/dev/null || true
+  - mkdir -p $HOME/cdh-labs/dep-fail
+  - 'printf "name: cdh-dep-fail\nservices:\n  db:\n    image: alpine:3.18.5\n    command:
+    [\"sh\", \"-c\", \"touch /tmp/db-ready && sleep 1000\"]\n    healthcheck:\n      test:
+    [\"CMD\", \"test\", \"-f\", \"/tmp/db-ready\"]\n      interval: 1s\n      retries:
+    2\n  api:\n    image: alpine:3.18.5\n    command: [\"sleep\", \"1000\"]\n    depends_on:\n      db:\n        condition:
+    service_healthy\n" > $HOME/cdh-labs/dep-fail/compose.yaml'
+  - docker compose -f $HOME/cdh-labs/dep-fail/compose.yaml up -d --wait
+  - rm -f $HOME/cdh-labs/dep_failure.txt

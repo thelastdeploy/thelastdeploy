@@ -1,0 +1,19 @@
+id: dkr-investigate-compose-startup-order
+title: Investigate Compose startup order
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdh-order down -v 2>/dev/null || true
+  - mkdir -p $HOME/cdh-labs/order
+  - 'printf "name: cdh-order\nservices:\n  db:\n    image: alpine:3.18.5\n    command:
+    [\"sh\", \"-c\", \"sleep 4 && touch /shared/ready && sleep 1000\"]\n    volumes:
+    [shared-vol:/shared]\n  app:\n    image: alpine:3.18.5\n    depends_on: [db]\n    command:
+    [\"sh\", \"-c\", \"if [ -f /shared/ready ]; then echo DB_WAS_READY; else echo
+    DB_NOT_READY; fi; sleep 1000\"]\n    volumes: [shared-vol:/shared]\nvolumes:\n  shared-vol:\n"
+    > $HOME/cdh-labs/order/compose.yaml'
+  - rm -f $HOME/cdh-labs/startup_order.txt

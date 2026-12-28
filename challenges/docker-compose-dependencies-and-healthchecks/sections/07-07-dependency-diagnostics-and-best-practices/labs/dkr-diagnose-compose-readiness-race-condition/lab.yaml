@@ -1,0 +1,18 @@
+id: dkr-diagnose-compose-readiness-race-condition
+title: Diagnose Compose readiness race condition
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdh-race down -v 2>/dev/null || true
+  - mkdir -p $HOME/cdh-labs/race
+  - 'printf "name: cdh-race\nservices:\n  db:\n    image: alpine:3.18.5\n    command:
+    [\"sh\", \"-c\", \"sleep 3 && touch /shared/db-up && sleep 1000\"]\n    volumes:
+    [race-vol:/shared]\n  web:\n    image: alpine:3.18.5\n    depends_on: [db]\n    command:
+    [\"sh\", \"-c\", \"test -f /shared/db-up || exit 1; sleep 1000\"]\n    volumes:
+    [race-vol:/shared]\nvolumes:\n  race-vol:\n" > $HOME/cdh-labs/race/compose.yaml'
+  - docker compose -f $HOME/cdh-labs/race/compose.yaml up -d || true

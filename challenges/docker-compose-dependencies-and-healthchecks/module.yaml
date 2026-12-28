@@ -1,0 +1,9 @@
+id: docker-compose-dependencies-and-healthchecks
+title: Docker Compose Dependencies and Healthchecks
+description: "Coordinate multi-container startup order and readiness in Docker Compose\
+  \ \u2014 configure depends_on conditions, container healthchecks, restart policies,\
+  \ one-shot initialization jobs, and troubleshoot readiness race conditions."
+topic: docker
+difficulty: intermediate
+estimated_minutes: 110
+version: 1

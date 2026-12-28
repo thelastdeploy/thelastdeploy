@@ -1,0 +1,18 @@
+id: dkr-test-healthcheck-failure-and-recovery
+title: Test healthcheck failure and recovery
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdh-hc-rec down 2>/dev/null || true
+  - mkdir -p $HOME/cdh-labs/hc-rec
+  - 'printf "name: cdh-hc-rec\nservices:\n  svc:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    healthcheck:\n      test: [\"CMD\", \"test\", \"-f\",
+    \"/tmp/healthy\"]\n      interval: 1s\n      retries: 2\n" > $HOME/cdh-labs/hc-rec/compose.yaml'
+  - docker compose -f $HOME/cdh-labs/hc-rec/compose.yaml up -d
+  - sleep 3
+  - rm -f $HOME/cdh-labs/hc_recovery.txt

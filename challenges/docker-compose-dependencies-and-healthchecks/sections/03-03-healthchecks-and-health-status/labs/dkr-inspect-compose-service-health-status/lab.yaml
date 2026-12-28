@@ -1,0 +1,18 @@
+id: dkr-inspect-compose-service-health-status
+title: Inspect Compose service health status
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdh-hc-insp down 2>/dev/null || true
+  - mkdir -p $HOME/cdh-labs/hc-insp
+  - 'printf "name: cdh-hc-insp\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sh\", \"-c\", \"touch /tmp/ok && sleep 1000\"]\n    healthcheck:\n      test:
+    [\"CMD\", \"test\", \"-f\", \"/tmp/ok\"]\n      interval: 1s\n      retries: 3\n"
+    > $HOME/cdh-labs/hc-insp/compose.yaml'
+  - docker compose -f $HOME/cdh-labs/hc-insp/compose.yaml up -d --wait
+  - rm -f $HOME/cdh-labs/health_inspect.txt

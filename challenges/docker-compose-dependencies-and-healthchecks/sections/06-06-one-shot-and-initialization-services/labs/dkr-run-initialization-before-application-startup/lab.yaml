@@ -1,0 +1,13 @@
+id: dkr-run-initialization-before-application-startup
+title: Run initialization before application startup
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cdh-init-run down -v 2>/dev/null || true
+  - mkdir -p $HOME/cdh-labs/init-run
+  - rm -f $HOME/cdh-labs/init-run/compose.yaml
