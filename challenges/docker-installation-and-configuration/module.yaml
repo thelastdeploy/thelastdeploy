@@ -1,0 +1,9 @@
+id: docker-installation-and-configuration
+title: Docker Installation and Configuration
+description: Install Docker Engine using official repositories, manage the Docker
+  systemd service, configure daemon.json safely, set up non-root group access, and
+  troubleshoot startup failures.
+topic: docker
+difficulty: foundational
+estimated_minutes: 85
+version: 1

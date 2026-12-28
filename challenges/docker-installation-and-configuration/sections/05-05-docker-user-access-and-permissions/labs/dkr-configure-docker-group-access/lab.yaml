@@ -1,0 +1,12 @@
+id: dkr-configure-docker-group-access
+title: Configure Docker group access
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - id -u devops >/dev/null 2>&1 || useradd -m -s /bin/bash devops
+  - gpasswd -d devops docker 2>/dev/null || true

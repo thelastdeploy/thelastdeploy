@@ -1,0 +1,12 @@
+id: dkr-recover-docker-daemon-startup
+title: Recover Docker daemon startup
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p /etc/docker
+  - '|'
