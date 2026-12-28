@@ -1,0 +1,14 @@
+id: dkr-investigate-macvlan-network-issues
+title: Investigate macvlan network issues
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker network rm drv-mac-fixed || true
+  - mkdir -p $HOME/drv-labs
+  - 'echo "Attempted: docker network create -d macvlan --subnet 192.168.70.0/24 -o
+    parent=eth99 drv-mac-fixed" > $HOME/drv-labs/macvlan_issue.txt'

@@ -1,0 +1,15 @@
+id: dkr-investigate-overlay-network-configuration
+title: Investigate overlay network configuration
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker swarm leave --force 2>/dev/null || true
+  - docker swarm init --advertise-addr 127.0.0.1
+  - docker network create -d overlay --attachable --subnet 10.20.0.0/24 drv-overlay-cfg
+  - mkdir -p $HOME/drv-labs
+  - rm -f $HOME/drv-labs/overlay_cfg.txt

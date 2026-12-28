@@ -1,0 +1,13 @@
+id: dkr-inspect-overlay-network-requirements
+title: Inspect overlay network requirements
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker swarm leave --force 2>/dev/null || true
+  - mkdir -p $HOME/drv-labs
+  - rm -f $HOME/drv-labs/overlay_req.txt

@@ -1,0 +1,12 @@
+id: dkr-diagnose-overlay-network-availability
+title: Diagnose overlay network availability
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker network rm drv-fixed-overlay 2>/dev/null || true
+  - docker swarm leave --force 2>/dev/null || true

@@ -1,0 +1,24 @@
+id: dkr-compare-macvlan-and-ipvlan-behavior
+title: Compare macvlan and ipvlan behavior
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f drv-mac-box drv-ip-box || true
+  - docker network rm drv-cmp-macvlan drv-cmp-ipvlan || true
+  - ip link del dummy0 2>/dev/null || true
+  - ip link del dummy1 2>/dev/null || true
+  - ip link add dummy0 type dummy && ip link set dummy0 up
+  - ip link add dummy1 type dummy && ip link set dummy1 up
+  - docker network create -d macvlan --subnet 192.168.81.0/24 -o parent=dummy0 drv-cmp-macvlan
+  - docker network create -d ipvlan --subnet 192.168.82.0/24 -o parent=dummy1 -o ipvlan_mode=l2
+    drv-cmp-ipvlan
+  - docker run -d --name drv-mac-box --network drv-cmp-macvlan alpine:3.18.5 sleep
+    1000
+  - docker run -d --name drv-ip-box --network drv-cmp-ipvlan alpine:3.18.5 sleep 1000
+  - mkdir -p $HOME/drv-labs
+  - rm -f $HOME/drv-labs/mac_vs_ip.txt

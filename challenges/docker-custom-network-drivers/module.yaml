@@ -1,0 +1,9 @@
+id: docker-custom-network-drivers
+title: Docker Custom Network Drivers
+description: "Explore Docker's network driver model beyond bridge \u2014 use host\
+  \ and none drivers, configure macvlan and ipvlan networks, deploy Swarm overlay\
+  \ networks, evaluate driver tradeoffs, and troubleshoot driver issues."
+topic: docker
+difficulty: intermediate
+estimated_minutes: 95
+version: 1

@@ -1,0 +1,12 @@
+id: dkr-diagnose-host-network-configuration
+title: Diagnose host network configuration
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f drv-host-conflict drv-bridge-web || true
+  - docker run -d --name drv-host-conflict --network host nginx:alpine
