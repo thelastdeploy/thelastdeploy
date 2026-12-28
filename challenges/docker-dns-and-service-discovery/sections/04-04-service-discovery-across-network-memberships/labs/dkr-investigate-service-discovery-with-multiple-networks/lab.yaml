@@ -1,0 +1,20 @@
+id: dkr-investigate-service-discovery-with-multiple-networks
+title: Investigate service discovery with multiple networks
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f dns-gateway dns-svc-1 dns-svc-2 || true
+  - docker network rm dns-net-1 dns-net-2 || true
+  - docker network create dns-net-1
+  - docker network create dns-net-2
+  - docker run -d --name dns-svc-1 --network dns-net-1 alpine:3.18.5 sleep 1000
+  - docker run -d --name dns-svc-2 --network dns-net-2 alpine:3.18.5 sleep 1000
+  - docker run -d --name dns-gateway --network dns-net-1 alpine:3.18.5 sleep 1000
+  - docker network connect dns-net-2 dns-gateway
+  - mkdir -p $HOME/dns-labs
+  - rm -f $HOME/dns-labs/multi_net.txt

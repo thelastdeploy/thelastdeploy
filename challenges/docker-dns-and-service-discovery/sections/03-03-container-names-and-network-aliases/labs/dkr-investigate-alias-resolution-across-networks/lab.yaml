@@ -1,0 +1,21 @@
+id: dkr-investigate-alias-resolution-across-networks
+title: Investigate alias resolution across networks
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f dns-multi-svc dns-front-client || true
+  - docker network rm dns-front-net dns-back-net || true
+  - docker network create dns-front-net
+  - docker network create dns-back-net
+  - docker run -d --name dns-multi-svc --network dns-front-net --network-alias public-api
+    nginx:alpine
+  - docker network connect --alias internal-api dns-back-net dns-multi-svc
+  - docker run -d --name dns-front-client --network dns-front-net alpine:3.18.5 sleep
+    1000
+  - mkdir -p $HOME/dns-labs
+  - rm -f $HOME/dns-labs/alias_scope.txt

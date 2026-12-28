@@ -1,0 +1,9 @@
+id: docker-dns-and-service-discovery
+title: Docker DNS and Service Discovery
+description: Understand Docker's embedded DNS server (127.0.0.11), container name
+  and network-scoped alias resolution, multi-network service discovery, custom DNS
+  servers/search domains, and DNS troubleshooting.
+topic: docker
+difficulty: intermediate
+estimated_minutes: 100
+version: 1

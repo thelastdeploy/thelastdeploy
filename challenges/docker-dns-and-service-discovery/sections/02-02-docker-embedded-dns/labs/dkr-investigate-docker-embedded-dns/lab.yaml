@@ -1,0 +1,17 @@
+id: dkr-investigate-docker-embedded-dns
+title: Investigate Docker embedded DNS
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f dns-probe || true
+  - docker network rm dns-embedded-net || true
+  - docker network create dns-embedded-net
+  - docker run -d --name dns-probe --network dns-embedded-net alpine:3.18.5 sleep
+    1000
+  - mkdir -p $HOME/dns-labs
+  - rm -f $HOME/dns-labs/embedded_dns.txt

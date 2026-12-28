@@ -1,0 +1,14 @@
+id: dkr-configure-network-scoped-aliases
+title: Configure network-scoped aliases
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f dns-backend-1 dns-caller || true
+  - docker network rm dns-alias-net || true
+  - docker network create dns-alias-net
+  - docker run -d --name dns-caller --network dns-alias-net alpine:3.18.5 sleep 1000

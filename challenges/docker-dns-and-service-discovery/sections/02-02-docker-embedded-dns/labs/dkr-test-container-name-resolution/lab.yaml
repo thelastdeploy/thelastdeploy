@@ -1,0 +1,17 @@
+id: dkr-test-container-name-resolution
+title: Test container name resolution
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f dns-target dns-client || true
+  - docker network rm dns-test-net || true
+  - docker network create dns-test-net
+  - docker run -d --name dns-target --network dns-test-net nginx:alpine
+  - docker run -d --name dns-client --network dns-test-net alpine:3.18.5 sleep 1000
+  - mkdir -p $HOME/dns-labs
+  - rm -f $HOME/dns-labs/resolved_ip.txt

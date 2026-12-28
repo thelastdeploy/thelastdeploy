@@ -1,0 +1,17 @@
+id: dkr-investigate-dns-failures-between-containers
+title: Investigate DNS failures between containers
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f dns-auth-svc dns-api-caller || true
+  - docker network rm dns-mismatch-net || true
+  - docker network create dns-mismatch-net
+  - docker run -d --name dns-auth-svc --network dns-mismatch-net --network-alias auth-v1
+    nginx:alpine
+  - docker run -d --name dns-api-caller --network dns-mismatch-net alpine:3.18.5 sleep
+    1000

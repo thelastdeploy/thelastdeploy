@@ -1,0 +1,17 @@
+id: dkr-compare-container-and-host-dns-resolution
+title: Compare container and host DNS resolution
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f dns-cmp-box || true
+  - docker network rm dns-cmp-net || true
+  - docker network create dns-cmp-net
+  - docker run -d --name dns-cmp-box --network dns-cmp-net --dns 9.9.9.9 alpine:3.18.5
+    sleep 1000
+  - mkdir -p $HOME/dns-labs
+  - rm -f $HOME/dns-labs/dns_upstream.txt
