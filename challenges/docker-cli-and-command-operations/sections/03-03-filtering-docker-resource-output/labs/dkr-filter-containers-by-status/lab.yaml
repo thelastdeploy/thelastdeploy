@@ -1,0 +1,16 @@
+id: dkr-filter-containers-by-status
+title: Filter containers by status
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f cli-web-1 cli-web-2 cli-job-done || true
+  - docker run -d --name cli-web-1 alpine:3.18.5 sleep 1000
+  - docker run -d --name cli-web-2 alpine:3.18.5 sleep 1000
+  - docker run --name cli-job-done alpine:3.18.5 true
+  - mkdir -p $HOME/docker-cli
+  - rm -f $HOME/docker-cli/running.txt $HOME/docker-cli/exited.txt

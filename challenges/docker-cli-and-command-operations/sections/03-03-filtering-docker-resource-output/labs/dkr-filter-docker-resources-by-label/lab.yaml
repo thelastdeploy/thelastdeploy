@@ -1,0 +1,19 @@
+id: dkr-filter-docker-resources-by-label
+title: Filter Docker resources by label
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f cli-lbl-prod1 cli-lbl-prod2 cli-lbl-dev1 || true
+  - docker volume rm cli-vol-prod cli-vol-dev || true
+  - docker run -d --name cli-lbl-prod1 -l env=prod alpine:3.18.5 sleep 1000
+  - docker run -d --name cli-lbl-prod2 -l env=prod alpine:3.18.5 sleep 1000
+  - docker run -d --name cli-lbl-dev1 -l env=dev alpine:3.18.5 sleep 1000
+  - docker volume create --label env=prod cli-vol-prod
+  - docker volume create --label env=dev cli-vol-dev
+  - mkdir -p $HOME/docker-cli
+  - rm -f $HOME/docker-cli/prod_containers.txt $HOME/docker-cli/prod_volumes.txt

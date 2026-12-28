@@ -1,0 +1,15 @@
+id: dkr-automate-resource-inspection-with-cli
+title: Automate resource inspection with CLI
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f cli-auto-a cli-auto-b || true
+  - docker run -d --name cli-auto-a alpine:3.18.5 sleep 1000
+  - docker run -d --name cli-auto-b alpine:3.18.5 sleep 1000
+  - mkdir -p $HOME/docker-cli
+  - rm -f $HOME/docker-cli/auto_health.txt

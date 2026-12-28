@@ -1,0 +1,15 @@
+id: dkr-manage-container-processes-with-exec
+title: Manage container processes with exec
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f cli-proc-box || true
+  - docker run -d --name cli-proc-box alpine:3.18.5 sleep 1000
+  - docker exec -d cli-proc-box sleep 500
+  - mkdir -p $HOME/docker-cli
+  - rm -f $HOME/docker-cli/pid1.txt

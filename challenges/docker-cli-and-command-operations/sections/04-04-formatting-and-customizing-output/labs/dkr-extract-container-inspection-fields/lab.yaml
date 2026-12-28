@@ -1,0 +1,15 @@
+id: dkr-extract-container-inspection-fields
+title: Extract container inspection fields
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f cli-inspect-target || true
+  - docker run -d --name cli-inspect-target -e MODE=production -l tier=backend alpine:3.18.5
+    sleep 1000
+  - mkdir -p $HOME/docker-cli
+  - rm -f $HOME/docker-cli/inspect_fields.txt

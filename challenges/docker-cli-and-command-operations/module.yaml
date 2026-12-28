@@ -1,0 +1,8 @@
+id: docker-cli-and-command-operations
+title: Docker CLI and Command Operations
+description: Master the Docker CLI management hierarchy, resource filtering, Go template
+  and JSON output formatting, interactive docker exec workflows, and CLI automation.
+topic: docker
+difficulty: foundational
+estimated_minutes: 95
+version: 1

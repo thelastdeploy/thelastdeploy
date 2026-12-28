@@ -1,0 +1,16 @@
+id: dkr-build-cli-resource-inventory
+title: Build CLI resource inventory
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f cli-inv-app || true
+  - docker volume rm cli-inv-vol || true
+  - docker run -d --name cli-inv-app alpine:3.18.5 sleep 1000
+  - docker volume create cli-inv-vol
+  - mkdir -p $HOME/docker-cli
+  - rm -f $HOME/docker-cli/inventory.json

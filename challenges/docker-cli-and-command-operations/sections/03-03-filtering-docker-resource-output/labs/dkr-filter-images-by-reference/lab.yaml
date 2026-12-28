@@ -1,0 +1,14 @@
+id: dkr-filter-images-by-reference
+title: Filter images by reference
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker pull alpine:3.18.5 >/dev/null 2>&1 || true
+  - docker tag alpine:3.18.5 alpine:cli-test
+  - mkdir -p $HOME/docker-cli
+  - rm -f $HOME/docker-cli/alpine_images.txt

@@ -1,0 +1,12 @@
+id: dkr-run-interactive-container-sessions
+title: Run interactive container sessions
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f cli-interactive-box || true
+  - docker run -d --name cli-interactive-box alpine:3.18.5 sleep 1000
