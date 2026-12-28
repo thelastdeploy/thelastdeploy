@@ -1,0 +1,14 @@
+id: dkr-configure-read-only-compose-mounts
+title: Configure read-only Compose mounts
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-ro down 2>/dev/null || true
+  - mkdir -p $HOME/cs-labs/ro/html
+  - echo "<h1>ro-ok</h1>" > $HOME/cs-labs/ro/html/index.html
+  - rm -f $HOME/cs-labs/ro/compose.yaml

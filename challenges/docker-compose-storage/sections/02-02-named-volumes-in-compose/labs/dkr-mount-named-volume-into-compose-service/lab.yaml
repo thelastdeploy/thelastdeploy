@@ -1,0 +1,13 @@
+id: dkr-mount-named-volume-into-compose-service
+title: Mount named volume into Compose service
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-mount down -v 2>/dev/null || true
+  - mkdir -p $HOME/cs-labs/mount
+  - rm -f $HOME/cs-labs/mount/compose.yaml

@@ -1,0 +1,19 @@
+id: dkr-backup-and-restore-compose-volume-data
+title: Backup and restore Compose volume data
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-bkp down -v 2>/dev/null || true
+  - docker volume rm cs-restored-vol || true
+  - mkdir -p $HOME/cs-labs/bkp
+  - 'printf "name: cs-bkp\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    volumes:\n      - src-data:/data\nvolumes:\n  src-data:\n"
+    > $HOME/cs-labs/bkp/compose.yaml'
+  - docker compose -f $HOME/cs-labs/bkp/compose.yaml up -d
+  - docker compose -p cs-bkp exec -T app sh -c 'echo id,name > /data/records.csv
+  - rm -f $HOME/cs-labs/compose_backup.tar.gz

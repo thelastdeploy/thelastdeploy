@@ -1,0 +1,13 @@
+id: dkr-declare-compose-named-volume
+title: Declare Compose named volume
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-declare down -v 2>/dev/null || true
+  - mkdir -p $HOME/cs-labs/declare
+  - rm -f $HOME/cs-labs/declare/compose.yaml

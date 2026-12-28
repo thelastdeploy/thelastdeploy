@@ -1,0 +1,14 @@
+id: dkr-configure-explicit-compose-volume-name
+title: Configure explicit Compose volume name
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-explicit down -v 2>/dev/null || true
+  - docker volume rm custom-app-storage || true
+  - mkdir -p $HOME/cs-labs/explicit
+  - rm -f $HOME/cs-labs/explicit/compose.yaml

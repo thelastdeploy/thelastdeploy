@@ -1,0 +1,17 @@
+id: dkr-configure-compose-volume-subpath
+title: Configure Compose volume subpath
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-subpath down 2>/dev/null || true
+  - docker volume rm cs-subpath-vol || true
+  - docker volume create cs-subpath-vol
+  - docker run --rm -v cs-subpath-vol:/v alpine:3.18.5 sh -c 'mkdir -p /v/sub/data
+    && echo subpath-ok > /v/sub/data/hello.txt
+  - mkdir -p $HOME/cs-labs/subpath
+  - rm -f $HOME/cs-labs/subpath/compose.yaml

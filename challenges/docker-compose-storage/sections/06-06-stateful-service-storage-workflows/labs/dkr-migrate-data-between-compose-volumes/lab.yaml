@@ -1,0 +1,18 @@
+id: dkr-migrate-data-between-compose-volumes
+title: Migrate data between Compose volumes
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-mig down 2>/dev/null || true
+  - docker volume rm cs-mig-old cs-mig-new || true
+  - docker volume create cs-mig-old
+  - docker run --rm -v cs-mig-old:/data alpine:3.18.5 sh -c 'echo tx-100 > /data/ledger.dat
+  - mkdir -p $HOME/cs-labs/migrate
+  - 'printf "name: cs-mig\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    volumes:\n      - cs-mig-old:/data\nvolumes:\n  cs-mig-old:\n    external:
+    true\n" > $HOME/cs-labs/migrate/compose.yaml'

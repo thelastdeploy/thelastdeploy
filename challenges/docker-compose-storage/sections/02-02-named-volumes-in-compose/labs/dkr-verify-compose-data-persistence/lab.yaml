@@ -1,0 +1,17 @@
+id: dkr-verify-compose-data-persistence
+title: Verify Compose data persistence
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-persist down -v 2>/dev/null || true
+  - mkdir -p $HOME/cs-labs/persist
+  - 'printf "name: cs-persist\nservices:\n  db:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    volumes:\n      - db-data:/data\nvolumes:\n  db-data:\n"
+    > $HOME/cs-labs/persist/compose.yaml'
+  - docker compose -f $HOME/cs-labs/persist/compose.yaml up -d
+  - docker compose -p cs-persist exec -T db sh -c 'echo persisted-row-1 > /data/rows.txt

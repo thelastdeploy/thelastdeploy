@@ -1,0 +1,17 @@
+id: dkr-inspect-compose-volume-project-scoping
+title: Inspect Compose volume project scoping
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-scope down -v 2>/dev/null || true
+  - mkdir -p $HOME/cs-labs/scope
+  - 'printf "name: cs-scope\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    volumes:\n      - cache-vol:/cache\nvolumes:\n  cache-vol:\n"
+    > $HOME/cs-labs/scope/compose.yaml'
+  - docker compose -f $HOME/cs-labs/scope/compose.yaml up -d
+  - rm -f $HOME/cs-labs/scope_vol.txt

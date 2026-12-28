@@ -1,0 +1,17 @@
+id: dkr-use-external-compose-volume
+title: Use external Compose volume
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-ext down 2>/dev/null || true
+  - docker volume rm ext-shared-vol || true
+  - docker volume create ext-shared-vol
+  - docker run --rm -v ext-shared-vol:/data alpine:3.18.5 sh -c 'echo external-seed
+    > /data/seed.txt
+  - mkdir -p $HOME/cs-labs/ext
+  - rm -f $HOME/cs-labs/ext/compose.yaml

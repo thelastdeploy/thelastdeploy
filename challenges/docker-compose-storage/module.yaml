@@ -1,0 +1,10 @@
+id: docker-compose-storage
+title: Docker Compose Storage
+description: "Manage persistent storage in multi-service Compose applications \u2014\
+  \ declare and share named volumes, control project-scoped and external volume lifecycles,\
+  \ configure long-syntax bind/tmpfs/subpath mounts, and perform stateful backup,\
+  \ restore, and migration workflows."
+topic: docker
+difficulty: intermediate
+estimated_minutes: 105
+version: 1

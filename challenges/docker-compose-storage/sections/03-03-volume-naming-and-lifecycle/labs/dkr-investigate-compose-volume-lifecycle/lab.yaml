@@ -1,0 +1,19 @@
+id: dkr-investigate-compose-volume-lifecycle
+title: Investigate Compose volume lifecycle
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cs-life down -v 2>/dev/null || true
+  - docker volume rm cs-life-ext-keep || true
+  - docker volume create cs-life-ext-keep
+  - mkdir -p $HOME/cs-labs/life
+  - 'printf "name: cs-life\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    volumes:\n      - tmp-vol:/tmp-vol\n      - cs-life-ext-keep:/keep\nvolumes:\n  tmp-vol:\n  cs-life-ext-keep:\n    external:
+    true\n" > $HOME/cs-labs/life/compose.yaml'
+  - docker compose -f $HOME/cs-labs/life/compose.yaml up -d
+  - rm -f $HOME/cs-labs/lifecycle.txt
