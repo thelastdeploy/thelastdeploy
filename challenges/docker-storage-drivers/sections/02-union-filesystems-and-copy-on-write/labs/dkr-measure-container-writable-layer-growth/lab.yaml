@@ -1,0 +1,13 @@
+id: dkr-measure-container-writable-layer-growth
+title: Measure Container Writable Layer Growth
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sd-labs/rw-growth
+  - docker rm -f sd-rw-ctr 2>/dev/null || true
+  - docker run -d --name sd-rw-ctr alpine:3.19 sleep 3600

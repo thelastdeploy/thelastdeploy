@@ -1,0 +1,13 @@
+id: dkr-build-docker-storage-diagnostic-report
+title: Build Docker Storage Diagnostic Report
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sd-labs/diag-report
+  - docker rm -f sd-diag-ctr 2>/dev/null || true
+  - docker run -d --name sd-diag-ctr alpine:3.19 sleep 3600

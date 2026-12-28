@@ -1,0 +1,12 @@
+id: dkr-diagnose-storage-driver-initialization-failures
+title: Diagnose Storage Driver Initialization Failures
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sd-labs/diag-init
+  - '|'

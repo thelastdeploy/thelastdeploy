@@ -1,0 +1,11 @@
+id: dkr-compare-overlay2-and-other-storage-drivers
+title: Compare overlay2 and Other Storage Drivers
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sd-labs/driver-compare

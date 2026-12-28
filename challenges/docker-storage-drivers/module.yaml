@@ -1,0 +1,8 @@
+id: docker-storage-drivers
+title: Docker Storage Drivers
+description: Explore how Docker stores container filesystem data, manages writable
+  layers, and uses OverlayFS and containerd snapshotters for copy-on-write filesystems.
+topic: docker
+difficulty: expert
+estimated_minutes: 45
+version: 1

@@ -1,0 +1,12 @@
+id: dkr-investigate-container-layer-mount-failures
+title: Investigate Container Layer Mount Failures
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sd-labs/diag-mount
+  - '|'
