@@ -1,0 +1,16 @@
+id: dkr-verify-overlay-encryption-configuration
+title: Verify Overlay Encryption Configuration
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/on-labs/enc-audit
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker network rm on-audit-plain on-audit-enc 2>/dev/null || true
+  - docker network create --driver overlay on-audit-plain
+  - docker network create --driver overlay --opt encrypted on-audit-enc

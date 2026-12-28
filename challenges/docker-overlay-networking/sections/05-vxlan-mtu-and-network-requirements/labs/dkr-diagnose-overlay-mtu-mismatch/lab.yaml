@@ -1,0 +1,18 @@
+id: dkr-diagnose-overlay-mtu-mismatch
+title: Diagnose Overlay MTU Mismatch
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/on-labs/mtu-fix
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker rm -f on-mtu-ctr 2>/dev/null || true
+  - docker network rm on-mtu-net 2>/dev/null || true
+  - docker network create --driver overlay --attachable --opt com.docker.network.driver.mtu=1500
+    on-mtu-net
+  - docker run -d --name on-mtu-ctr --network on-mtu-net alpine:3.19 sleep 3600

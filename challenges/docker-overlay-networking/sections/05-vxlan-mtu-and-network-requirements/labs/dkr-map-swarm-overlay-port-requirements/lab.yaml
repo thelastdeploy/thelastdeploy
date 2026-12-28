@@ -1,0 +1,13 @@
+id: dkr-map-swarm-overlay-port-requirements
+title: Map Swarm Overlay Port Requirements
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/on-labs/ports
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1

@@ -1,0 +1,21 @@
+id: dkr-diagnose-overlay-service-connectivity
+title: Diagnose Overlay Service Connectivity
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/on-labs/diag-svc
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker service rm on-web-broken on-api-broken 2>/dev/null || true
+  - docker network rm on-net-a on-net-b 2>/dev/null || true
+  - docker network create --driver overlay on-net-a
+  - docker network create --driver overlay on-net-b
+  - docker service create --name on-web-broken --network on-net-a alpine:3.19 sleep
+    3600
+  - docker service create --name on-api-broken --network on-net-b alpine:3.19 sleep
+    3600

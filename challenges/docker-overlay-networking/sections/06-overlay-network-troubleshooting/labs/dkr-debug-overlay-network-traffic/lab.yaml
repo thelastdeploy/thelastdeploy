@@ -1,0 +1,18 @@
+id: dkr-debug-overlay-network-traffic
+title: Debug Overlay Network Traffic
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/on-labs/debug-traffic
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker rm -f on-dbg-a on-dbg-b 2>/dev/null || true
+  - docker network rm on-dbg-net 2>/dev/null || true
+  - docker network create --driver overlay --attachable --subnet 10.88.0.0/24 on-dbg-net
+  - docker run -d --name on-dbg-a --network on-dbg-net alpine:3.19 sleep 3600
+  - docker run -d --name on-dbg-b --network on-dbg-net alpine:3.19 sleep 3600

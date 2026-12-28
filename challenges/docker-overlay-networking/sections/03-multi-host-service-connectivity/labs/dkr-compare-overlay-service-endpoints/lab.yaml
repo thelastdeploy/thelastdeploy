@@ -1,0 +1,16 @@
+id: dkr-compare-overlay-service-endpoints
+title: Compare Overlay Service Endpoints
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/on-labs/endpoint-modes
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker service rm on-vip-svc on-dnsrr-svc 2>/dev/null || true
+  - docker network rm on-ep-net 2>/dev/null || true
+  - docker network create --driver overlay on-ep-net

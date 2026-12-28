@@ -1,0 +1,8 @@
+id: docker-overlay-networking
+title: Docker Overlay Networking
+description: Master Docker overlay networking across multiple hosts using VXLAN encapsulation,
+  Swarm control and data planes, encrypted overlays, MTU tuning, and troubleshooting.
+topic: docker
+difficulty: expert
+estimated_minutes: 45
+version: 1

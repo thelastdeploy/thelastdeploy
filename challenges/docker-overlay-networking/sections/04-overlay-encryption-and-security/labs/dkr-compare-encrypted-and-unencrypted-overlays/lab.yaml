@@ -1,0 +1,20 @@
+id: dkr-compare-encrypted-and-unencrypted-overlays
+title: Compare Encrypted and Unencrypted Overlays
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/on-labs/enc-compare
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker rm -f on-cmp-plain-ctr on-cmp-enc-ctr 2>/dev/null || true
+  - docker network rm on-cmp-plain on-cmp-enc 2>/dev/null || true
+  - docker network create --driver overlay --attachable on-cmp-plain
+  - docker network create --driver overlay --attachable --opt encrypted on-cmp-enc
+  - docker run -d --name on-cmp-plain-ctr --network on-cmp-plain alpine:3.19 sleep
+    3600
+  - docker run -d --name on-cmp-enc-ctr --network on-cmp-enc alpine:3.19 sleep 3600
