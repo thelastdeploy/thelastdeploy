@@ -1,0 +1,15 @@
+id: dkr-validate-container-hardening-policy
+title: Validate Container Hardening Policy
+order: 1
+xp: 0
+estimated_minutes: 7
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/hrd-labs/pol-val
+  - docker rm -f hrd-pol-pass hrd-pol-fail 2>/dev/null || true
+  - docker run -d --name hrd-pol-pass --user 10001:10001 --read-only --cap-drop=ALL
+    --security-opt no-new-privileges:true alpine:3.18.5 sleep infinity
+  - docker run -d --name hrd-pol-fail alpine:3.18.5 sleep infinity

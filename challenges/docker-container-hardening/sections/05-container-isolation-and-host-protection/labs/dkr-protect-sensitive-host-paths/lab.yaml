@@ -1,0 +1,14 @@
+id: dkr-protect-sensitive-host-paths
+title: Protect Sensitive Host Paths
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/hrd-labs/paths/app-config
+  - echo "mode=hardened" > $HOME/hrd-labs/paths/app-config/app.conf
+  - docker rm -f hrd-path-risk 2>/dev/null || true
+  - docker run -d --name hrd-path-risk -v /etc:/host-etc alpine:3.18.5 sleep infinity

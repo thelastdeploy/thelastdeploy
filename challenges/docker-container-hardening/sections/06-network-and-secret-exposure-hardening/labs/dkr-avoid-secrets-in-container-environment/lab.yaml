@@ -1,0 +1,16 @@
+id: dkr-avoid-secrets-in-container-environment
+title: Avoid Secrets in Container Environment
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/hrd-labs/env-sec
+  - echo "dummy-token-abc" > $HOME/hrd-labs/env-sec/api_token.txt
+  - chmod 0400 $HOME/hrd-labs/env-sec/api_token.txt
+  - docker rm -f hrd-env-secret 2>/dev/null || true
+  - docker run -d --name hrd-env-secret -e API_TOKEN=dummy-token-abc alpine:3.18.5
+    sleep infinity

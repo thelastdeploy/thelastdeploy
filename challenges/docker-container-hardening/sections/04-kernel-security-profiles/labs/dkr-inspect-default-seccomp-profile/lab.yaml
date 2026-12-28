@@ -1,0 +1,11 @@
+id: dkr-inspect-default-seccomp-profile
+title: Inspect Default Seccomp Profile
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/hrd-labs/seccomp-def

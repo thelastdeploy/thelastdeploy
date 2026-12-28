@@ -1,0 +1,12 @@
+id: dkr-harden-existing-container-deployment
+title: Harden Existing Container Deployment
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/hrd-labs/harden-compose
+  - '|'

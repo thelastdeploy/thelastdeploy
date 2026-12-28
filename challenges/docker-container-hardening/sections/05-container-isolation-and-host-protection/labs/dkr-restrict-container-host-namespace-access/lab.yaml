@@ -1,0 +1,12 @@
+id: dkr-restrict-container-host-namespace-access
+title: Restrict Container Host Namespace Access
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f hrd-host-ns 2>/dev/null || true
+  - docker run -d --name hrd-host-ns --pid=host --ipc=host alpine:3.18.5 sleep infinity

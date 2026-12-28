@@ -1,0 +1,10 @@
+id: docker-container-hardening
+title: Docker Container Hardening
+description: Reduce the attack surface of running containers through non-root identities,
+  read-only filesystems, least-privilege Linux capabilities, Seccomp/AppArmor/SELinux
+  profiles, host namespace/device/path isolation, network/secret exposure minimization,
+  and hardening policy audits.
+topic: docker
+difficulty: advanced
+estimated_minutes: 150
+version: 1

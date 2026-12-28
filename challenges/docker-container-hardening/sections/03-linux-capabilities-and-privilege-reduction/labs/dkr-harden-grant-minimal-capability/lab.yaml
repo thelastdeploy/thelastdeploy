@@ -1,0 +1,11 @@
+id: dkr-harden-grant-minimal-capability
+title: Grant Minimal Container Capability
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f hrd-cap-net 2>/dev/null || true
