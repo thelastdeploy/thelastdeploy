@@ -1,0 +1,15 @@
+id: dkr-debug-container-runtime-initialization
+title: Debug Container Runtime Initialization
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rti-labs/init-dbg
+  - docker rm -f rti-init-broken rti-init-fixed 2>/dev/null || true
+  - '|'
+  - chmod 0644 $HOME/rti-labs/init-dbg/entry.sh
+  - '|'

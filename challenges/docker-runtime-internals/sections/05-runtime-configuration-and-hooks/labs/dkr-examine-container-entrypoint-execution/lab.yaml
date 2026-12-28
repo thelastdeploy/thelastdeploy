@@ -1,0 +1,14 @@
+id: dkr-examine-container-entrypoint-execution
+title: Examine Container Entrypoint Execution
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rti-labs/ep-exec
+  - docker rm -f rti-exec-form rti-shell-form 2>/dev/null || true
+  - docker run -d --name rti-exec-form alpine:3.18.5 sleep infinity
+  - docker run -d --name rti-shell-form alpine:3.18.5 sh -c 'sleep infinity; true

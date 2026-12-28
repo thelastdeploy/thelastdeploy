@@ -1,0 +1,13 @@
+id: dkr-inspect-container-init-process
+title: Inspect Container Init Process
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rti-labs/pid1
+  - docker rm -f rti-pid1 2>/dev/null || true
+  - docker run -d --name rti-pid1 alpine:3.18.5 sleep infinity

@@ -1,0 +1,12 @@
+id: dkr-trace-container-creation-lifecycle
+title: Trace Container Creation Lifecycle
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rti-labs/lifecycle
+  - docker rm -f rti-lifecycle 2>/dev/null || true

@@ -1,0 +1,10 @@
+id: docker-runtime-internals
+title: Docker Runtime Internals
+description: "Explore how Docker Engine creates, starts, signals, monitors, and debugs\
+  \ containers beneath the CLI \u2014 Engine API interactions, event streams, PID\
+  \ 1 and process hierarchies, OCI runtime configuration and hooks, and runtime failure\
+  \ analysis."
+topic: docker
+difficulty: expert
+estimated_minutes: 155
+version: 1

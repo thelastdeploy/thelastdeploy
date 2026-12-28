@@ -1,0 +1,13 @@
+id: dkr-inspect-docker-engine-api-endpoints
+title: Inspect Docker Engine API Endpoints
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rti-labs/api-endpoints
+  - docker rm -f rti-api-watch 2>/dev/null || true
+  - docker run -d --name rti-api-watch alpine:3.18.5 sleep infinity

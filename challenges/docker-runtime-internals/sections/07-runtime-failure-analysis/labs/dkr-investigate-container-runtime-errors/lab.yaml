@@ -1,0 +1,15 @@
+id: dkr-investigate-container-runtime-errors
+title: Investigate Container Runtime Errors
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rti-labs/rt-errors
+  - docker rm -f rti-err-127 rti-err-oom 2>/dev/null || true
+  - docker run --name rti-err-127 alpine:3.18.5 /no-such-bin 2>/dev/null || true
+  - docker run --name rti-err-oom --memory=16m --memory-swap=16m alpine:3.18.5 awk
+    'BEGIN{s=\"x\"; for(i=0;i<26;i++) s=s s}' 2>/dev/null || true

@@ -1,0 +1,13 @@
+id: dkr-investigate-container-process-hierarchy
+title: Investigate Container Process Hierarchy
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rti-labs/hier
+  - docker rm -f rti-hier 2>/dev/null || true
+  - docker run -d --name rti-hier alpine:3.18.5 sleep infinity

@@ -1,0 +1,12 @@
+id: dkr-examine-docker-engine-event-stream
+title: Examine Docker Engine Event Stream
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rti-labs/events
+  - docker rm -f rti-ev-ctr 2>/dev/null || true

@@ -1,0 +1,14 @@
+id: dkr-investigate-container-startup-failures
+title: Investigate Container Startup Failures
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rti-labs/startup-fail
+  - docker rm -f rti-fail-exec 2>/dev/null || true
+  - docker run --name rti-fail-exec alpine:3.18.5 /nonexistent-binary 2>/dev/null
+    || true
