@@ -1,0 +1,8 @@
+id: dockerfile-fundamentals
+title: Dockerfile Fundamentals
+description: Learn how to write Dockerfiles, configure runtime defaults, understand
+  image layers and build caching, use build arguments, and apply Dockerfile best practices.
+topic: docker
+difficulty: beginner
+estimated_minutes: 100
+version: 1

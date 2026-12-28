@@ -1,0 +1,16 @@
+id: dkr-reduce-unnecessary-image-content
+title: Reduce unnecessary image content
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f df-clean:1.0 || true
+  - mkdir -p $HOME/df-labs/ignore/.git
+  - echo "hello-app" > $HOME/df-labs/ignore/app.txt
+  - echo "TOP-SECRET" > $HOME/df-labs/ignore/secret.key
+  - echo "[core]" > $HOME/df-labs/ignore/.git/config
+  - rm -f $HOME/df-labs/ignore/Dockerfile $HOME/df-labs/ignore/.dockerignore

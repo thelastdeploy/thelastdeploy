@@ -1,0 +1,14 @@
+id: dkr-fix-inefficient-dockerfile
+title: Fix inefficient Dockerfile
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f df-optimized:1.0 || true
+  - mkdir -p $HOME/df-labs/fix
+  - printf "FROM alpine:3.18.5\nRUN mkdir -p /opt/build && touch /opt/build/a\nRUN
+    touch /opt/build/b\nRUN touch /opt/build/c\nRUN touch /opt/build/d\n" > $HOME/df-labs/fix/Dockerfile

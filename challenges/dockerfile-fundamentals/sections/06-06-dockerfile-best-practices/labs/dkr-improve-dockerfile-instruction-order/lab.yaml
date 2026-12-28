@@ -1,0 +1,15 @@
+id: dkr-improve-dockerfile-instruction-order
+title: Improve Dockerfile instruction order
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f df-ordered:1.0 || true
+  - mkdir -p $HOME/df-labs/order
+  - echo "v1" > $HOME/df-labs/order/app.txt
+  - printf "FROM alpine:3.18.5\nCOPY app.txt /app/app.txt\nRUN echo deps-installed
+    > /deps.txt\n" > $HOME/df-labs/order/Dockerfile

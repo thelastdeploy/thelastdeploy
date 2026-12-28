@@ -1,0 +1,17 @@
+id: dkr-inspect-dockerfile-image-layers
+title: Inspect Dockerfile image layers
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f df-layers-target:1.0 || true
+  - mkdir -p /tmp/df-seed-layers $HOME/df-labs
+  - printf "FROM alpine:3.18.5\nRUN echo layer1 > /l1.txt\nRUN echo layer2 > /l2.txt\nENV
+    APP=demo\n" > /tmp/df-seed-layers/Dockerfile
+  - docker build -t df-layers-target:1.0 /tmp/df-seed-layers
+  - rm -rf /tmp/df-seed-layers
+  - rm -f $HOME/df-labs/layer_count.txt

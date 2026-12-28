@@ -1,0 +1,13 @@
+id: dkr-configure-image-environment-variables
+title: Configure image environment variables
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f df-env:1.0 || true
+  - mkdir -p $HOME/df-labs/env
+  - rm -f $HOME/df-labs/env/Dockerfile

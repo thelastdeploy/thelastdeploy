@@ -1,0 +1,17 @@
+id: dkr-run-application-from-custom-image
+title: Run application from custom image
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f df-billing-svc || true
+  - docker rmi -f df-run-app:1.0 || true
+  - mkdir -p /tmp/df-run-seed
+  - printf "FROM alpine:3.18.5\nENV SERVICE_NAME=billing\nCMD [\"sleep\", \"1000\"]\n"
+    > /tmp/df-run-seed/Dockerfile
+  - docker build -t df-run-app:1.0 /tmp/df-run-seed
+  - rm -rf /tmp/df-run-seed

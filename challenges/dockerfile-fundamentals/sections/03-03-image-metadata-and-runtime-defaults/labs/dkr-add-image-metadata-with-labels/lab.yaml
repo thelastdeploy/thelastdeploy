@@ -1,0 +1,13 @@
+id: dkr-add-image-metadata-with-labels
+title: Add image metadata with labels
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f df-labels:1.0 || true
+  - mkdir -p $HOME/df-labs/labels
+  - rm -f $HOME/df-labs/labels/Dockerfile

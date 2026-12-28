@@ -1,0 +1,18 @@
+id: dkr-compare-image-layer-structures
+title: Compare image layer structures
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f df-cmp-multi:1.0 df-cmp-single:1.0 || true
+  - mkdir -p /tmp/df-cmp-m /tmp/df-cmp-s $HOME/df-labs
+  - printf "FROM alpine:3.18.5\nRUN touch /a\nRUN touch /b\nRUN touch /c\n" > /tmp/df-cmp-m/Dockerfile
+  - printf "FROM alpine:3.18.5\nRUN touch /a && touch /b && touch /c\n" > /tmp/df-cmp-s/Dockerfile
+  - docker build -t df-cmp-multi:1.0 /tmp/df-cmp-m
+  - docker build -t df-cmp-single:1.0 /tmp/df-cmp-s
+  - rm -rf /tmp/df-cmp-m /tmp/df-cmp-s
+  - rm -f $HOME/df-labs/layer_compare.txt

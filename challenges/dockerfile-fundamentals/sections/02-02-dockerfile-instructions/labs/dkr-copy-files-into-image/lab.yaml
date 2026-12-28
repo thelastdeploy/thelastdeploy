@@ -1,0 +1,14 @@
+id: dkr-copy-files-into-image
+title: Copy files into image
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f df-copy:1.0 || true
+  - mkdir -p $HOME/df-labs/copy
+  - echo "port=8080" > $HOME/df-labs/copy/app.conf
+  - rm -f $HOME/df-labs/copy/Dockerfile
