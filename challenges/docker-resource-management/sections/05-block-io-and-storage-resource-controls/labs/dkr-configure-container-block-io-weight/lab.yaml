@@ -1,0 +1,12 @@
+id: dkr-configure-container-block-io-weight
+title: Configure Container Block I/O Weight
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/res-labs/blkio-weight
+  - docker rm -f res-blkio-weight 2>/dev/null || true

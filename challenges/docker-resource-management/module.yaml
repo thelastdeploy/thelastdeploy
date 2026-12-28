@@ -1,0 +1,9 @@
+id: docker-resource-management
+title: Docker Resource Management
+description: Control and investigate container CPU, memory, swap, PID, and block I/O
+  resource consumption using Docker resource flags, OOM diagnostics, and capacity
+  planning.
+topic: docker
+difficulty: advanced
+estimated_minutes: 125
+version: 1

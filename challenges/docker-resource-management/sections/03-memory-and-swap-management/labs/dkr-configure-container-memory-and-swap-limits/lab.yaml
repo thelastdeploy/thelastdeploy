@@ -1,0 +1,11 @@
+id: dkr-configure-container-memory-and-swap-limits
+title: Configure Container Memory and Swap Limits
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f res-mem-swap 2>/dev/null || true

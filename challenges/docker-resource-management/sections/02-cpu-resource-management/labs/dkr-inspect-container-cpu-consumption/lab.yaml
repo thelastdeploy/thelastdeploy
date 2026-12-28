@@ -1,0 +1,13 @@
+id: dkr-inspect-container-cpu-consumption
+title: Inspect Container CPU Consumption
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/res-labs/cpu-stats
+  - docker rm -f res-cpu-watch 2>/dev/null || true
+  - docker run -d --name res-cpu-watch --cpus=0.5 alpine:3.18.5 sleep infinity

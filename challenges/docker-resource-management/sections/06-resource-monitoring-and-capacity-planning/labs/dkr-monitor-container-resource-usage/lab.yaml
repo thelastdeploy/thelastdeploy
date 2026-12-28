@@ -1,0 +1,14 @@
+id: dkr-monitor-container-resource-usage
+title: Monitor Container Resource Usage
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/res-labs/monitor
+  - docker rm -f res-mon-a res-mon-b 2>/dev/null || true
+  - docker run -d --name res-mon-a --cpus=0.5 --memory=64m alpine:3.18.5 sleep infinity
+  - docker run -d --name res-mon-b --cpus=0.25 --memory=32m alpine:3.18.5 sleep infinity

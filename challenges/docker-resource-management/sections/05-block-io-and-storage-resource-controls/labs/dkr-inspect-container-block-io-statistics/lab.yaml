@@ -1,0 +1,14 @@
+id: dkr-inspect-container-block-io-statistics
+title: Inspect Container Block I/O Statistics
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/res-labs/blkio-stats
+  - docker rm -f res-io-watch 2>/dev/null || true
+  - docker run -d --name res-io-watch alpine:3.18.5 sh -c 'dd if=/dev/zero of=/tmp/io.bin
+    bs=1M count=2 2>/dev/null; sync; sleep infinity

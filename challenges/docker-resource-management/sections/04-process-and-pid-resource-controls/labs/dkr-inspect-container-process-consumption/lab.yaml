@@ -1,0 +1,14 @@
+id: dkr-inspect-container-process-consumption
+title: Inspect Container Process Consumption
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/res-labs/pid-watch
+  - docker rm -f res-proc-watch 2>/dev/null || true
+  - docker run -d --name res-proc-watch --pids-limit=20 alpine:3.18.5 sh -c 'sleep
+    infinity & sleep infinity & wait

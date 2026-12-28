@@ -1,0 +1,12 @@
+id: dkr-configure-container-device-read-write-limits
+title: Configure Container Device Read/Write Limits
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/res-labs/blkio-bps
+  - docker rm -f res-blkio-bps 2>/dev/null || true

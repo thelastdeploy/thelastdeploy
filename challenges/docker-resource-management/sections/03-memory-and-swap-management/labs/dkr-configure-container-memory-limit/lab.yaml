@@ -1,0 +1,11 @@
+id: dkr-configure-container-memory-limit
+title: Configure Container Memory Limit
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f res-mem-limit 2>/dev/null || true

@@ -1,0 +1,11 @@
+id: dkr-configure-container-memory-reservation
+title: Configure Container Memory Reservation
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f res-mem-reserve 2>/dev/null || true
