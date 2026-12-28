@@ -1,0 +1,13 @@
+id: dkr-build-static-frontend-with-multi-stage-dockerfile
+title: Build Static Frontend with Multi-Stage Dockerfile
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/msb-labs/frontend-app
+  - echo "<h1>Frontend v2.0</h1>" > $HOME/msb-labs/frontend-app/index.html.tmpl
+  - '|'

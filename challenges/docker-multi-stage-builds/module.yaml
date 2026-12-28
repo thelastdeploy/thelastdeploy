@@ -1,0 +1,9 @@
+id: docker-multi-stage-builds
+title: Docker Multi-Stage Builds
+description: Build smaller, cleaner, and more secure container images by separating
+  build-time toolchains from runtime artifacts using multi-stage Dockerfiles, named
+  stages, COPY --from, and targeted builds.
+topic: docker
+difficulty: intermediate
+estimated_minutes: 100
+version: 1
