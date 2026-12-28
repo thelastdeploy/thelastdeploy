@@ -1,0 +1,15 @@
+id: dkr-control-compose-project-name
+title: Control Compose project name
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cmp-alpha down 2>/dev/null || true
+  - docker compose -p cmp-beta down 2>/dev/null || true
+  - mkdir -p $HOME/cmp-labs/naming
+  - 'printf "services:\n  web:\n    image: alpine:3.18.5\n    command: [\"sleep\",
+    \"1000\"]\n" > $HOME/cmp-labs/naming/compose.yaml'

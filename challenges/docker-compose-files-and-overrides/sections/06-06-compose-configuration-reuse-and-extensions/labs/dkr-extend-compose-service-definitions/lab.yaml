@@ -1,0 +1,14 @@
+id: dkr-extend-compose-service-definitions
+title: Extend Compose service definitions
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/extends
+  - 'printf "services:\n  base-service:\n    image: alpine:3.18.5\n    command: [\"sleep\",
+    \"1000\"]\n    labels:\n      managed_by: compose\n" > $HOME/cmp-labs/extends/common.yaml'
+  - rm -f $HOME/cmp-labs/extends/compose.yaml

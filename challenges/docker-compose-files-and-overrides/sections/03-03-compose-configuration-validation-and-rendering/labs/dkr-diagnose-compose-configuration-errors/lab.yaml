@@ -1,0 +1,13 @@
+id: dkr-diagnose-compose-configuration-errors
+title: Diagnose Compose configuration errors
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/broken
+  - 'printf "services:\n  web:\n    imag: nginx:alpine\n    restart: unless-stopped\n"
+    > $HOME/cmp-labs/broken/compose.yaml'

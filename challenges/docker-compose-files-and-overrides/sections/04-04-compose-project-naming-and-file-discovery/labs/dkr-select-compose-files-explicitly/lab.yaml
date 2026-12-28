@@ -1,0 +1,15 @@
+id: dkr-select-compose-files-explicitly
+title: Select Compose files explicitly
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cmp-explicit down 2>/dev/null || true
+  - mkdir -p $HOME/cmp-labs/explicit
+  - 'printf "services:\n  app:\n    image: alpine:3.18.5\n    command: [\"sleep\",
+    \"1000\"]\n" > $HOME/cmp-labs/explicit/compose.base.yaml'
+  - 'printf "services:\n  app:\n    labels:\n      env: qa\n" > $HOME/cmp-labs/explicit/compose.qa.yaml'

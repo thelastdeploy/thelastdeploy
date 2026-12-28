@@ -1,0 +1,15 @@
+id: dkr-render-resolved-compose-configuration
+title: Render resolved Compose configuration
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/render
+  - 'printf "name: render-app\nservices:\n  api:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n" > $HOME/cmp-labs/render/compose.yaml'
+  - 'printf "services:\n  api:\n    restart: unless-stopped\n" > $HOME/cmp-labs/render/compose.override.yaml'
+  - rm -f $HOME/cmp-labs/rendered.yaml

@@ -1,0 +1,10 @@
+id: docker-compose-files-and-overrides
+title: Docker Compose Files and Overrides
+description: "Master the modern Compose Specification \u2014 structure compose.yaml\
+  \ projects, validate and render configurations, control project naming and file\
+  \ discovery, merge overrides, reuse definitions with YAML anchors and extends, and\
+  \ maintain legacy Compose files."
+topic: docker
+difficulty: intermediate
+estimated_minutes: 110
+version: 1

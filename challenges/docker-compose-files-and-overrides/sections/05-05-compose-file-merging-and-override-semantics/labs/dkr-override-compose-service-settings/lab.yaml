@@ -1,0 +1,15 @@
+id: dkr-override-compose-service-settings
+title: Override Compose service settings
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/override
+  - docker compose -p cmp-override down 2>/dev/null || true
+  - 'printf "name: cmp-override\nservices:\n  api:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"500\"]\n    restart: \"no\"\n" > $HOME/cmp-labs/override/compose.yaml'
+  - rm -f $HOME/cmp-labs/override/compose.prod.yaml $HOME/cmp-labs/override_rendered.yaml

@@ -1,0 +1,14 @@
+id: dkr-validate-compose-configuration
+title: Validate Compose configuration
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/validate
+  - 'printf "name: val-app\nservices:\n  web:\n    image: nginx:alpine\n  cache:\n    image:
+    alpine:3.18.5\n    command: [\"sleep\", \"1000\"]\n" > $HOME/cmp-labs/validate/compose.yaml'
+  - rm -f $HOME/cmp-labs/services.txt

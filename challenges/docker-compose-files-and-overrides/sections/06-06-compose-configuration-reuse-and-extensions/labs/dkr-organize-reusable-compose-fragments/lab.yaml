@@ -1,0 +1,14 @@
+id: dkr-organize-reusable-compose-fragments
+title: Organize reusable Compose fragments
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/fragments
+  - 'printf "services:\n  base-svc:\n    image: alpine:3.18.5\n    restart: unless-stopped\n    command:
+    [\"sleep\", \"1000\"]\n" > $HOME/cmp-labs/fragments/base.yaml'
+  - rm -f $HOME/cmp-labs/fragments/compose.yaml $HOME/cmp-labs/fragments_rendered.json

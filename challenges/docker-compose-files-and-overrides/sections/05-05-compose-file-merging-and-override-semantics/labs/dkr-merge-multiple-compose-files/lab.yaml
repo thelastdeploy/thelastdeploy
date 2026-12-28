@@ -1,0 +1,15 @@
+id: dkr-merge-multiple-compose-files
+title: Merge multiple Compose files
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/merge
+  - docker compose -f $HOME/cmp-labs/merge/compose.yaml down 2>/dev/null || true
+  - 'printf "name: cmp-auto-merge\nservices:\n  web:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n" > $HOME/cmp-labs/merge/compose.yaml'
+  - 'printf "services:\n  web:\n    labels:\n      tier: frontend\n" > $HOME/cmp-labs/merge/compose.override.yaml'

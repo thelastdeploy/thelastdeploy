@@ -1,0 +1,12 @@
+id: dkr-reuse-compose-configuration-with-yaml-anchors
+title: Reuse Compose configuration with YAML anchors
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/anchors
+  - rm -f $HOME/cmp-labs/anchors/compose.yaml

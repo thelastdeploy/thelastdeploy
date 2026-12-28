@@ -1,0 +1,15 @@
+id: dkr-investigate-compose-file-compatibility
+title: Investigate Compose file compatibility
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/compat
+  - 'printf "services:\n  preferred:\n    image: alpine:3.18.5\n" > $HOME/cmp-labs/compat/compose.yaml'
+  - 'printf "version: \"3.9\"\nservices:\n  legacy:\n    image: alpine:3.18.5\n" >
+    $HOME/cmp-labs/compat/docker-compose.yml'
+  - rm -f $HOME/cmp-labs/compat_report.txt

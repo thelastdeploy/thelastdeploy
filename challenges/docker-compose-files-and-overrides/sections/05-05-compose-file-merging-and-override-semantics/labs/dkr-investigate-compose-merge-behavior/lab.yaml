@@ -1,0 +1,16 @@
+id: dkr-investigate-compose-merge-behavior
+title: Investigate Compose merge behavior
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cmp-labs/semantics
+  - 'printf "services:\n  svc:\n    image: nginx:alpine\n    labels:\n      a: \"1\"\n      b:
+    \"2\"\n    ports:\n      - \"8091:80\"\n" > $HOME/cmp-labs/semantics/compose.yaml'
+  - 'printf "services:\n  svc:\n    labels:\n      b: \"20\"\n      c: \"30\"\n    ports:\n      -
+    \"8092:80\"\n" > $HOME/cmp-labs/semantics/compose.prod.yaml'
+  - rm -f $HOME/cmp-labs/merge_semantics.txt
