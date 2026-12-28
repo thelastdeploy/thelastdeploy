@@ -1,0 +1,16 @@
+id: dkr-investigate-unhealthy-container-state
+title: Investigate Unhealthy Container State
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/obs-labs/hc-unhealthy
+  - docker rm -f obs-hc-unhealthy 2>/dev/null || true
+  - docker run -d --name obs-hc-unhealthy --health-cmd='test -f /tmp/ready || (echo
+    NOT_READY >&2; exit 1)' --health-interval=1s --health-retries=2 alpine:3.18.5
+    sleep infinity
+  - sleep 3

@@ -1,0 +1,15 @@
+id: dkr-correlate-container-metrics-with-health
+title: Correlate Container Metrics with Health
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/obs-labs/correlate
+  - docker rm -f obs-corr-app 2>/dev/null || true
+  - docker run -d --name obs-corr-app --memory=64m --health-cmd='true' --health-interval=2s
+    alpine:3.18.5 sleep infinity
+  - sleep 3

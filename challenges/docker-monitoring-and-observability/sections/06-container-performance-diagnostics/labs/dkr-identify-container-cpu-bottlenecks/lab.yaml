@@ -1,0 +1,16 @@
+id: dkr-identify-container-cpu-bottlenecks
+title: Identify Container CPU Bottlenecks
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/obs-labs/cpu-diag
+  - docker rm -f obs-cpu-idle obs-cpu-busy 2>/dev/null || true
+  - docker run -d --name obs-cpu-idle alpine:3.18.5 sleep infinity
+  - docker run -d --name obs-cpu-busy --cpus=0.25 alpine:3.18.5 sh -c 'while true;
+    do :; done
+  - sleep 2

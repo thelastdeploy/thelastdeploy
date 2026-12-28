@@ -1,0 +1,13 @@
+id: dkr-investigate-container-memory-trends
+title: Investigate Container Memory Trends
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/obs-labs/mem-trend
+  - docker rm -f obs-mem-trend 2>/dev/null || true
+  - docker run -d --name obs-mem-trend --memory=64m alpine:3.18.5 sleep infinity

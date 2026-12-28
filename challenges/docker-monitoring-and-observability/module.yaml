@@ -1,0 +1,10 @@
+id: docker-monitoring-and-observability
+title: Docker Monitoring and Observability
+description: "Observe and diagnose Docker workloads \u2014 native stats/top/inspect\
+  \ signals, container health checks and their limitations, Prometheus and cAdvisor\
+  \ metrics collection, Grafana dashboards and alerting, performance diagnostics,\
+  \ and monitoring stack troubleshooting."
+topic: docker
+difficulty: advanced
+estimated_minutes: 145
+version: 1

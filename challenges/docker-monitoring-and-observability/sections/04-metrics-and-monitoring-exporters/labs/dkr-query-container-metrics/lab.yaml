@@ -1,0 +1,14 @@
+id: dkr-query-container-metrics
+title: Query Container Metrics
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/obs-labs/prom-query
+  - docker rm -f obs-prom-q 2>/dev/null || true
+  - docker run -d --name obs-prom-q -p 9091:9090 prom/prometheus:latest
+  - sleep 6

@@ -1,0 +1,11 @@
+id: dkr-configure-cadvisor-monitoring
+title: Configure cAdvisor Monitoring
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f obs-cadvisor 2>/dev/null || true
