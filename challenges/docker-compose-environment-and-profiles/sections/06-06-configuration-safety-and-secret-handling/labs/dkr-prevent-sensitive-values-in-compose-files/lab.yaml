@@ -1,0 +1,14 @@
+id: dkr-prevent-sensitive-values-in-compose-files
+title: Prevent sensitive values in Compose files
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/ce-labs/safe-cfg
+  - 'printf "services:\n  api:\n    image: alpine:3.18.5\n    environment:\n      API_KEY:
+    \"super-secret-inline\"\n" > $HOME/ce-labs/safe-cfg/compose.yaml'
+  - rm -f $HOME/ce-labs/safe-cfg/.env $HOME/ce-labs/safe-cfg/.gitignore

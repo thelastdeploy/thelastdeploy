@@ -1,0 +1,16 @@
+id: dkr-configure-development-environment-values
+title: Configure development environment values
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p ce-dev down 2>/dev/null || true
+  - mkdir -p $HOME/ce-labs/env-dev
+  - 'printf ''%s\n'' ''services:'' ''  web:'' ''    image: nginx:alpine'' ''    ports:''
+    ''      - \"${HOST_PORT}:80\"'' ''    environment:'' ''      APP_ENV: \"${APP_ENV}\"''
+    ''      LOG_LEVEL: \"${LOG_LEVEL}\"'' > $HOME/ce-labs/env-dev/compose.yaml'
+  - rm -f $HOME/ce-labs/env-dev/dev.env

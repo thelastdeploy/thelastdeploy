@@ -1,0 +1,16 @@
+id: dkr-configure-production-environment-values
+title: Configure production environment values
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p ce-prod down 2>/dev/null || true
+  - mkdir -p $HOME/ce-labs/env-prod
+  - 'printf ''%s\n'' ''services:'' ''  api:'' ''    image: alpine:3.18.5'' ''    command:
+    [\"sleep\", \"1000\"]'' ''    restart: \"${RESTART_POLICY}\"'' ''    environment:''
+    ''      APP_ENV: \"${APP_ENV}\"'' ''      LOG_LEVEL: \"${LOG_LEVEL}\"'' > $HOME/ce-labs/env-prod/compose.yaml'
+  - rm -f $HOME/ce-labs/env-prod/prod.env

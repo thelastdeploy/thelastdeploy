@@ -1,0 +1,17 @@
+id: dkr-compare-env-file-and-service-env-settings
+title: Compare env_file and service env settings
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p ce-cmp-env down 2>/dev/null || true
+  - mkdir -p $HOME/ce-labs/cmp-env
+  - 'printf "name: ce-cmp-env\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    env_file:\n      - runtime.env\n    environment:\n      SRC:
+    compose_override\n" > $HOME/ce-labs/cmp-env/compose.yaml'
+  - printf "SRC=from_env_file\nDB_NAME=appdb\n" > $HOME/ce-labs/cmp-env/runtime.env
+  - rm -f $HOME/ce-labs/cmp_env.txt

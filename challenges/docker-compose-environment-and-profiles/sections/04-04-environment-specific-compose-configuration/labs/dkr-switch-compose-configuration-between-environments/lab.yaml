@@ -1,0 +1,16 @@
+id: dkr-switch-compose-configuration-between-environments
+title: Switch Compose configuration between environments
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/ce-labs/switch
+  - 'printf ''%s\n'' ''services:'' ''  app:'' ''    image: alpine:3.18.5'' ''    environment:''
+    ''      ENV_MODE: \"${ENV_MODE}\"'' > $HOME/ce-labs/switch/compose.yaml'
+  - echo "ENV_MODE=dev" > $HOME/ce-labs/switch/dev.env
+  - echo "ENV_MODE=staging" > $HOME/ce-labs/switch/staging.env
+  - rm -f $HOME/ce-labs/switch_dev.json $HOME/ce-labs/switch_staging.json

@@ -1,0 +1,13 @@
+id: dkr-pass-host-environment-variables-to-service
+title: Pass host environment variables to service
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p ce-passthrough down 2>/dev/null || true
+  - mkdir -p $HOME/ce-labs/passthrough
+  - rm -f $HOME/ce-labs/passthrough/compose.yaml

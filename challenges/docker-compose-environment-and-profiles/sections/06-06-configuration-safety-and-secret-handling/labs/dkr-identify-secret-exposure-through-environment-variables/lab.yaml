@@ -1,0 +1,17 @@
+id: dkr-identify-secret-exposure-through-environment-variables
+title: Identify secret exposure through environment variables
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p ce-leak down 2>/dev/null || true
+  - mkdir -p $HOME/ce-labs/leak
+  - 'printf "name: ce-leak\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    environment:\n      DB_PASS: \"leaked-pass-123\"\n"
+    > $HOME/ce-labs/leak/compose.yaml'
+  - docker compose -f $HOME/ce-labs/leak/compose.yaml up -d
+  - rm -f $HOME/ce-labs/exposure_audit.txt

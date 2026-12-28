@@ -1,0 +1,13 @@
+id: dkr-configure-service-environment-variables
+title: Configure service environment variables
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p ce-svc-env down 2>/dev/null || true
+  - mkdir -p $HOME/ce-labs/svc-env
+  - rm -f $HOME/ce-labs/svc-env/compose.yaml

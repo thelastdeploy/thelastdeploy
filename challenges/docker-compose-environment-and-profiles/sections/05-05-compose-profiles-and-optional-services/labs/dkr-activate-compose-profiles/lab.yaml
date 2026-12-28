@@ -1,0 +1,15 @@
+id: dkr-activate-compose-profiles
+title: Activate Compose profiles
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p ce-act-prof --profile monitoring down 2>/dev/null || true
+  - mkdir -p $HOME/ce-labs/act-prof
+  - 'printf "name: ce-act-prof\nservices:\n  api:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n  metrics:\n    image: alpine:3.18.5\n    command: [\"sleep\",
+    \"1000\"]\n    profiles: [\"monitoring\"]\n" > $HOME/ce-labs/act-prof/compose.yaml'

@@ -1,0 +1,15 @@
+id: dkr-investigate-unset-compose-variables
+title: Investigate unset Compose variables
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/ce-labs/unset
+  - 'printf ''''services:\n  app:\n    image: alpine:3.18.5\n    environment:\n      REQUIRED_KEY:
+    "${MUST_SET:?MUST_SET is required}"\n      OPTIONAL_VAL: "${UNSET_VAR}"\n''''
+    > $HOME/ce-labs/unset/compose.yaml'
+  - rm -f $HOME/ce-labs/unset_report.txt

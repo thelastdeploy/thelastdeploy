@@ -1,0 +1,14 @@
+id: dkr-configure-compose-file-based-secrets
+title: Configure Compose file-based secrets
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p ce-file-secret down 2>/dev/null || true
+  - mkdir -p $HOME/ce-labs/file-secret
+  - echo "s3cr3t-file-pw" > $HOME/ce-labs/file-secret/db_password.txt
+  - rm -f $HOME/ce-labs/file-secret/compose.yaml

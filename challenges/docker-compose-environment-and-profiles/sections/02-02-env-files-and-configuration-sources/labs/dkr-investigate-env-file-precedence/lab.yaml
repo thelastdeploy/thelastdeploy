@@ -1,0 +1,15 @@
+id: dkr-investigate-env-file-precedence
+title: Investigate env file precedence
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/ce-labs/prec
+  - 'printf ''%s\n'' ''services:'' ''  app:'' ''    image: alpine:3.18.5'' ''    environment:''
+    ''      MODE: \"${MODE}\"'' > $HOME/ce-labs/prec/compose.yaml'
+  - echo "MODE=from_dotenv" > $HOME/ce-labs/prec/.env
+  - rm -f $HOME/ce-labs/prec_report.txt

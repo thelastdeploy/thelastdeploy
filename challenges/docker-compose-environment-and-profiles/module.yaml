@@ -1,0 +1,9 @@
+id: docker-compose-environment-and-profiles
+title: Docker Compose Environment and Profiles
+description: Externalize Compose configuration using variable interpolation, .env
+  and --env-file sources, service environment settings, selective service profiles,
+  and safe secret-handling practices.
+topic: docker
+difficulty: intermediate
+estimated_minutes: 105
+version: 1
