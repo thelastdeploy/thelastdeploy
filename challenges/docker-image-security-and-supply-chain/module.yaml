@@ -1,0 +1,10 @@
+id: docker-image-security-and-supply-chain
+title: Docker Image Security and Supply Chain
+description: "Secure the container image lifecycle \u2014 vulnerability scanning with\
+  \ Trivy, SBOM generation in CycloneDX and SPDX with Syft, cryptographic signing\
+  \ with Cosign, BuildKit provenance attestations, immutable digest distribution,\
+  \ and policy compliance gates."
+topic: docker
+difficulty: advanced
+estimated_minutes: 155
+version: 1
