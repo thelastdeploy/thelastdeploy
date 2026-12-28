@@ -1,0 +1,12 @@
+id: dkr-recreate-failed-production-service
+title: Recreate Failed Production Service
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cpd-labs/failed-svc
+  - '|'

@@ -1,0 +1,10 @@
+id: docker-compose-production-deployment
+title: Docker Compose Production Deployment
+description: "Prepare and operate single-host Docker Compose applications for repeatable\
+  \ production deployments \u2014 layered production overrides, file-based secrets,\
+  \ internal network isolation, controlled edge exposure, versioned updates/rollbacks,\
+  \ and operational readiness checks."
+topic: docker
+difficulty: advanced
+estimated_minutes: 135
+version: 1

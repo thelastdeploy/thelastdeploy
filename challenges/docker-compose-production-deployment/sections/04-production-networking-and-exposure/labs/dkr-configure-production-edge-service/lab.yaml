@@ -1,0 +1,13 @@
+id: dkr-configure-production-edge-service
+title: Configure Production Edge Service
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cpd-labs/edge-proxy/html
+  - echo "backend-prod-ok" > $HOME/cpd-labs/edge-proxy/html/index.html
+  - '|'

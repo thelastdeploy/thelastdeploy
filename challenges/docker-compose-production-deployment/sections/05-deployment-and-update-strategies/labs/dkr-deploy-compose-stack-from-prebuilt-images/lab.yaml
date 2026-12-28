@@ -1,0 +1,13 @@
+id: dkr-deploy-compose-stack-from-prebuilt-images
+title: Deploy Compose Stack from Prebuilt Images
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cpd-labs/prebuilt-deploy/src
+  - echo "prebuilt-v1.0.0" > $HOME/cpd-labs/prebuilt-deploy/src/index.html
+  - '|'

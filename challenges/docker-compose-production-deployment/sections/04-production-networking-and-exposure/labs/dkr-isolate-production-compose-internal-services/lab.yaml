@@ -1,0 +1,12 @@
+id: dkr-isolate-production-compose-internal-services
+title: Isolate Production Compose Internal Services
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cpd-labs/isolate-net
+  - '|'

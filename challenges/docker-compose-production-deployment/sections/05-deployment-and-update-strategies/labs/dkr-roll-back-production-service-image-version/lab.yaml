@@ -1,0 +1,14 @@
+id: dkr-roll-back-production-service-image-version
+title: Roll Back Production Service Image Version
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cpd-labs/rollback-ver/v1 $HOME/cpd-labs/rollback-ver/v2
+  - echo "healthy-v1.0.0" > $HOME/cpd-labs/rollback-ver/v1/index.html
+  - echo "broken-v2.0.0" > $HOME/cpd-labs/rollback-ver/v2/index.html
+  - '|'

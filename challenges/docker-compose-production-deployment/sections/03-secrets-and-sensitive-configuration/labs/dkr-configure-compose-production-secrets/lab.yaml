@@ -1,0 +1,14 @@
+id: dkr-configure-compose-production-secrets
+title: Configure Compose Production Secrets
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cpd-labs/prod-secrets/secrets
+  - echo "dummy-prod-key-789" > $HOME/cpd-labs/prod-secrets/secrets/api_key.txt
+  - chmod 0600 $HOME/cpd-labs/prod-secrets/secrets/api_key.txt
+  - '|'
