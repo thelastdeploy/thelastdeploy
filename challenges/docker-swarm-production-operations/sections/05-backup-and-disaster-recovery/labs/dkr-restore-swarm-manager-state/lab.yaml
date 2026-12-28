@@ -1,0 +1,17 @@
+id: dkr-restore-swarm-manager-state
+title: Restore Swarm Manager State
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/swops-labs/restore/staging/swarm/raft $HOME/swops-labs/restore/staging/swarm/certificates
+    $HOME/swops-labs/restore/target
+  - printf 'raft-snapshot-data\n' > $HOME/swops-labs/restore/staging/swarm/raft/state.snap
+  - printf 'root-ca\n' > $HOME/swops-labs/restore/staging/swarm/certificates/swarm-root-ca.crt
+  - tar -czf $HOME/swops-labs/restore/swarm-backup.tar.gz -C $HOME/swops-labs/restore/staging
+    swarm
+  - rm -rf $HOME/swops-labs/restore/staging

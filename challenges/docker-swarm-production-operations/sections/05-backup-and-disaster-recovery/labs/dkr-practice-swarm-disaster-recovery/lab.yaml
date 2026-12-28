@@ -1,0 +1,16 @@
+id: dkr-practice-swarm-disaster-recovery
+title: Practice Swarm Disaster Recovery
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/swops-labs/dr-practice
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker service rm swops-dr-web 2>/dev/null || true
+  - docker secret rm swops_dr_key 2>/dev/null || true
+  - '|'

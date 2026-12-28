@@ -1,0 +1,13 @@
+id: dkr-backup-swarm-manager-state
+title: Backup Swarm Manager State
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/swops-labs/backup/source-swarm/raft $HOME/swops-labs/backup/source-swarm/certificates
+  - printf 'raft-wal-snapshot-v1\n' > $HOME/swops-labs/backup/source-swarm/raft/wal-001.snap
+  - printf 'swarm-ca-cert\n' > $HOME/swops-labs/backup/source-swarm/certificates/swarm-root-ca.crt

@@ -1,0 +1,14 @@
+id: dkr-configure-swarm-service-restart-policies
+title: Configure Swarm Service Restart Policies
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/swops-labs/restart-pol
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker service rm swops-rp-svc 2>/dev/null || true

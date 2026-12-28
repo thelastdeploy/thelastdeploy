@@ -1,0 +1,9 @@
+id: docker-swarm-production-operations
+title: Docker Swarm Production Operations
+description: 'Operate Docker Swarm clusters reliably in production: high-availability
+  topology, failure recovery, workload resilience, certificate and access security,
+  backup and disaster recovery, safe maintenance upgrades, and incident troubleshooting.'
+topic: docker
+difficulty: expert
+estimated_minutes: 45
+version: 1

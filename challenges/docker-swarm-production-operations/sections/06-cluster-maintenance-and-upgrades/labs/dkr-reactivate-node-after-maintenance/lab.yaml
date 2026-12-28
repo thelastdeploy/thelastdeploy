@@ -1,0 +1,17 @@
+id: dkr-reactivate-node-after-maintenance
+title: Reactivate Node After Maintenance
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/swops-labs/reactivate
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker node update --availability active $(docker node inspect self -f '{{.ID}}')
+  - docker service rm swops-react-svc 2>/dev/null || true
+  - docker service create --name swops-react-svc --replicas 2 alpine:3.19 sleep 3600
+  - docker node update --availability drain $(docker node inspect self -f '{{.ID}}')

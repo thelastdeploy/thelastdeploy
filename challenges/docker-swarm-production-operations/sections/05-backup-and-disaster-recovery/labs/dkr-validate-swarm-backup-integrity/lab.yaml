@@ -1,0 +1,19 @@
+id: dkr-validate-swarm-backup-integrity
+title: Validate Swarm Backup Integrity
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/swops-labs/bkp-verify/tmp/swarm
+  - printf 'good-raft-data\n' > $HOME/swops-labs/bkp-verify/tmp/swarm/raft.db
+  - tar -czf $HOME/swops-labs/bkp-verify/backup-good.tar.gz -C $HOME/swops-labs/bkp-verify/tmp
+    swarm
+  - cp $HOME/swops-labs/bkp-verify/backup-good.tar.gz $HOME/swops-labs/bkp-verify/backup-corrupt.tar.gz
+  - (cd $HOME/swops-labs/bkp-verify && sha256sum backup-good.tar.gz backup-corrupt.tar.gz
+    > checksums.sha256)
+  - printf 'CORRUPTION' >> $HOME/swops-labs/bkp-verify/backup-corrupt.tar.gz
+  - rm -rf $HOME/swops-labs/bkp-verify/tmp

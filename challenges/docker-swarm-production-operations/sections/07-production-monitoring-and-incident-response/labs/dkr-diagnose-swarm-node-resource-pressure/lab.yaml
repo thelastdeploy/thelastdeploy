@@ -1,0 +1,17 @@
+id: dkr-diagnose-swarm-node-resource-pressure
+title: Diagnose Swarm Node Resource Pressure
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/swops-labs/res-pressure
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker node update --availability active $(docker node inspect self -f '{{.ID}}')
+  - docker service rm swops-heavy-svc 2>/dev/null || true
+  - docker service create --name swops-heavy-svc --detach=true --replicas 1 --reserve-memory
+    512g alpine:3.19 sleep 3600

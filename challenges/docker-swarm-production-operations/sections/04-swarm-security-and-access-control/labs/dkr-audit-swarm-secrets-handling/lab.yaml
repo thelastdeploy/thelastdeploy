@@ -1,0 +1,17 @@
+id: dkr-audit-swarm-secrets-handling
+title: Audit Swarm Secrets Handling
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/swops-labs/audit-secrets
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker service rm swops-insecure-svc 2>/dev/null || true
+  - docker secret rm swops_api_key 2>/dev/null || true
+  - docker service create --name swops-insecure-svc --env API_KEY=plaintext-123 alpine:3.19
+    sleep 3600
