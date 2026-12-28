@@ -1,0 +1,23 @@
+id: dkr-compare-image-tags-and-digests
+title: Compare image tags and digests
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f local-registry || true
+  - docker rmi localhost:5000/dist/app:v1 localhost:5000/dist/app:v2 || true
+  - docker run -d --name local-registry -p 5000:5000 registry:2
+  - sleep 2
+  - mkdir -p /tmp/reg-cmp $HOME/reg-labs
+  - printf "FROM alpine:3.18.5\nRUN echo v1 > /ver.txt\n" > /tmp/reg-cmp/Dockerfile
+  - docker build -t localhost:5000/dist/app:v1 /tmp/reg-cmp
+  - printf "FROM alpine:3.18.5\nRUN echo v2 > /ver.txt\n" > /tmp/reg-cmp/Dockerfile
+  - docker build -t localhost:5000/dist/app:v2 /tmp/reg-cmp
+  - rm -rf /tmp/reg-cmp
+  - docker push localhost:5000/dist/app:v1
+  - docker push localhost:5000/dist/app:v2
+  - rm -f $HOME/reg-labs/compare_digests.txt

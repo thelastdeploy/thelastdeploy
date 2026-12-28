@@ -1,0 +1,14 @@
+id: dkr-inspect-image-references
+title: Inspect image references
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker pull alpine:3.18.5 >/dev/null 2>&1 || true
+  - docker tag alpine:3.18.5 localhost:5000/team/app:1.0.0
+  - mkdir -p $HOME/reg-labs
+  - rm -f $HOME/reg-labs/ref_info.txt

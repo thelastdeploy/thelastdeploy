@@ -1,0 +1,19 @@
+id: dkr-inspect-image-digests
+title: Inspect image digests
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f local-registry || true
+  - docker rmi localhost:5000/dist/alpine:1.0 || true
+  - docker run -d --name local-registry -p 5000:5000 registry:2
+  - sleep 2
+  - docker pull alpine:3.18.5 >/dev/null 2>&1 || true
+  - docker tag alpine:3.18.5 localhost:5000/dist/alpine:1.0
+  - docker push localhost:5000/dist/alpine:1.0
+  - mkdir -p $HOME/reg-labs
+  - rm -f $HOME/reg-labs/image_digest.txt

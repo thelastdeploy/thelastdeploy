@@ -1,0 +1,9 @@
+id: docker-registry-and-image-distribution
+title: Docker Registry and Image Distribution
+description: Understand container registries, image naming and semantic tagging, pushing
+  and pulling images, registry authentication, and immutable content-addressable image
+  digests.
+topic: docker
+difficulty: beginner
+estimated_minutes: 90
+version: 1

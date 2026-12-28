@@ -1,0 +1,25 @@
+id: dkr-configure-private-registry-access
+title: Configure private registry access
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f auth-registry || true
+  - docker rmi localhost:5001/private/tool:1.0 || true
+  - mkdir -p /tmp/reg-auth
+  - printf "tlduser:\$2b\$10\$abcdefghijklmnopqrstuu/WEUyMivjmRfnHQ95IZt0Ur0WOfv7sa\n"
+    > /tmp/reg-auth/htpasswd
+  - docker run -d --name auth-registry -p 5001:5000 -v /tmp/reg-auth:/auth -e REGISTRY_AUTH=htpasswd
+    -e REGISTRY_AUTH_HTPASSWD_REALM=Registry -e REGISTRY_AUTH_HTPASSWD_PATH=/auth/htpasswd
+    registry:2
+  - sleep 2
+  - echo tldpass123 | docker login localhost:5001 -u tlduser --password-stdin
+  - docker pull alpine:3.18.5 >/dev/null 2>&1 || true
+  - docker tag alpine:3.18.5 localhost:5001/private/tool:1.0
+  - docker push localhost:5001/private/tool:1.0
+  - docker rmi localhost:5001/private/tool:1.0
+  - docker logout localhost:5001

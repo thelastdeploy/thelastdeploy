@@ -1,0 +1,15 @@
+id: dkr-push-images-to-registry
+title: Push images to registry
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f local-registry || true
+  - docker rmi localhost:5000/app/worker:1.0 || true
+  - docker run -d --name local-registry -p 5000:5000 registry:2
+  - sleep 2
+  - docker pull alpine:3.18.5 >/dev/null 2>&1 || true
