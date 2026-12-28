@@ -1,0 +1,9 @@
+id: docker-security-fundamentals
+title: Docker Security Fundamentals
+description: "Establish core Docker security foundations \u2014 daemon trust boundaries,\
+  \ Linux capabilities, Seccomp and AppArmor profiles, read-only filesystems, device/resource\
+  \ restrictions, container security audits, and hardening baselines."
+topic: docker
+difficulty: advanced
+estimated_minutes: 145
+version: 1

@@ -1,0 +1,11 @@
+id: dkr-add-specific-container-capability
+title: Add Specific Container Capability
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f sec-net-bind 2>/dev/null || true

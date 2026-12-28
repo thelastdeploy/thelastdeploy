@@ -1,0 +1,15 @@
+id: dkr-evaluate-docker-daemon-exposure-risks
+title: Evaluate Docker Daemon Exposure Risks
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sec-labs/exposure
+  - docker rm -f sec-risky-sock sec-safe-app 2>/dev/null || true
+  - docker run -d --name sec-safe-app alpine:3.18.5 sleep infinity
+  - docker run -d --name sec-risky-sock -v /var/run/docker.sock:/var/run/docker.sock
+    alpine:3.18.5 sleep infinity

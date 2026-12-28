@@ -1,0 +1,13 @@
+id: dkr-inspect-apparmor-container-profile
+title: Inspect AppArmor Container Profile
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sec-labs/apparmor
+  - docker rm -f sec-aa-demo 2>/dev/null || true
+  - docker run -d --name sec-aa-demo alpine:3.18.5 sleep infinity
