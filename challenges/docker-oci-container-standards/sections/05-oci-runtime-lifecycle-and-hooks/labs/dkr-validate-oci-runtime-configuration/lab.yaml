@@ -1,0 +1,13 @@
+id: dkr-validate-oci-runtime-configuration
+title: Validate OCI Runtime Configuration
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/oci-labs/rt-validate
+  - cd $HOME/oci-labs/rt-validate && runc spec && mv config.json good-config.json
+  - echo "{\"ociVersion\":\"1.0.2\"}" > $HOME/oci-labs/rt-validate/bad-config.json

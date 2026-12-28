@@ -1,0 +1,12 @@
+id: dkr-inspect-oci-layout-metadata
+title: Inspect OCI Layout Metadata
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/oci-labs/layout-meta/bundle
+  - '|'

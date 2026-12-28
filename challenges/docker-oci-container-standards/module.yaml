@@ -1,0 +1,10 @@
+id: docker-oci-container-standards
+title: Docker OCI Container Standards
+description: "Master the Open Container Initiative (OCI) Image, Distribution, and\
+  \ Runtime Specifications \u2014 manifests, config objects, OCI image layouts, content-addressed\
+  \ SHA-256 digests, config.json bundles, lifecycle states, hooks, and cross-runtime\
+  \ interoperability."
+topic: docker
+difficulty: expert
+estimated_minutes: 140
+version: 1
