@@ -1,0 +1,9 @@
+id: docker-rootless-and-user-namespaces
+title: Docker Rootless and User Namespaces
+description: Understand rootless Docker architecture, user namespace UID/GID remapping
+  (userns-remap), rootless daemon configuration, networking/storage trade-offs, operational
+  limitations, and security validation.
+topic: docker
+difficulty: advanced
+estimated_minutes: 120
+version: 1

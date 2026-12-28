@@ -1,0 +1,13 @@
+id: dkr-diagnose-rootless-container-permission-issues
+title: Diagnose Rootless Container Permission Issues
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rl-labs/perm-issue/shared
+  - chown 0:0 $HOME/rl-labs/perm-issue/shared
+  - chmod 0700 $HOME/rl-labs/perm-issue/shared

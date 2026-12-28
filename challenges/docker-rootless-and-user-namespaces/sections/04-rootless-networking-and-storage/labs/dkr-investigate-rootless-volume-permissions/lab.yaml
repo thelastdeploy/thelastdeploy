@@ -1,0 +1,13 @@
+id: dkr-investigate-rootless-volume-permissions
+title: Investigate Rootless Volume Permissions
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/rl-labs/vol-perms/data
+  - chown 1000:1000 $HOME/rl-labs/vol-perms/data
+  - chmod 0755 $HOME/rl-labs/vol-perms/data
