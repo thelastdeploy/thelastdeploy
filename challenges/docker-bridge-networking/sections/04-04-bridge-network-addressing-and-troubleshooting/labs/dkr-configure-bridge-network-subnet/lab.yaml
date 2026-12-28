@@ -1,0 +1,11 @@
+id: dkr-configure-bridge-network-subnet
+title: Configure bridge network subnet
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker network rm br-custom-cidr || true

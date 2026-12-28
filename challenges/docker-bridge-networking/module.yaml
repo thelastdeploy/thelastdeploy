@@ -1,0 +1,9 @@
+id: docker-bridge-networking
+title: Docker Bridge Networking
+description: "Master Docker's bridge network driver \u2014 compare default vs user-defined\
+  \ bridges, connect and isolate containers, configure custom subnets and static IPs,\
+  \ and troubleshoot bridge connectivity."
+topic: docker
+difficulty: intermediate
+estimated_minutes: 95
+version: 1

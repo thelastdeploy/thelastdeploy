@@ -1,0 +1,16 @@
+id: dkr-diagnose-bridge-network-connectivity
+title: Diagnose bridge network connectivity
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f br-db br-web || true
+  - docker network rm br-diag-net || true
+  - docker network create br-diag-net
+  - docker run -d --name br-db --network br-diag-net alpine:3.18.5 sh -c 'while true;
+    do nc -l -p 5432; done
+  - docker run -d --name br-web alpine:3.18.5 sleep 1000

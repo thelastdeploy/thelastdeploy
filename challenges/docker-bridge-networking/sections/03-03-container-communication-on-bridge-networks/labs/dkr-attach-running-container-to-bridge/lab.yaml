@@ -1,0 +1,15 @@
+id: dkr-attach-running-container-to-bridge
+title: Attach running container to bridge
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f br-backend br-standalone || true
+  - docker network rm br-target-net || true
+  - docker network create br-target-net
+  - docker run -d --name br-backend --network br-target-net nginx:alpine
+  - docker run -d --name br-standalone alpine:3.18.5 sleep 1000
