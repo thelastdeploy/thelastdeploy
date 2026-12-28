@@ -1,0 +1,14 @@
+id: dkr-list-containerd-managed-images
+title: List containerd-Managed Images
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cr-labs/ctrd-imgs
+  - ctr namespaces rm tld-lab 2>/dev/null || true
+  - docker pull alpine:3.18.5 >/dev/null 2>&1 || true
+  - docker save alpine:3.18.5 | ctr -n tld-lab images import -

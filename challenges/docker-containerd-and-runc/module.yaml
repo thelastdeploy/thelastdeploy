@@ -1,0 +1,10 @@
+id: docker-containerd-and-runc
+title: Docker containerd and runc
+description: "Master the two core runtime engines behind Docker \u2014 containerd\
+  \ (namespaces, content stores, snapshots, tasks, shims, ctr debugging) and runc\
+  \ (disposable OCI bundles, container lifecycle, state inspection, and cross-boundary\
+  \ troubleshooting)."
+topic: docker
+difficulty: expert
+estimated_minutes: 155
+version: 1

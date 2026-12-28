@@ -1,0 +1,13 @@
+id: dkr-inspect-containerd-namespace-isolation
+title: Inspect containerd Namespace Isolation
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/cr-labs/ns-iso
+  - docker rm -f cr-ns-demo 2>/dev/null || true
+  - docker run -d --name cr-ns-demo alpine:3.18.5 sleep infinity
