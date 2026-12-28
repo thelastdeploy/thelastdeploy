@@ -1,0 +1,16 @@
+id: dkr-test-container-service-from-host
+title: Test container service from host
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f port-http-target || true
+  - docker run -d --name port-http-target -p 8082:80 nginx:alpine
+  - sleep 1
+  - docker exec port-http-target sh -c 'echo hello-port-8082 > /usr/share/nginx/html/index.html
+  - mkdir -p $HOME/port-labs
+  - rm -f $HOME/port-labs/http_response.txt

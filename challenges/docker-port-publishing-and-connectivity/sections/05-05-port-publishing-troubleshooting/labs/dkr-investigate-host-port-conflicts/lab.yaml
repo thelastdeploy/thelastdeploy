@@ -1,0 +1,12 @@
+id: dkr-investigate-host-port-conflicts
+title: Investigate host port conflicts
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f port-conflict-holder port-app-2 || true
+  - docker run -d --name port-conflict-holder -p 8087:80 nginx:alpine

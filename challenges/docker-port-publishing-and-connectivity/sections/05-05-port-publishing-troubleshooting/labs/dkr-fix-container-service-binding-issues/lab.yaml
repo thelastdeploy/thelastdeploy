@@ -1,0 +1,14 @@
+id: dkr-fix-container-service-binding-issues
+title: Fix container service binding issues
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f port-loopback-svc || true
+  - docker run -d --name port-loopback-svc -p 8086:8080 alpine:3.18.5 sh -c 'while
+    true; do nc -l -p 8080 -s 127.0.0.1; done
+  - sleep 1

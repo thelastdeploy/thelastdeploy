@@ -1,0 +1,12 @@
+id: dkr-investigate-unreachable-container-service
+title: Investigate unreachable container service
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f port-unpub-web || true
+  - docker run -d --name port-unpub-web nginx:alpine

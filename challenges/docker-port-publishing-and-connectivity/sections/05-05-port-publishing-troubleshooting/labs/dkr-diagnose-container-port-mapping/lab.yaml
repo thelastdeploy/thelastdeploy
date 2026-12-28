@@ -1,0 +1,12 @@
+id: dkr-diagnose-container-port-mapping
+title: Diagnose container port mapping
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f port-wrong-map || true
+  - docker run -d --name port-wrong-map -p 8084:8080 nginx:alpine
