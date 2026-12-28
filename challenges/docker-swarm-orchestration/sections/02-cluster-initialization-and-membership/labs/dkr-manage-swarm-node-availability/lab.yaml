@@ -1,0 +1,14 @@
+id: dkr-manage-swarm-node-availability
+title: Manage Swarm Node Availability
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sw-labs/availability
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker node update --availability active $(docker node inspect self -f '{{.ID}}')

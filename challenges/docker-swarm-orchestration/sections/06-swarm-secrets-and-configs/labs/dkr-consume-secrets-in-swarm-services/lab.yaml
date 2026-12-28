@@ -1,0 +1,16 @@
+id: dkr-consume-secrets-in-swarm-services
+title: Consume Secrets in Swarm Services
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sw-labs/secrets-use
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker service rm sw-secret-app 2>/dev/null || true
+  - docker secret rm sw_api_token 2>/dev/null || true
+  - printf 'tok-9911' | docker secret create sw_api_token -

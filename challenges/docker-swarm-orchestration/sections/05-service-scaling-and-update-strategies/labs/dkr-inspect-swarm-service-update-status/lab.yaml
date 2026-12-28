@@ -1,0 +1,17 @@
+id: dkr-inspect-swarm-service-update-status
+title: Inspect Swarm Service Update Status
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sw-labs/update-status
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker service rm sw-upd-svc 2>/dev/null || true
+  - docker service create --name sw-upd-svc --replicas 2 --env STEP=1 alpine:3.19
+    sleep 3600
+  - docker service update --env-add STEP=2 sw-upd-svc

@@ -1,0 +1,14 @@
+id: dkr-deploy-global-swarm-service
+title: Deploy Global Swarm Service
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sw-labs/global
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker service rm sw-agent 2>/dev/null || true

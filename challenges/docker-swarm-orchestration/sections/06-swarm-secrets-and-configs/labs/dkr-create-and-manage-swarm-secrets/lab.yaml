@@ -1,0 +1,14 @@
+id: dkr-create-and-manage-swarm-secrets
+title: Create and Manage Swarm Secrets
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sw-labs/secrets-create
+  - docker info --format '{{.Swarm.LocalNodeState}}' | grep -q '^active$' || docker
+    swarm init --advertise-addr 127.0.0.1
+  - docker secret rm sw_db_pass 2>/dev/null || true

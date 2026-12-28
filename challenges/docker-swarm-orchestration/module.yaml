@@ -1,0 +1,9 @@
+id: docker-swarm-orchestration
+title: Docker Swarm Orchestration
+description: Master Docker Swarm container orchestration including cluster initialization,
+  manager quorum and Raft consensus, service scheduling, rolling updates, secrets,
+  configs, and service lifecycle operations.
+topic: docker
+difficulty: expert
+estimated_minutes: 45
+version: 1

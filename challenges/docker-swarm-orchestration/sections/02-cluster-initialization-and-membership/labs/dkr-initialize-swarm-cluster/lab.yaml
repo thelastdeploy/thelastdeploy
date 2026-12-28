@@ -1,0 +1,12 @@
+id: dkr-initialize-swarm-cluster
+title: Initialize Swarm Cluster
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sw-labs/init
+  - docker swarm leave --force 2>/dev/null || true

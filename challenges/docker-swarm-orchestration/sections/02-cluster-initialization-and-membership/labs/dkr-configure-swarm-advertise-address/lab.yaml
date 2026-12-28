@@ -1,0 +1,12 @@
+id: dkr-configure-swarm-advertise-address
+title: Configure Swarm Advertise Address
+order: 1
+xp: 0
+estimated_minutes: null
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/sw-labs/adv-addr
+  - docker swarm leave --force 2>/dev/null || true
