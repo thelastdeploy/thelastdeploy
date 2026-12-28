@@ -1,0 +1,16 @@
+id: dkr-copy-files-between-host-and-container
+title: Copy files between host and container
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f insp-cp-app || true
+  - docker run -d --name insp-cp-app alpine:3.18.5 sleep 1000
+  - docker exec insp-cp-app sh -c 'mkdir -p /opt && echo container-report > /opt/report.txt
+  - mkdir -p $HOME/insp-labs
+  - echo "host-note" > $HOME/insp-labs/host_note.txt
+  - rm -f $HOME/insp-labs/report.txt

@@ -1,0 +1,16 @@
+id: dkr-follow-live-container-logs
+title: Follow live container logs
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f insp-live-app || true
+  - docker run -d --name insp-live-app alpine:3.18.5 sh -c 'i=1; while true; do echo
+    tick-$i; i=$((i+1)); sleep 1; done
+  - sleep 2
+  - mkdir -p $HOME/insp-labs
+  - rm -f $HOME/insp-labs/live.log

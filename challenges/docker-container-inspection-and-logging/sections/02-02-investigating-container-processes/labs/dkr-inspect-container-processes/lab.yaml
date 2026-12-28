@@ -1,0 +1,14 @@
+id: dkr-inspect-container-processes
+title: Inspect container processes
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f insp-proc-app || true
+  - docker run -d --name insp-proc-app alpine:3.18.5 sh -c 'sleep 900 & sleep 1000
+  - mkdir -p $HOME/insp-labs
+  - rm -f $HOME/insp-labs/top_procs.txt

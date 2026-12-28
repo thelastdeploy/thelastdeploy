@@ -1,0 +1,14 @@
+id: dkr-investigate-container-resource-usage
+title: Investigate container resource usage
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f insp-stats-app || true
+  - docker run -d --name insp-stats-app --memory 128m alpine:3.18.5 sleep 1000
+  - mkdir -p $HOME/insp-labs
+  - rm -f $HOME/insp-labs/stats.txt

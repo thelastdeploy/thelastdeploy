@@ -1,0 +1,14 @@
+id: dkr-investigate-container-exit-state
+title: Investigate container exit state
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f insp-exit-app || true
+  - docker run --name insp-exit-app alpine:3.18.5 sh -c 'exit 42' || true
+  - mkdir -p $HOME/insp-labs
+  - rm -f $HOME/insp-labs/exit_state.txt

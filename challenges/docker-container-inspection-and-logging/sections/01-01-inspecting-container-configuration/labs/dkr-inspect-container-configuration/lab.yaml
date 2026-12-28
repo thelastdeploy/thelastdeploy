@@ -1,0 +1,15 @@
+id: dkr-inspect-container-configuration
+title: Inspect container configuration
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f insp-cfg-app || true
+  - docker run -d --name insp-cfg-app -e APP_PORT=8080 -l owner=sre alpine:3.18.5
+    sleep 1000
+  - mkdir -p $HOME/insp-labs
+  - rm -f $HOME/insp-labs/cfg_info.txt

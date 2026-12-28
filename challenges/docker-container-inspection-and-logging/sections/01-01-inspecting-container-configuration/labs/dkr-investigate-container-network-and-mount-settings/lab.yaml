@@ -1,0 +1,19 @@
+id: dkr-investigate-container-network-and-mount-settings
+title: Investigate container network and mount settings
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f insp-net-app || true
+  - docker network rm insp-net || true
+  - docker volume rm insp-vol || true
+  - docker network create insp-net
+  - docker volume create insp-vol
+  - docker run -d --name insp-net-app --network insp-net -v insp-vol:/data alpine:3.18.5
+    sleep 1000
+  - mkdir -p $HOME/insp-labs
+  - rm -f $HOME/insp-labs/net_mount.txt

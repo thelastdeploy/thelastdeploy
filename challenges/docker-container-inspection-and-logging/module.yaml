@@ -1,0 +1,8 @@
+id: docker-container-inspection-and-logging
+title: Docker Container Inspection and Logging
+description: Inspect container configuration, live processes, resource usage, filesystem
+  diffs, and container logs to diagnose startup failures and runtime issues.
+topic: docker
+difficulty: beginner
+estimated_minutes: 95
+version: 1

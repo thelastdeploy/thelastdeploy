@@ -1,0 +1,15 @@
+id: dkr-investigate-stopped-container-filesystem
+title: Investigate stopped container filesystem
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f insp-stopped-fs || true
+  - docker run --name insp-stopped-fs alpine:3.18.5 sh -c 'mkdir -p /var/log && echo
+    crash-clue-42 > /var/log/crash.log && exit 1
+  - mkdir -p $HOME/insp-labs
+  - rm -f $HOME/insp-labs/crash.log
