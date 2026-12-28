@@ -1,0 +1,15 @@
+id: dkr-investigate-build-cache-behavior
+title: Investigate build cache behavior
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-bust:1.0 bc-bust:2.0 || true
+  - mkdir -p $HOME/bc-labs/investigate
+  - printf "FROM alpine:3.18.5\nARG CACHE_BUST=1\nRUN echo step1-\$CACHE_BUST > /s1.txt\nRUN
+    echo step2 > /s2.txt\n" > $HOME/bc-labs/investigate/Dockerfile
+  - rm -f $HOME/bc-labs/bust_result.txt

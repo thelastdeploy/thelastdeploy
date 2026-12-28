@@ -1,0 +1,9 @@
+id: docker-build-contexts-and-cache
+title: Docker Build Contexts and Cache
+description: Master how Docker build contexts work, exclude unwanted and sensitive
+  files with .dockerignore, understand layer cache invalidation, and optimize Dockerfile
+  instruction ordering.
+topic: docker
+difficulty: beginner
+estimated_minutes: 85
+version: 1

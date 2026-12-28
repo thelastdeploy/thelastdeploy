@@ -1,0 +1,16 @@
+id: dkr-rebuild-image-after-cache-invalidation
+title: Rebuild image after cache invalidation
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-rebuild:1.0 bc-rebuild:1.1 || true
+  - mkdir -p $HOME/bc-labs/rebuild
+  - printf "FROM alpine:3.18.5\nRUN date +%%s%%N > /build_ts.txt\nCMD [\"cat\", \"/build_ts.txt\"]\n"
+    > $HOME/bc-labs/rebuild/Dockerfile
+  - docker build -t bc-rebuild:1.0 $HOME/bc-labs/rebuild
+  - rm -f $HOME/bc-labs/rebuild_ids.txt

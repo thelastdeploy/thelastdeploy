@@ -1,0 +1,17 @@
+id: dkr-identify-build-cache-invalidation
+title: Identify build cache invalidation
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-inv:1.0 || true
+  - mkdir -p $HOME/bc-labs/invalidate
+  - echo "v1" > $HOME/bc-labs/invalidate/app.txt
+  - printf "FROM alpine:3.18.5\nCOPY app.txt /app.txt\nRUN echo step-after-copy >
+    /step.txt\n" > $HOME/bc-labs/invalidate/Dockerfile
+  - docker build -t bc-inv:1.0 $HOME/bc-labs/invalidate
+  - rm -f $HOME/bc-labs/invalidation.txt

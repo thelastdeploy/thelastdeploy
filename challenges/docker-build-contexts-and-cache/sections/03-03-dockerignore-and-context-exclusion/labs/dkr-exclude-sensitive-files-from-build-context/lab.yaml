@@ -1,0 +1,18 @@
+id: dkr-exclude-sensitive-files-from-build-context
+title: Exclude sensitive files from build context
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-safe:1.0 || true
+  - mkdir -p $HOME/bc-labs/secrets/.ssh
+  - echo "ok" > $HOME/bc-labs/secrets/server.txt
+  - echo "SECRET=123" > $HOME/bc-labs/secrets/.env
+  - echo "PRIVATE" > $HOME/bc-labs/secrets/creds.pem
+  - echo "KEY" > $HOME/bc-labs/secrets/.ssh/id_rsa
+  - printf "FROM alpine:3.18.5\nWORKDIR /app\nCOPY . .\n" > $HOME/bc-labs/secrets/Dockerfile
+  - rm -f $HOME/bc-labs/secrets/.dockerignore

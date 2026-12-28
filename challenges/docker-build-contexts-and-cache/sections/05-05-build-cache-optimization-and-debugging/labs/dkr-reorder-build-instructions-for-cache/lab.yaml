@@ -1,0 +1,15 @@
+id: dkr-reorder-build-instructions-for-cache
+title: Reorder build instructions for cache
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-reorder:1.0 || true
+  - mkdir -p $HOME/bc-labs/reorder
+  - echo "app" > $HOME/bc-labs/reorder/app.txt
+  - printf "FROM alpine:3.18.5\nCOPY app.txt /app/app.txt\nRUN echo static-1 > /s1.txt\nRUN
+    echo static-2 > /s2.txt\n" > $HOME/bc-labs/reorder/Dockerfile

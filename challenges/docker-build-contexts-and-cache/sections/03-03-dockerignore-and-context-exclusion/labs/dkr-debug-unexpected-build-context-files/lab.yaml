@@ -1,0 +1,17 @@
+id: dkr-debug-unexpected-build-context-files
+title: Debug unexpected build context files
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-debug:1.0 || true
+  - mkdir -p $HOME/bc-labs/debug/build-artifacts
+  - echo "port=80" > $HOME/bc-labs/debug/app.conf
+  - echo "scratch" > $HOME/bc-labs/debug/notes.md
+  - echo "bin" > $HOME/bc-labs/debug/build-artifacts/out.bin
+  - printf "build-artifact/\nnote.md\n" > $HOME/bc-labs/debug/.dockerignore
+  - printf "FROM alpine:3.18.5\nWORKDIR /app\nCOPY . .\n" > $HOME/bc-labs/debug/Dockerfile

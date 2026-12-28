@@ -1,0 +1,16 @@
+id: dkr-inspect-local-build-context
+title: Inspect local build context
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-inspect:1.0 || true
+  - mkdir -p $HOME/bc-labs/inspect/src $HOME/bc-labs/inspect/docs
+  - echo "app" > $HOME/bc-labs/inspect/src/app.txt
+  - echo "docs" > $HOME/bc-labs/inspect/docs/readme.md
+  - printf "FROM alpine:3.18.5\nWORKDIR /ctx\nCOPY . .\n" > $HOME/bc-labs/inspect/Dockerfile
+  - rm -f $HOME/bc-labs/context_files.txt

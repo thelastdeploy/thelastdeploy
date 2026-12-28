@@ -1,0 +1,17 @@
+id: dkr-create-dockerignore-rules
+title: Create .dockerignore rules
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-rules:1.0 || true
+  - mkdir -p $HOME/bc-labs/rules/tmp
+  - echo "print(1)" > $HOME/bc-labs/rules/app.py
+  - echo "debug" > $HOME/bc-labs/rules/debug.log
+  - echo "cache" > $HOME/bc-labs/rules/tmp/cache.dat
+  - printf "FROM alpine:3.18.5\nWORKDIR /app\nCOPY . .\n" > $HOME/bc-labs/rules/Dockerfile
+  - rm -f $HOME/bc-labs/rules/.dockerignore

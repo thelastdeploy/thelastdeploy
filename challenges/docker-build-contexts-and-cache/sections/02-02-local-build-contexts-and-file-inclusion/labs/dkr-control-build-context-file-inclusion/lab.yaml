@@ -1,0 +1,15 @@
+id: dkr-control-build-context-file-inclusion
+title: Control build context file inclusion
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-scoped:1.0 || true
+  - mkdir -p $HOME/bc-labs/scope/docker $HOME/bc-labs/scope/src $HOME/bc-labs/scope/extra
+  - echo "index" > $HOME/bc-labs/scope/src/index.txt
+  - echo "junk" > $HOME/bc-labs/scope/extra/junk.txt
+  - printf "FROM alpine:3.18.5\nWORKDIR /app\nCOPY . .\n" > $HOME/bc-labs/scope/docker/Dockerfile

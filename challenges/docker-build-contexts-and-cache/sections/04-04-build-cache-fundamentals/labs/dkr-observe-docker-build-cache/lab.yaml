@@ -1,0 +1,16 @@
+id: dkr-observe-docker-build-cache
+title: Observe Docker build cache
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-cache:1.0 || true
+  - mkdir -p $HOME/bc-labs/cache-obs
+  - echo "hello" > $HOME/bc-labs/cache-obs/data.txt
+  - printf "FROM alpine:3.18.5\nRUN echo base > /base.txt\nCOPY data.txt /data.txt\n"
+    > $HOME/bc-labs/cache-obs/Dockerfile
+  - rm -f $HOME/bc-labs/cached_build.log

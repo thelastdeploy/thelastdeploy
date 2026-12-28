@@ -1,0 +1,17 @@
+id: dkr-optimize-dockerfile-layer-cache
+title: Optimize Dockerfile layer cache
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f bc-opt:1.0 || true
+  - mkdir -p $HOME/bc-labs/opt/src
+  - echo "main" > $HOME/bc-labs/opt/src/main.txt
+  - echo "temp" > $HOME/bc-labs/opt/src/scratch.tmp
+  - printf "FROM alpine:3.18.5\nCOPY src/ /app/src/\nRUN mkdir -p /opt/deps && echo
+    installed > /opt/deps/manifest.txt\n" > $HOME/bc-labs/opt/Dockerfile
+  - rm -f $HOME/bc-labs/opt/.dockerignore
