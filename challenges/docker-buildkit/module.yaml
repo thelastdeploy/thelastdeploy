@@ -1,0 +1,9 @@
+id: docker-buildkit
+title: Docker BuildKit
+description: Master BuildKit's DAG-based build execution model, builder configuration,
+  Dockerfile syntax frontends, advanced cache import/export, build secrets, SSH forwarding,
+  RUN mounts, and build performance debugging.
+topic: docker
+difficulty: intermediate
+estimated_minutes: 115
+version: 1

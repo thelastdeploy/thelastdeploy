@@ -1,0 +1,13 @@
+id: dkr-optimize-buildkit-build-performance
+title: Optimize BuildKit Build Performance
+order: 1
+xp: 0
+estimated_minutes: 7
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/bk-labs/optimize-bk
+  - echo "v1" > $HOME/bk-labs/optimize-bk/app.txt
+  - '|'

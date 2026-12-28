@@ -1,0 +1,14 @@
+id: dkr-use-buildkit-specific-dockerfile-instructions
+title: Use BuildKit-Specific Dockerfile Instructions
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/bk-labs/bk-instr
+  - '|'
+  - chmod 0644 $HOME/bk-labs/bk-instr/run.sh
+  - '|'

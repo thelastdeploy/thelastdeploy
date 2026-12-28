@@ -1,0 +1,12 @@
+id: dkr-import-buildkit-cache
+title: Import BuildKit Cache
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/bk-labs/cache-import
+  - '|'

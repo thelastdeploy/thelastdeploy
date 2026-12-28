@@ -1,0 +1,12 @@
+id: dkr-enable-buildkit-for-docker-build
+title: Enable BuildKit for Docker Build
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/bk-labs/enable-bk
+  - '|'

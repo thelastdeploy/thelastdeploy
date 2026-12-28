@@ -1,0 +1,13 @@
+id: dkr-pass-build-secret-to-buildkit
+title: Pass Build Secret to BuildKit
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/bk-labs/pass-secret
+  - echo "disposable-dummy-secret-999" > $HOME/bk-labs/pass-secret/dummy_token.txt
+  - '|'
