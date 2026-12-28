@@ -1,0 +1,15 @@
+id: dkr-inspect-container-log-storage
+title: Inspect Container Log Storage
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/log-labs/log-storage
+  - docker rm -f log-storage-demo 2>/dev/null || true
+  - docker run -d --name log-storage-demo --log-driver=json-file alpine:3.18.5 sh
+    -c 'for i in $(seq 1 20); do echo \"storage-line-$i\"; done; sleep infinity
+  - sleep 1

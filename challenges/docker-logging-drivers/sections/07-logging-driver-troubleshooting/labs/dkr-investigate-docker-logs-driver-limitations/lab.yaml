@@ -1,0 +1,16 @@
+id: dkr-investigate-docker-logs-driver-limitations
+title: Investigate Docker Logs Driver Limitations
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/log-labs/lim
+  - docker rm -f log-lim-none log-lim-nocache 2>/dev/null || true
+  - docker run -d --name log-lim-none --log-driver=none alpine:3.18.5 sh -c 'echo
+    msg1; sleep infinity
+  - docker run -d --name log-lim-nocache --log-driver=syslog --log-opt syslog-address=udp://127.0.0.1:5514
+    --log-opt cache-disabled=true alpine:3.18.5 sh -c 'echo msg2; sleep infinity

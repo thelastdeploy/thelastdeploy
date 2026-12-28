@@ -1,0 +1,16 @@
+id: dkr-compare-json-file-and-local-drivers
+title: Compare JSON-File and Local Drivers
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/log-labs/cmp-drivers
+  - docker rm -f log-cmp-json log-cmp-local 2>/dev/null || true
+  - docker run -d --name log-cmp-json --log-driver=json-file alpine:3.18.5 sh -c 'echo
+    cmp-json; sleep infinity
+  - docker run -d --name log-cmp-local --log-driver=local alpine:3.18.5 sh -c 'echo
+    cmp-local; sleep infinity

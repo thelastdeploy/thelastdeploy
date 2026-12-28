@@ -1,0 +1,13 @@
+id: dkr-troubleshoot-missing-container-logs
+title: Troubleshoot Missing Container Logs
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f log-missing-app 2>/dev/null || true
+  - docker run -d --name log-missing-app alpine:3.18.5 sh -c 'echo hidden-file-log
+    > /var/log/app.log; sleep infinity

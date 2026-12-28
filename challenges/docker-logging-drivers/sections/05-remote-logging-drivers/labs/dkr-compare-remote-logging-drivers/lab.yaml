@@ -1,0 +1,18 @@
+id: dkr-compare-remote-logging-drivers
+title: Compare Remote Logging Drivers
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/log-labs/cmp-remote
+  - docker rm -f log-rem-syslog log-rem-fluentd log-rem-gelf 2>/dev/null || true
+  - docker run -d --name log-rem-syslog --log-driver=syslog --log-opt syslog-address=udp://127.0.0.1:5514
+    alpine:3.18.5 sleep infinity
+  - docker run -d --name log-rem-fluentd --log-driver=fluentd --log-opt fluentd-address=127.0.0.1:24224
+    --log-opt fluentd-async=true alpine:3.18.5 sleep infinity
+  - docker run -d --name log-rem-gelf --log-driver=gelf --log-opt gelf-address=udp://127.0.0.1:12201
+    alpine:3.18.5 sleep infinity

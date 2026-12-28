@@ -1,0 +1,11 @@
+id: dkr-configure-local-driver-retention
+title: Configure Local Driver Retention
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f log-rot-local 2>/dev/null || true

@@ -1,0 +1,14 @@
+id: dkr-configure-syslog-logging-driver
+title: Configure Syslog Logging Driver
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/log-labs/syslog
+  - docker rm -f log-syslog-app 2>/dev/null || true
+  - pkill -f 'syslog_rx.py' 2>/dev/null || true
+  - '|'

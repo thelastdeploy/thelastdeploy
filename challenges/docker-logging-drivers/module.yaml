@@ -1,0 +1,10 @@
+id: docker-logging-drivers
+title: Docker Logging Drivers
+description: "Master Docker's container logging pipeline \u2014 built-in drivers (json-file,\
+  \ local, none), container and daemon configuration, log rotation and retention,\
+  \ remote drivers (syslog, Fluentd, GELF), non-blocking buffer delivery, and troubleshooting\
+  \ missing logs."
+topic: docker
+difficulty: advanced
+estimated_minutes: 150
+version: 1

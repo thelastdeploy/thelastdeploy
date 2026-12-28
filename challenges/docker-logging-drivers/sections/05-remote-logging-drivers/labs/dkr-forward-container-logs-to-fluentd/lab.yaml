@@ -1,0 +1,14 @@
+id: dkr-forward-container-logs-to-fluentd
+title: Forward Container Logs to Fluentd
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/log-labs/fluentd
+  - docker rm -f log-fluentd-app 2>/dev/null || true
+  - pkill -f 'fluentd_rx.py' 2>/dev/null || true
+  - '|'

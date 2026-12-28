@@ -1,0 +1,14 @@
+id: dkr-configure-gelf-logging-driver
+title: Configure GELF Logging Driver
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/log-labs/gelf
+  - docker rm -f log-gelf-app 2>/dev/null || true
+  - pkill -f 'gelf_rx.py' 2>/dev/null || true
+  - '|'

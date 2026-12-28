@@ -1,0 +1,12 @@
+id: dkr-configure-daemon-default-logging-driver
+title: Configure Daemon Default Logging Driver
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/log-labs/daemon-cfg
+  - echo "{}" > $HOME/log-labs/daemon-cfg/daemon.json
