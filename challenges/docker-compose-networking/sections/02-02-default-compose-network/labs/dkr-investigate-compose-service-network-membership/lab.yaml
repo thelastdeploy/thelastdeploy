@@ -1,0 +1,17 @@
+id: dkr-investigate-compose-service-network-membership
+title: Investigate Compose service network membership
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-member down 2>/dev/null || true
+  - mkdir -p $HOME/cn-labs/member
+  - 'printf "name: cn-member\nservices:\n  api:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n  worker:\n    image: alpine:3.18.5\n    command: [\"sleep\",
+    \"1000\"]\n" > $HOME/cn-labs/member/compose.yaml'
+  - docker compose -f $HOME/cn-labs/member/compose.yaml up -d
+  - rm -f $HOME/cn-labs/membership.txt

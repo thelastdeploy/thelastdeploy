@@ -1,0 +1,17 @@
+id: dkr-connect-service-to-multiple-compose-networks
+title: Connect service to multiple Compose networks
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-multi down 2>/dev/null || true
+  - mkdir -p $HOME/cn-labs/multi
+  - 'printf "name: cn-multi\nservices:\n  proxy:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    networks: [frontend-net]\n  api:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    networks: [frontend-net]\n  db:\n    image: alpine:3.18.5\n    command:
+    [\"sh\", \"-c\", \"while true; do nc -l -p 5432; done\"]\n    networks: [backend-net]\nnetworks:\n  frontend-net:\n  backend-net:\n"
+    > $HOME/cn-labs/multi/compose.yaml'

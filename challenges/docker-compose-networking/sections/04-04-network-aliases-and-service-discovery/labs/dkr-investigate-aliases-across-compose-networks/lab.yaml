@@ -1,0 +1,19 @@
+id: dkr-investigate-aliases-across-compose-networks
+title: Investigate aliases across Compose networks
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-ascope down 2>/dev/null || true
+  - mkdir -p $HOME/cn-labs/alias-scope
+  - 'printf "name: cn-ascope\nservices:\n  gateway:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    networks:\n      edge-net:\n        aliases: [public-gw]\n      core-net:\n        aliases:
+    [internal-gw]\n  edge-client:\n    image: alpine:3.18.5\n    command: [\"sleep\",
+    \"1000\"]\n    networks: [edge-net]\nnetworks:\n  edge-net:\n  core-net:\n" >
+    $HOME/cn-labs/alias-scope/compose.yaml'
+  - docker compose -f $HOME/cn-labs/alias-scope/compose.yaml up -d
+  - rm -f $HOME/cn-labs/alias_scope.txt

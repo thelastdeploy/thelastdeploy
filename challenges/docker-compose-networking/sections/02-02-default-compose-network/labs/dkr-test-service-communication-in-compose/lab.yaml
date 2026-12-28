@@ -1,0 +1,15 @@
+id: dkr-test-service-communication-in-compose
+title: Test service communication in Compose
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-comm down 2>/dev/null || true
+  - mkdir -p $HOME/cn-labs/comm
+  - 'printf "name: cn-comm\nservices:\n  web:\n    image: nginx:alpine\n  client:\n    image:
+    alpine:3.18.5\n    command: [\"sleep\", \"1000\"]\n" > $HOME/cn-labs/comm/compose.yaml'
+  - rm -f $HOME/cn-labs/comm_check.txt

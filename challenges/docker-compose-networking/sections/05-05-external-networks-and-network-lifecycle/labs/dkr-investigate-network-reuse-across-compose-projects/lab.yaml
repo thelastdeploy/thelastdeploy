@@ -1,0 +1,19 @@
+id: dkr-investigate-network-reuse-across-compose-projects
+title: Investigate network reuse across Compose projects
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-proj-a down 2>/dev/null || true
+  - docker compose -p cn-proj-b down 2>/dev/null || true
+  - docker network rm cn-shared-bus || true
+  - docker network create cn-shared-bus
+  - mkdir -p $HOME/cn-labs/proj-a $HOME/cn-labs/proj-b
+  - 'printf "name: cn-proj-a\nservices:\n  backend:\n    image: nginx:alpine\n    networks:
+    [cn-shared-bus]\nnetworks:\n  cn-shared-bus:\n    external: true\n" > $HOME/cn-labs/proj-a/compose.yaml'
+  - docker compose -f $HOME/cn-labs/proj-a/compose.yaml up -d
+  - rm -f $HOME/cn-labs/proj-b/compose.yaml

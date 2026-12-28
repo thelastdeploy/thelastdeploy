@@ -1,0 +1,15 @@
+id: dkr-investigate-compose-network-configuration-errors
+title: Investigate Compose network configuration errors
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-diag-err down 2>/dev/null || true
+  - mkdir -p $HOME/cn-labs/diag-err
+  - 'printf "name: cn-diag-err\nservices:\n  app:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    networks: [app-network]\nnetworks:\n  app-netwrok:\n    driver:
+    bridge\n" > $HOME/cn-labs/diag-err/compose.yaml'

@@ -1,0 +1,14 @@
+id: dkr-inspect-default-compose-network
+title: Inspect default Compose network
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-def-app down 2>/dev/null || true
+  - mkdir -p $HOME/cn-labs/default
+  - 'printf "name: cn-def-app\nservices:\n  web:\n    image: nginx:alpine\n" > $HOME/cn-labs/default/compose.yaml'
+  - rm -f $HOME/cn-labs/default_net.txt

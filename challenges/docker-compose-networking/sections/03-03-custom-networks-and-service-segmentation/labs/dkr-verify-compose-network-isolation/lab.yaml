@@ -1,0 +1,18 @@
+id: dkr-verify-compose-network-isolation
+title: Verify Compose network isolation
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-iso down 2>/dev/null || true
+  - mkdir -p $HOME/cn-labs/iso
+  - 'printf "name: cn-iso\nservices:\n  web:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n    networks: [public-net]\n  vault:\n    image: alpine:3.18.5\n    command:
+    [\"nc\", \"-lk\", \"-p\", \"8080\"]\n    networks: [private-net]\nnetworks:\n  public-net:\n  private-net:\n"
+    > $HOME/cn-labs/iso/compose.yaml'
+  - docker compose -f $HOME/cn-labs/iso/compose.yaml up -d
+  - rm -f $HOME/cn-labs/isolation_check.txt

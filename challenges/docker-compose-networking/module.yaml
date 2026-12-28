@@ -1,0 +1,9 @@
+id: docker-compose-networking
+title: Docker Compose Networking
+description: "Design and troubleshoot Docker Compose network topologies \u2014 understand\
+  \ default project networks, segment services across custom networks, configure network\
+  \ aliases, reuse external networks across projects, and diagnose connectivity issues."
+topic: docker
+difficulty: intermediate
+estimated_minutes: 105
+version: 1

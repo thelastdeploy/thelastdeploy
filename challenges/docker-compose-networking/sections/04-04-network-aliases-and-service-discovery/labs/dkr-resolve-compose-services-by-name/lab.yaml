@@ -1,0 +1,17 @@
+id: dkr-resolve-compose-services-by-name
+title: Resolve Compose services by name
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-resolve down 2>/dev/null || true
+  - mkdir -p $HOME/cn-labs/resolve
+  - 'printf "name: cn-resolve\nservices:\n  cache:\n    image: alpine:3.18.5\n    command:
+    [\"sh\", \"-c\", \"while true; do nc -l -p 6379; done\"]\n    networks: [app-net]\n  app:\n    image:
+    alpine:3.18.5\n    command: [\"sleep\", \"1000\"]\n    networks: [app-net]\nnetworks:\n  app-net:\n"
+    > $HOME/cn-labs/resolve/compose.yaml'
+  - rm -f $HOME/cn-labs/resolve_check.txt

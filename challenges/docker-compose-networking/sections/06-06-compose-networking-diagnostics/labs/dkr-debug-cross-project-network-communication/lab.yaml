@@ -1,0 +1,21 @@
+id: dkr-debug-cross-project-network-communication
+title: Debug cross-project network communication
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker compose -p cn-p1 down 2>/dev/null || true
+  - docker compose -p cn-p2 down 2>/dev/null || true
+  - docker network rm cn-cross-bus || true
+  - docker network create cn-cross-bus
+  - mkdir -p $HOME/cn-labs/cross-p1 $HOME/cn-labs/cross-p2
+  - 'printf "name: cn-p1\nservices:\n  api:\n    image: nginx:alpine\n    networks:
+    [cn-cross-bus]\nnetworks:\n  cn-cross-bus:\n    external: true\n" > $HOME/cn-labs/cross-p1/compose.yaml'
+  - 'printf "name: cn-p2\nservices:\n  worker:\n    image: alpine:3.18.5\n    command:
+    [\"sleep\", \"1000\"]\n" > $HOME/cn-labs/cross-p2/compose.yaml'
+  - docker compose -f $HOME/cn-labs/cross-p1/compose.yaml up -d
+  - docker compose -f $HOME/cn-labs/cross-p2/compose.yaml up -d
