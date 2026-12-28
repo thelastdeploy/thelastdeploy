@@ -1,0 +1,12 @@
+id: dkr-build-image-for-amd64-and-arm64
+title: Build Image for amd64 and arm64
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/bx-labs/amd64-arm64
+  - '|'

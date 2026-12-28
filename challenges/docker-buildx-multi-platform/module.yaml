@@ -1,0 +1,9 @@
+id: docker-buildx-multi-platform
+title: Docker Buildx and Multi-Platform Builds
+description: Build, inspect, and distribute container images across multiple CPU architectures
+  (linux/amd64, linux/arm64) using Docker Buildx, BuildKit drivers, cross-compilation,
+  OCI image indexes, and local registries.
+topic: docker
+difficulty: advanced
+estimated_minutes: 130
+version: 1

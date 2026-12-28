@@ -1,0 +1,13 @@
+id: dkr-cross-compile-go-for-multiple-platforms
+title: Cross-Compile Go for Multiple Platforms
+order: 1
+xp: 0
+estimated_minutes: 7
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/bx-labs/go-cross
+  - '|'
+  - '|'

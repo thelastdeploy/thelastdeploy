@@ -1,0 +1,12 @@
+id: dkr-inspect-buildx-builder-drivers
+title: Inspect Buildx Builder Drivers
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/bx-labs/drivers
+  - docker buildx create --name mp-inspect-builder --driver docker-container || true

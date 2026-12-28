@@ -1,0 +1,15 @@
+id: dkr-push-multi-platform-image-to-registry
+title: Push Multi-Platform Image to Registry
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/bx-labs/push-reg
+  - docker rm -f bx-local-reg 2>/dev/null || true
+  - docker run -d --name bx-local-reg -p 5000:5000 registry:2
+  - sleep 2
+  - '|'
