@@ -1,0 +1,13 @@
+id: dkr-correlate-docker-limits-with-cgroup-controls
+title: Correlate Docker Limits with Cgroup Controls
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/nc-labs/cg-corr
+  - docker rm -f nc-corr-lim 2>/dev/null || true
+  - docker run -d --name nc-corr-lim --cpus=0.5 --memory=64m alpine:3.18.5 sleep infinity

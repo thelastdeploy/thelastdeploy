@@ -1,0 +1,15 @@
+id: dkr-inspect-container-namespace-identifiers
+title: Inspect Container Namespace Identifiers
+order: 1
+xp: 0
+estimated_minutes: 6
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/nc-labs/ns-ids
+  - docker rm -f nc-base-net nc-share-net 2>/dev/null || true
+  - docker run -d --name nc-base-net alpine:3.18.5 sleep infinity
+  - docker run -d --name nc-share-net --network=container:nc-base-net alpine:3.18.5
+    sleep infinity

@@ -1,0 +1,13 @@
+id: dkr-inspect-cgroup-cpu-accounting
+title: Inspect Cgroup CPU Accounting
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/nc-labs/cg-cpu
+  - docker rm -f nc-cpu-acct 2>/dev/null || true
+  - docker run -d --name nc-cpu-acct --cpus=0.5 alpine:3.18.5 sleep infinity

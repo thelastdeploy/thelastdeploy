@@ -1,0 +1,9 @@
+id: docker-namespaces-and-cgroups
+title: Docker Namespaces and Cgroups
+description: "Explore the Linux kernel primitives behind containers \u2014 all Linux\
+  \ namespace types, unshare isolation, cgroups v1 vs. v2 hierarchies, kernel-level\
+  \ CPU/memory/PID accounting, and container-to-kernel isolation diagnostics."
+topic: docker
+difficulty: expert
+estimated_minutes: 155
+version: 1

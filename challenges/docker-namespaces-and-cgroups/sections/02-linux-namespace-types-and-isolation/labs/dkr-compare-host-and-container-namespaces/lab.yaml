@@ -1,0 +1,13 @@
+id: dkr-compare-host-and-container-namespaces
+title: Compare Host and Container Namespaces
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/nc-labs/ns-cmp
+  - docker rm -f nc-cmp-ctr 2>/dev/null || true
+  - docker run -d --name nc-cmp-ctr alpine:3.18.5 sleep infinity

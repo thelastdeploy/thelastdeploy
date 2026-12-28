@@ -1,0 +1,13 @@
+id: dkr-inspect-namespace-entry-process
+title: Inspect Namespace Entry Process
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - mkdir -p $HOME/nc-labs/nspid
+  - docker rm -f nc-entry-ctr 2>/dev/null || true
+  - docker run -d --name nc-entry-ctr alpine:3.18.5 sleep infinity
