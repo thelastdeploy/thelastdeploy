@@ -1,0 +1,13 @@
+id: dkr-investigate-image-pull-workflow
+title: Investigate image pull workflow
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rmi -f busybox:1.36 || true
+  - mkdir -p $HOME/docker-arch
+  - rm -f $HOME/docker-arch/pull_workflow.txt

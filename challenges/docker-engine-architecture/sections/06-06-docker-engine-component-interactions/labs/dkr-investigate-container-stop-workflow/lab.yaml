@@ -1,0 +1,14 @@
+id: dkr-investigate-container-stop-workflow
+title: Investigate container stop workflow
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f arch-stop-flow || true
+  - docker run -d --name arch-stop-flow alpine:3.18.5 sleep 1000
+  - mkdir -p $HOME/docker-arch
+  - rm -f $HOME/docker-arch/stop_workflow.txt

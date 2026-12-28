@@ -1,0 +1,14 @@
+id: dkr-list-containers-through-api
+title: List containers through the API
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f api-inspect-target || true
+  - docker run -d --name api-inspect-target alpine:3.18.5 sleep 1000
+  - mkdir -p $HOME/docker-arch
+  - rm -f $HOME/docker-arch/api_container_id.txt

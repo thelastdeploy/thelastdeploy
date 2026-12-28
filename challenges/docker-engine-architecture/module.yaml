@@ -1,0 +1,9 @@
+id: docker-engine-architecture
+title: Docker Engine Architecture
+description: "Understand how Docker Engine works under the hood \u2014 explore client-server\
+  \ communication, dockerd, containerd, runc, the Engine REST API, and end-to-end\
+  \ container lifecycle workflows."
+topic: docker
+difficulty: foundational
+estimated_minutes: 90
+version: 1

@@ -1,0 +1,14 @@
+id: dkr-investigate-container-runtime-metadata
+title: Investigate container runtime metadata
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f arch-meta-target || true
+  - docker run -d --name arch-meta-target alpine:3.18.5 sleep 1000
+  - mkdir -p $HOME/docker-arch
+  - rm -f $HOME/docker-arch/runtime_meta.txt
