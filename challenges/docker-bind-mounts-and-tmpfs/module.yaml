@@ -1,0 +1,8 @@
+id: docker-bind-mounts-and-tmpfs
+title: Docker Bind Mounts and Tmpfs
+description: Work with Docker bind mounts and tmpfs in-memory mounts, configure read-only
+  and size options, understand directory obscuring, and troubleshoot mount permissions.
+topic: docker
+difficulty: beginner
+estimated_minutes: 85
+version: 1

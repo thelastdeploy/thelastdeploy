@@ -1,0 +1,15 @@
+id: dkr-observe-bind-mount-file-synchronization
+title: Observe bind mount file synchronization
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f bm-sync-app || true
+  - rm -rf $HOME/bm-labs/sync
+  - mkdir -p $HOME/bm-labs/sync
+  - docker run -d --name bm-sync-app -v $HOME/bm-labs/sync:/workspace alpine:3.18.5
+    sleep 1000

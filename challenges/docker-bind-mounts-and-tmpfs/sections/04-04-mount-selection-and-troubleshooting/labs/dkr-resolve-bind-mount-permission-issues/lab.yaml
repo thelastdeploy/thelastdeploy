@@ -1,0 +1,16 @@
+id: dkr-resolve-bind-mount-permission-issues
+title: Resolve bind mount permission issues
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f bm-perm-app || true
+  - rm -rf $HOME/bm-labs/perm-host
+  - mkdir -p $HOME/bm-labs/perm-host
+  - chown 0:0 $HOME/bm-labs/perm-host && chmod 700 $HOME/bm-labs/perm-host
+  - docker run -d --name bm-perm-app -u 1000:1000 -v $HOME/bm-labs/perm-host:/app/out
+    alpine:3.18.5 sleep 1000

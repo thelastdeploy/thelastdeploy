@@ -1,0 +1,17 @@
+id: dkr-diagnose-container-mount-configuration
+title: Diagnose container mount configuration
+order: 1
+xp: 0
+estimated_minutes: 5
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f bm-diag-app || true
+  - docker volume rm bm-diag-vol || true
+  - docker volume create bm-diag-vol
+  - mkdir -p $HOME/bm-labs/diag-host
+  - docker run -d --name bm-diag-app -v bm-diag-vol:/data -v $HOME/bm-labs/diag-host:/host:ro
+    --tmpfs /tmp/ephem alpine:3.18.5 sleep 1000
+  - rm -f $HOME/bm-labs/diag_mounts.txt

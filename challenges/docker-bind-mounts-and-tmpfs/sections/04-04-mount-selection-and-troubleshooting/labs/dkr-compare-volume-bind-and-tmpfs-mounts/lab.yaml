@@ -1,0 +1,14 @@
+id: dkr-compare-volume-bind-and-tmpfs-mounts
+title: Compare volume, bind, and tmpfs mounts
+order: 1
+xp: 0
+estimated_minutes: 8
+environment:
+  profile: tld-ubuntu
+version: 1
+setup:
+  seed_commands:
+  - docker rm -f bm-multi-mount || true
+  - docker volume rm bm-named-vol || true
+  - mkdir -p $HOME/bm-labs/multi-cfg
+  - echo "mode=multi" > $HOME/bm-labs/multi-cfg/cfg.txt
