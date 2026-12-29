@@ -4,31 +4,45 @@ description: "Multi-tenant Next.js App Router structure, subdomain routing, RBAC
 section: "Architecture"
 ---
 
-The TLD Frontend (`web/frontend/`) is a multi-tenant Next.js (App Router) web application running on port 9000. It serves the learning dashboard, workspace administration, cohort management, and Curriculum Builder.
+The TLD frontend (`web/frontend/`) is a multi-tenant Next.js web application, served on port 9000 in local development. It covers learning, workspace management, cohorts, and platform administration.
 
 ## Technology Stack
 
-* **Framework:** Next.js (App Router), React 19, TypeScript
-* **Styling & UI:** TailwindCSS v4, Radix UI primitives, Lucide React icons, Architectural Matrix UI layout
-* **Code Editor:** CodeMirror 6 (`@uiw/react-codemirror` with One Dark theme)
-* **Markdown Rendering:** `react-markdown` + `remark-gfm`
+* **Framework:** Next.js 16 (App Router), React 19, TypeScript
+* **Styling and UI:** Tailwind CSS v4, Radix UI primitives, Lucide icons
+* **Markdown:** `react-markdown` with `remark-gfm`
+* **Charts:** Recharts
 
-## Multi-Tenant Subdomain Routing
+The visual style is an "architectural matrix": square corners and flat grids separated by divider lines, with light and dark themes.
 
-The frontend resolves the active organization from the request hostname:
+## Workspace Routing
 
-* **Default Platform Org (`tld`):** Served at `https://app.thelastdeploy.com` (`http://localhost:9000` in local dev).
-* **Organization Workspaces:** Served at `https://<slug>.org.thelastdeploy.com` (`http://<slug>.org.localhost:9000` in local dev).
-* **Workspace Switching (`buildOrgHandoffUrl`):** Switching workspaces in the navbar or workspace selector constructs a cross-subdomain handoff URL via `buildOrgHandoffUrl`, transferring the authenticated session cleanly to the target `<slug>.org.*` origin.
+The frontend reads the active workspace from the hostname:
+
+| Workspace | Production | Local development |
+| :--- | :--- | :--- |
+| Default platform (`tld`) | `app.thelastdeploy.com` | `localhost:9000` |
+| Organization | `<slug>.org.thelastdeploy.com` | `<slug>.org.localhost:9000` |
+
+API requests carry the workspace in the `X-Organization-Slug` header. When switching to another origin, `buildOrgHandoffUrl` (in `lib/api/client.ts`) passes the workspace and session token in the URL fragment, which the destination stores and then removes from the address bar.
 
 ## Code Organization (`web/frontend/`)
 
-* `app/`: App Router pages (`modules/`, `paths/`, `cohorts/`, `platform/`, `builder/`, `dashboard/`, `cli/verify/`, `settings/`).
-* `lib/api/`: Centralized domain-split API clients (`auth`, `modules`, `orgs`, `cohorts`, `platform`, etc.).
-* `lib/types/`: Shared TypeScript interfaces matching backend Pydantic schemas.
-* `lib/auth/` & `lib/hooks/`: Session context, permission checks, and RBAC UI gating.
-* `components/`: Modular UI components organized under `auth/`, `dashboard/`, `modules/`, `org/`, `platform/`, `profile/`, `shared/`, and `ui/`.
+* `app/`: Pages, including `dashboard/`, `modules/`, `paths/`, `cohorts/`, `org/[slug]/`, `platform/`, `profile/`, `select-org/`, `cli/verify/`, and the sign-in, registration, and invitation flows.
+* `components/`: `auth/`, `dashboard/`, `modules/`, `org/`, `platform/`, `profile/`, `shared/`, and `ui/`. Workspace management tabs are in `components/org/tabs/`.
+* `lib/api/`: API clients (`auth`, `modules`, `org`, `onboarding`, `platform`, `client`).
+* `lib/types/`: TypeScript interfaces that mirror backend schemas.
+* `lib/auth.tsx` and `lib/auth/`: Session context, OAuth, and organization permission helpers.
+* `lib/hooks/` and `hooks/`: Shared React hooks.
+
+## RBAC in the UI
+
+Tabs and actions are shown according to the permission keys on the learner's or staff member's membership, not role names. This is for usability only: the backend enforces every permission.
 
 ## Reading Completion Tracking
 
-When a user opens a lesson section (`/modules/[moduleId]/[sectionId]`), the frontend tracks scroll progress and sends `POST /modules/{moduleId}/sections/{sectionId}/complete` to record completion and award section XP.
+Lessons are read on the module page (`/modules/[id]`). A signed-in learner completes a section by scrolling to the bottom of it and, if it has labs, completing all of them. The frontend then calls `POST /modules/{module_id}/sections/{section_id}/complete`, which records the completion and awards section XP.
+
+## Curriculum Authoring
+
+Modules are authored as local files and uploaded with `tld publish`. The workspace curriculum and learning path screens manage which modules a workspace offers and their order.

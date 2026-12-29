@@ -1,58 +1,80 @@
 ---
 title: "CLI Agent Architecture"
-description: "Go CLI agent structure, Bubble Tea TUI, per-workspace cache, and local filesystem state."
+description: "Go CLI structure, Bubble Tea TUI, per-workspace cache, and local filesystem state."
 section: "Architecture"
 ---
 
-The CLI agent (`agent/`) is a compiled Go binary (`tld` v2.0.0) built with Cobra and Bubble Tea. Running `tld` with no arguments launches the interactive TUI; all subcommands also work directly for scripting and quick workflows.
+The CLI (`agent/`) is a Go binary named `tld`. Running it with no arguments in a terminal opens the Bubble Tea TUI; subcommands work directly for scripting. Without a terminal, or inside a lab container, running `tld` alone prints help instead. Command routing is a plain `switch` in `cmd/root.go`.
 
 ## Source Code Organization (`agent/`)
 
 ```text
 agent/
-├── main.go                     # Entry point calling cmd.Execute()
-├── cmd/                        # Thin Cobra command wrappers (tui, sync, list, start, check, stop, workspace, publish, pull, etc.)
-└── internal/                   # Modular domain packages
-    ├── tui/                    # Interactive Bubble Tea TUI (menu, browser, workspace switcher, doctor, sync views)
-    ├── api/                    # HTTP client for TLD backend API
-    ├── builder/                # Module packaging & export (tld publish / tld pull)
-    ├── cache/                  # Local workspace bundle cache & ETag handling
-    ├── config/                 # ~/.tld/config.yaml & state.json management
-    ├── contenthash/            # Content hashing for bundle & module integrity
-    ├── curriculum/             # Track/module/section/lab hierarchy loader
-    ├── device/                 # ~/.tld/device.key generation & HMAC signing
-    ├── doctor/                 # System, config, and API readiness checks
-    ├── environment/            # Prod vs local dev environment resolution
-    ├── lab/                    # Active lab state & container orchestration
-    ├── localserver/            # Local helper server for lab interactions
-    ├── queue/                  # Offline/retry submission queue
-    ├── runtime/                # Docker CLI/container lifecycle wrapper
-    ├── status/                 # Compact status & workspace summary builder
-    ├── sync/                   # PostgreSQL .tar.gz bundle download & extraction
-    ├── ui/                     # Shared ANSI colors & ASCII formatting helpers
-    ├── updater/                # GitHub Releases self-updater (tld update)
-    └── validator/              # validator.sh execution & assertion parsing
+├── main.go          # Calls cmd.Execute()
+├── cmd/             # Subcommand handlers
+└── internal/
+    ├── api/         # HTTP client with auth and workspace headers
+    ├── builder/     # tld publish and tld pull
+    ├── cache/       # Reading the synced curriculum
+    ├── config/      # config.yaml and environment selection
+    ├── contenthash/ # Deterministic content hashes
+    ├── curriculum/  # Track, module, and lab listing
+    ├── device/      # Device key storage
+    ├── doctor/      # Readiness checks
+    ├── environment/ # Lab environment profiles
+    ├── lab/         # Lab lifecycle and session.json
+    ├── localserver/ # Local helper HTTP server
+    ├── queue/       # Offline result queue
+    ├── runtime/     # Container runtime interface and Docker implementation
+    ├── status/      # Status summary
+    ├── sync/        # Bundle download, extraction, image pre-pull
+    ├── tui/         # Interactive terminal UI
+    ├── ui/          # Shared terminal styles
+    ├── updater/     # Self-update from GitHub Releases
+    └── validator/   # Running and signing validators
 ```
 
-## Local State Layout (`~/.tld/`)
+## Commands
 
-The CLI maintains state under `~/.tld/` (or `~/.tld-dev/` when `TLD_ENV=dev`):
+| Command | Purpose |
+| :--- | :--- |
+| `login`, `logout` | Sign in through the browser, or remove saved credentials |
+| `workspace`, `workspace switch <slug>` | List or change workspaces |
+| `sync [--all \| -m <module-id> \| -l <lab-id>]` | Download curriculum |
+| `list`, `status` | Browse synced content and see current state |
+| `start <lab-id>`, `attach`, `check`, `stop` | Lab lifecycle |
+| `publish <folder-path>`, `pull <module-id>` | Upload a module, or export an official one for customization |
+| `doctor`, `update`, `version`, `help`, `tui` | Maintenance and help |
+
+## Local State (`~/.tld/`)
+
+Development builds (or `TLD_ENV=dev`) use `~/.tld-dev/`. `TLD_DIR` overrides the location.
 
 ```text
 ~/.tld/
-├── config.yaml                 # Environment, API URL, auth token, username, active_org, active_org_type
-├── device.key                  # Paired device HMAC signing key (0600)
-├── state.json                  # Currently active lab container & workspace metadata
+├── config.yaml        # environment, api_base_url, device_key_path, challenges_dir,
+│                      # auth_token, username, active_org, active_org_type
+├── device.key         # Result signing key, issued at login (0600)
+├── session.json       # Active lab, if any
+├── queue/             # Signed results waiting to be sent
 └── workspaces/
-    └── <org-slug>/             # Isolated per-workspace directory
-        ├── bundle.etag         # Cached ETag from GET /cli/sync/bundle
-        └── challenges/         # Extracted modules, sections, README.md, and validator.sh
+    └── <org-slug>/
+        ├── .sync-etag # ETag of the last full sync
+        └── challenges/
 ```
 
-## Local Environment Diagnostics (`tld doctor`)
+`TLD_API_URL` overrides the API address.
 
-Running `tld doctor` (or `[d] System Doctor` in the TUI) checks:
+## Workspace Sync
 
-1. **System Requirements:** Docker daemon status, `bash`, `python3`, `kind`, and `kubectl`.
-2. **TLD Setup:** `~/.tld/config.yaml`, synced module/lab counts for `active_org`, and authentication state.
-3. **Connectivity:** Reachability of the TLD API and GitHub Releases.
+A full sync extracts into a temporary directory and then swaps it in, so a failed download does not replace the existing cache. Module or lab syncs write into the existing cache. Every sync first tries to send queued results.
+
+## Local Helper Server
+
+While `tld start` is running, the CLI also runs a small HTTP server on port `7842` with health, status, session, check, and stop endpoints.
+
+## Diagnostics (`tld doctor`)
+
+* **System requirements:** Docker, `bash`, `python3`, `kind`, and `kubectl`.
+* **TLD setup:** Config file, synced module and lab counts for the active workspace, and login state.
+* **Connectivity:** The TLD API and GitHub.

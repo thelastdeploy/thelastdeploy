@@ -1,50 +1,79 @@
 ---
 title: "Backend Architecture & REST API"
-description: "FastAPI layered routers/services, HMAC result verification, rate limiting, and bundle sync."
+description: "FastAPI routers and services, RBAC, HMAC result verification, rate limiting, and bundle sync."
 section: "Architecture"
 ---
 
-The TLD Backend (`web/backend/`) is an asynchronous REST API built with FastAPI, Async SQLAlchemy 2.0, AsyncPG, Alembic, and PostgreSQL 16. It follows a layered architecture separating HTTP routers from business-logic services.
+The TLD backend (`web/backend/`) is an asynchronous REST API. `main.py` creates the FastAPI app and registers the routers found under `app/`.
 
 ## Technology Stack
 
-* **API Framework:** FastAPI (Uvicorn ASGI runner)
-* **ORM & Database:** SQLAlchemy 2.0 (Async) + `asyncpg` driver + PostgreSQL 16 / Neon
+* **API:** FastAPI on Uvicorn
+* **ORM and database:** SQLAlchemy 2.0 (async), `asyncpg`, PostgreSQL 16
 * **Migrations:** Alembic
-* **Data Schemas:** Pydantic v2
-* **Password Hashing:** Passlib with bcrypt
-* **Token Management:** PyJWT (HS256)
+* **Schemas:** Pydantic v2
+* **Password hashing:** Passlib with bcrypt
+* **Tokens:** JWT (HS256) via `python-jose`, each tied to a revocable server-side session
 
-## Layered Package Structure (`web/backend/app/`)
+## Package Layout (`web/backend/app/`)
 
-* `routers/`: Thin HTTP route handlers (`auth`, `cli`, `modules`, `builder`, `results`, `organizations`, `cohorts`, `paths`, `users`, `platform`, `analytics`).
-* `services/`: Domain and database business logic isolated from FastAPI request/response glue.
-* `models/` & `schemas/`: SQLAlchemy ORM definitions and Pydantic v2 request/response models.
-* `settings/` & `onboarding/`: Organization settings, RBAC role management, and invitation/onboarding flows.
-* `analytics/` & `core/`: Reporting helpers, security utilities, HMAC verification, and rate-limiting middleware.
+* `routers/`: HTTP handlers: `auth`, `users`, `modules`, `results`, `builder`, `analytics`, `onboarding`, `invitations`, `settings`, `platform`, and the organization routers in `routers/org/` (`overview`, `members`, `roles`, `cohorts`, `learning_paths`, `curriculum`, `audit`).
+* `services/`: Domain logic (`auth/`, `curriculum/`, `email/`, `org/`, `audit.py`, `xp.py`).
+* `models/` and `schemas/`: SQLAlchemy models and Pydantic schemas.
+* `core/`: Authentication dependencies, RBAC checks, database session, rate limiting.
+* `settings/`: Registry and service for organization settings.
+* `onboarding/`: Invitation and onboarding logic.
+* `analytics/`: Reporting and CSV export helpers.
 
-## Security, Signatures & Rate Limiting
+## Workspaces and RBAC
 
-* **Mandatory HMAC Result Verification (`POST /results`):** Lab completion submissions from `tld check` must include a valid HMAC-SHA256 signature generated with the user's paired `device.key`. Unsigned or tampered payloads are rejected.
-* **Rate Limiting:** Auth, CLI device polling, and result submission endpoints enforce per-IP / per-user rate limits to prevent abuse.
-* **Multi-Tenant Scoping:** Organization-scoped routes resolve the active tenant from the request context and enforce membership + RBAC permissions (`content.publish`, `org.manage`, etc.).
+The workspace for a request comes from an organization header (`X-Organization-Id` or `X-Organization-Slug`), the `{org_slug}` path parameter, or the subdomain. Without one, the default depends on the endpoint, so clients should always state the workspace.
+
+Each membership has one role, and each role carries permission keys such as `content.publish` or `cohorts.manage`. New organizations are seeded with `owner`, `admin`, `instructor`, and `learner` roles. Platform permissions are granted separately. Platform administrators can act across organizations.
+
+Organization settings affect what learners see. For example, `content.learner_scope = enrolled_cohorts` limits learners without content management permissions to modules in their active cohorts' learning paths.
+
+## Result Verification (`POST /results`)
+
+* A passing submission requires authentication and an HMAC-SHA256 signature made with the session's device key, which is issued at `tld login`.
+* The signed payload is `lab_id:section_id:passed:output:validator_hash:timestamp`.
+* If the lab has a stored validator hash, the submitted hash must match it. Otherwise the learner is asked to run `tld sync`.
+* Failed checks award no XP and are not stored.
+* XP is recorded per organization membership, for each of the learner's memberships that uses the lab.
+
+## Rate Limiting
+
+A sliding-window limit per client IP protects registration, login, email verification, verification resend, password reset, and CLI authorization and token polling. The counters are held in memory, so each backend process counts separately. `POST /results` is not rate limited.
 
 ## Curriculum Bundle Sync (`GET /cli/sync/bundle`)
 
-Rather than fetching raw files from GitHub, the CLI syncs directly from PostgreSQL:
-
-1. The backend streams a compressed `.tar.gz` archive containing all modules, sections, labs, `README.md`, and `validator.sh` scripts visible in the caller's active workspace.
-2. Responses include an `ETag` computed from workspace content timestamps; unchanged workspaces receive `304 Not Modified`.
-
-## CLI Device Authorization Sequence
-
-To authenticate a terminal without typing passwords into shell prompts, `tld login` implements a device code flow:
+The CLI downloads curriculum as a `.tar.gz` archive built from PostgreSQL, optionally filtered by `module` or `lab`:
 
 ```text
-1. CLI Agent ────────> POST /cli/device-code ────────> Backend API
-                       <────── device_code, user_code ────────
-
-2. User Browser ──────> GET /cli/verify?code=... ─────> POST /cli/authorize
-
-3. CLI Agent ────────> Polls POST /cli/token ─────────> Receives JWT, device_key, active_org
+<module-id>/module.json
+<module-id>/sections/<section-id>/section.json
+<module-id>/sections/<section-id>/content.md
+<module-id>/sections/<section-id>/labs/<lab-id>/lab.json
+<module-id>/sections/<section-id>/labs/<lab-id>/validator.sh
 ```
+
+The bundle contains only what the caller may see in the workspace. The response has an `ETag` derived from the content versions, hashes, and timestamps; a matching `If-None-Match` returns `304 Not Modified`.
+
+## CLI Device Authorization
+
+```text
+1. CLI      ── POST /cli/device-code ──>  API
+            <── device_code, user_code, verification_uri ──
+
+2. Browser  ── opens /cli/verify?code=... on the dashboard
+            ── POST /cli/authorize (signed in) ──>  API
+
+3. CLI      ── polls POST /cli/token ──>  API
+            <── access_token, token_type, device_key ──
+```
+
+Device codes expire after 5 minutes. The CLI polls every 3 seconds.
+
+## Email
+
+Email is sent through `services/email/`: Resend in production, SMTP (Mailpit) in local development, and console logging as a fallback.

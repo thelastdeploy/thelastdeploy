@@ -1,38 +1,50 @@
 ---
 title: "Lab Engine & Container Isolation"
-description: "How TLD provisions isolated Docker containers, propagates workspace context, and verifies solutions."
+description: "How TLD creates lab containers, keeps workspaces separate, and verifies solutions."
 section: "Architecture"
 ---
 
-The Lab Engine (`agent/internal/lab/`, `agent/internal/runtime/`, and `agent/internal/validator/`) provisions containerized lab environments on your local host using Docker.
+The lab engine (`agent/internal/lab/`, `agent/internal/runtime/`, and `agent/internal/validator/`) runs labs as disposable Docker containers on the learner's machine.
 
-## Container Isolation & Active Org Context
+## Environment Profiles
 
-When `tld start <lab-id>` runs (or when you launch a lab from the `tld` TUI), the engine:
+| Profile | Image (`ghcr.io/thelastdeploy/…`) | Used for |
+| :--- | :--- | :--- |
+| `tld-ubuntu` (default) | `tld-ubuntu:latest` | General Linux labs |
+| `tld-dind` | `tld-dind:latest` | Labs that need a Docker daemon |
+| `tld-kind` | `tld-kind:latest` | Kubernetes labs |
+
+An unknown profile name falls back to `tld-ubuntu`.
+
+## Starting a Lab
+
+`tld start <lab-id>` (or choosing a lab in the TUI) does the following:
 
 ```mermaid
 graph TD
-    subgraph Docker Host Environment
-        subgraph Isolated Lab Container: tld-lab-id
-            TARGET["Lab Container<br/><i>(Configured with broken state)</i><br/>Env: TLD_ACTIVE_ORG"]
-        end
-        
-        VAL["Validator Execution<br/><i>(validator.sh)</i>"]
-        VAL -- docker exec --> TARGET
-    end
+    A["Find lab in the active workspace cache"] --> B["Create container tld-lab-&lt;lab-id&gt;"]
+    B --> C["Copy in tld, validator, config, device key, session"]
+    C --> D["Stage starter files in /workspace"]
+    D --> E["Run module and lab seed commands"]
+    E --> F["Write ~/.tld/session.json and open a shell"]
 ```
 
-## Isolation & Lifecycle Rules
+For a module that is not verified, the CLI first warns that it may run arbitrary commands and asks for confirmation.
 
-1. **Per-Workspace Isolation:** Lab definitions are loaded strictly from `~/.tld/workspaces/<active_org>/challenges/` so labs from another organization cannot be started by accident.
-2. **Active Org Propagation:** The container and `~/.tld/state.json` record `active_org` so completions always credit the workspace in which the lab was launched.
-3. **Resource Capping & Cleanup:** Containers enforce configured runtime limits, and `tld stop` tears down the active container and clears `~/.tld/state.json`.
+## Isolation and Lifecycle
 
-## Verification Pipeline (`tld check`)
+* **Per-workspace content:** Labs are loaded from `~/.tld/workspaces/<org-slug>/challenges/` for the active workspace.
+* **One lab at a time:** Stop the running lab before starting another.
+* **Privileges:** The containers are **not a security sandbox**. All three profiles run with `--privileged` and mount the host cgroup filesystem, and no CPU or memory limits are set. Only run labs from authors you trust.
+* **Credentials:** The container receives a copy of the CLI config (including the auth token) and the device key, so that `tld check` works inside it.
+* **Networking:** Containers join the `tld-net` Docker network. A local image mirror container (`tld-registry-mirror`) is started when possible.
+* **Cleanup:** `tld stop` removes the container and its anonymous volumes, and deletes `session.json`.
 
-When you run `tld check`:
+## Verification (`tld check`)
 
-1. The CLI executes `validator.sh` inside the active lab container.
-2. Assertion output is formatted with `[ok]` and `[fail]` indicators.
-3. If all assertions exit with status `0` (`[ok] PASSED`), the CLI signs the completion payload with `~/.tld/device.key` (HMAC-SHA256) and submits it to `POST /results` to credit XP in your active workspace.
-4. If any check fails (`[fail] FAILED`), `tld check` prints the failing output without crediting XP.
+1. The validator runs inside the lab container, whether `tld check` is typed in the lab shell or on the host.
+2. Exit status `0` is a pass (`[ok] PASSED`); anything else is a failure (`[fail] FAILED`), and nothing is submitted.
+3. On a pass, the CLI signs the result (HMAC-SHA256) with the device key and submits it to `POST /results`.
+4. If the API cannot be reached, the signed result is queued and sent on the next `tld sync`.
+
+XP goes to the learner's memberships in workspaces that use the lab. See [Backend](/docs/architecture/backend) for the server-side checks.
