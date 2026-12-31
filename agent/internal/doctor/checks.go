@@ -57,6 +57,7 @@ func RunAll() error {
 		checkPython3(),
 		checkKind(),
 		checkKubectl(),
+		checkDisk(),
 	})
 	warnings += w
 	errs += e
@@ -94,6 +95,8 @@ func RunAll() error {
 			warn("GitHub", "skipped (config unavailable)", ""),
 		}
 	}
+	connResults = append(connResults, mirrorChecks(probe)...)
+	connResults = append(connResults, checkRegistry("GHCR", "https://ghcr.io/v2/"), checkRegistry("Docker Hub", "https://registry-1.docker.io/v2/"))
 	w, e = printResults(connResults)
 	warnings += w
 	errs += e
