@@ -2,10 +2,10 @@
 
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api } from "./api";
-import { clearToken, getToken, setToken } from "./api/client";
+import { ApiError, clearToken, getStoredSelectedOrg, getToken, setToken } from "./api/client";
 import { User } from "./types";
 import { readCache, writeCache, CACHE_EVENT } from "./dashboard/use-dashboard-cache";
 
@@ -30,7 +30,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const pathname = usePathname();
 
-  const fetchUser = async () => {
+  const expireSession = useCallback(() => {
+    // Clear credentials before cache listeners can start a new request.
+    clearToken();
+    api.logout();
+    setUser(null);
+    window.dispatchEvent(new Event("tld:workspace-changed"));
+  }, []);
+
+  const fetchUser = useCallback(async () => {
+    const token = getToken();
     try {
       // Warm state immediately from cache if available so UI does not flicker
       const cache = readCache();
@@ -39,16 +48,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       // Always revalidate with /me to ensure RBAC permissions and session data are 100% current
       const me = await api.getMe();
+      if (getToken() !== token) return;
       setUser(me);
       if (cache) {
         writeCache({ ...cache, user: me });
       }
-    } catch {
+    } catch (error) {
+      if (getToken() !== token) return;
+      if (error instanceof ApiError && error.status === 401) {
+        expireSession();
+        return;
+      }
       clearToken();
       localStorage.removeItem("device_key");
       setUser(null);
     }
-  };
+  }, [expireSession]);
+
+  const refreshUser = useCallback(async () => {
+    const token = getToken();
+    if (!token) return;
+    const org = getStoredSelectedOrg();
+    try {
+      const me = await api.getMe();
+      // An in-flight refresh must not restore a session after logout or replace
+      // data for a newly selected workspace.
+      if (getToken() !== token || getStoredSelectedOrg() !== org) return;
+      setUser(me);
+      const cache = readCache();
+      if (cache) {
+        writeCache({ ...cache, user: me });
+      }
+    } catch (error) {
+      // Keep the session on a transient network/server failure, but not after
+      // the server definitively rejects the current credentials.
+      if (error instanceof ApiError && error.status === 401 && getToken() === token) {
+        expireSession();
+      }
+    }
+  }, [expireSession]);
 
   useEffect(() => {
     const token = getToken();
@@ -57,14 +95,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } else {
       setLoading(false);
     }
-  }, []);
+  }, [fetchUser]);
 
   // Revalidate user whenever the pathname changes
   useEffect(() => {
     if (pathname && getToken()) {
       refreshUser();
     }
-  }, [pathname]);
+  }, [pathname, refreshUser]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -97,7 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("tld:user-updated", handleUserUpdated);
       window.removeEventListener("focus", handleFocus);
     };
-  }, []);
+  }, [refreshUser]);
 
   const login = async (token: string, deviceKey?: string) => {
     setToken(token);
@@ -114,21 +152,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     api.logout(); // clears token, device_key, and dashboard cache
     setUser(null);
-  };
-
-  const refreshUser = async () => {
-    const token = getToken();
-    if (!token) return;
-    try {
-      const me = await api.getMe();
-      setUser(me);
-      const cache = readCache();
-      if (cache) {
-        writeCache({ ...cache, user: me });
-      }
-    } catch {
-      // ignore
-    }
   };
 
   return (
