@@ -8,6 +8,7 @@ import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Copy, Check, Info, Lightbulb, AlertCircle, AlertTriangle } from "lucide-react";
+import { isExternalHttpUrl, sanitizeMarkdownUrl } from "@/lib/safe-url";
 
 // ─── Syntax Highlighter ──────────────────────────────────────────────────────
 
@@ -203,6 +204,28 @@ function parseBlockquote(children: React.ReactNode): { alertType: AlertType | nu
 // ─── Shared Markdown Components ───────────────────────────────────────────────
 
 const markdownComponents = {
+  a: ({ href, children }: { href?: string; children?: React.ReactNode }) => {
+    const safeHref = sanitizeMarkdownUrl(href);
+    if (!safeHref) {
+      return <span className="text-muted-foreground">{children}</span>;
+    }
+    const external = isExternalHttpUrl(safeHref);
+    return (
+      <a
+        href={safeHref}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      >
+        {children}
+      </a>
+    );
+  },
+  img: ({ src, alt }: { src?: string | Blob; alt?: string }) => {
+    const safeSrc = sanitizeMarkdownUrl(src, { allowMailto: false });
+    if (!safeSrc) {
+      return null;
+    }
+    return <img src={safeSrc} alt={typeof alt === "string" ? alt : ""} />;
+  },
   pre: ({ children }: any) => <div className="my-6">{children}</div>,
   code: ({ className, children, ...props }: any) => {
     const match = /language-(\w+)/.exec(className || "");
@@ -263,7 +286,11 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
         prose-hr:border-border prose-li:text-muted-foreground prose-a:text-[var(--accent-primary)] prose-a:no-underline hover:prose-a:underline
         ${className}`}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents as any}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        urlTransform={(url) => sanitizeMarkdownUrl(url) ?? ""}
+        components={markdownComponents as any}
+      >
         {content}
       </ReactMarkdown>
     </div>
