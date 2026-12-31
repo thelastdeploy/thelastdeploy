@@ -303,8 +303,13 @@ export function Navbar() {
           </Button>
 
           {loading ? (
-            <div className="h-16 w-32 px-4 flex items-center">
-              <div className="h-6 w-full bg-muted/40 animate-pulse rounded-none" />
+            <div role="status" className="flex h-16 min-w-[140px] items-center justify-center gap-2.5 px-4">
+              <span className="sr-only">Loading learner profile</span>
+              <div className="tld-shimmer h-6 w-6 shrink-0 motion-reduce:animate-none!" />
+              <div className="hidden md:block">
+                <div className="tld-shimmer h-3 w-16 motion-reduce:animate-none!" />
+                <div className="tld-shimmer mt-1 h-2.5 w-10 motion-reduce:animate-none!" />
+              </div>
             </div>
           ) : user ? (
             <DropdownMenu>
