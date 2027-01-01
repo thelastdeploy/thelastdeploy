@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routers import (
-    auth, modules, results, users, builder,
+    auth, modules, results, users, builder, health as health_router,
     analytics as analytics_router, org as organizations,
     settings as settings_router, onboarding, invitations,
     platform
@@ -67,6 +67,7 @@ app.include_router(settings_router.router)
 app.include_router(settings_router.admin_router)
 app.include_router(organizations.router)
 app.include_router(platform.router)
+app.include_router(health_router.router, tags=["health"])
 
 
 @app.get("/")
