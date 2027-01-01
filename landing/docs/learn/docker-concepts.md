@@ -51,7 +51,7 @@ Reads `Dockerfile`, builds image layers, and labels the result in local storage.
 ```bash
 docker run -d --name api-server -p 8080:80 -e PORT=80 custom-api:v1.0
 ```
-Instantiates container in detached mode (`-d`), binding host port `8080` to container port `80`.
+Starts the container in detached mode (`-d`) and maps host port `8080` to container port `80` (`-p HOST:CONTAINER`).
 
 ### Inspect Running Processes
 ```bash
@@ -63,4 +63,26 @@ Displays processes running inside the container namespace from the host perspect
 ```bash
 docker logs --tail 50 -f api-server
 ```
-Streams stdout and stderr from process `PID 1` inside the container.
+Streams stdout and stderr from process `PID 1` (the main foreground process inside the container — when `PID 1` exits, the container stops).
+
+---
+
+## Practice in TLD
+
+Apply these concepts in the **Docker & Container Engineering** track ([Learning Paths](/docs/labs/learning-paths), [Beginner Labs](/docs/labs/beginner)):
+
+* `dkr-start-stopped-container` — Inspect and restart a stopped container.
+* `dkr-fix-broken-dockerfile` — Fix syntax errors in a `Dockerfile` and build the image.
+* `dkr-create-bridge-network` — Create and inspect a custom Docker bridge network.
+
+```bash
+tld login
+tld sync --all
+tld list docker
+tld start dkr-start-stopped-container
+tld attach    # Re-enter the active lab shell
+tld check     # Validate your fix
+tld stop      # Clean up the lab container
+```
+
+Or run `tld` with no arguments to browse Docker labs in the interactive TUI.

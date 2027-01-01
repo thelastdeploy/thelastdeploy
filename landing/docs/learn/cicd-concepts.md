@@ -37,3 +37,27 @@ graph LR
 * **Fail-Fast:** Place fast-executing linters and unit tests at the start of the pipeline so invalid commits fail in seconds.
 * **Hermetic Build Environments:** Build and test artifacts inside isolated Docker containers rather than relying on shared runner host dependencies.
 * **Immutable Artifacts:** Build a container image once during the build stage and promote that exact image digest through testing, staging, and production environments.
+
+---
+
+## Practice in TLD
+
+> **Coming Soon:** A dedicated **CI/CD Pipelines (Jenkins)** track is currently in development. Follow progress on the [Upcoming Labs & Roadmap](/docs/labs/upcoming) page.
+
+In the meantime, learners can build the core skills every CI/CD pipeline depends on across TLD's live **Git**, **Docker**, and **Kubernetes** tracks:
+
+* **Source Control (Git):** Practice staging and committing cleanly with `git-commit-changes`.
+* **Container Builds (Docker):** Repair broken image builds with `dkr-fix-broken-dockerfile`.
+* **Cluster Delivery (Kubernetes):** Manage configuration and debug failing rollouts with `k8s-create-configmap` and `k8s-debug-crashloopbackoff`.
+
+```bash
+tld login
+tld sync --all
+tld list git
+tld start git-commit-changes
+tld attach    # Re-enter the container shell if needed
+tld check     # Validate your solution
+tld stop      # Tear down the lab container
+```
+
+You can also run `tld` with no arguments to launch the interactive TUI, or browse all active tracks in [Learning Paths](/docs/labs/learning-paths).
