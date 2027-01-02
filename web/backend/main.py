@@ -9,6 +9,8 @@ from app.routers import (
     settings as settings_router, onboarding, invitations,
     platform
 )
+from app.core.error import validation_error_handler, unhandled_error_middleware
+from fastapi.exceptions import RequestValidationError
 
 
 # Docs enabled in dev or when ENABLE_DOCS is explicitly True
@@ -46,6 +48,9 @@ cors_origin_regex = (
     else r"^https://([a-zA-Z0-9-]+\.)*thelastdeploy\.com$"
 )
 
+# Registered before CORS so error responses still get CORS headers
+app.middleware("http")(unhandled_error_middleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
@@ -54,6 +59,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.add_exception_handler(RequestValidationError, validation_error_handler)
 
 app.include_router(auth.router, tags=["auth"])
 app.include_router(modules.router, tags=["modules"])   # includes /labs/:id too
