@@ -1,47 +1,73 @@
 ---
 title: "Monorepo Structure & Build Tools"
-description: "Repository organization, Makefile targets, and Docker Compose development environment."
+description: "Repository organization, Makefile targets, test layout, and Docker Compose development environment."
 section: "Architecture"
 ---
 
-The Last Deploy is structured as a monorepo containing all platform services, CLI tools, and development infrastructure.
+The Last Deploy is a monorepo containing the platform services, CLI, lab images, tests, and local development infrastructure.
 
 ## Directory Organization
 
 ```text
 thelastdeploy/
-├── agent/                             # Go CLI source code (main.go, cmd/, internal/)
-│   ├── cmd/                           # Thin Cobra command wrappers
-│   └── internal/                      # tui, api, builder, cache, sync, runtime, validator, doctor, status, updater
-├── infra/local/                       # Docker Compose & local dev configuration
-├── landing/                           # Landing page & docs app (docs.thelastdeploy.com)
-│   ├── docs/                          # Markdown documentation content (.md)
-│   └── lib/docs/navigation.ts         # Documentation navigation tree
-├── web/                               # Platform web services
-│   ├── backend/                       # Python FastAPI REST API (routers, services, models, schemas, settings, onboarding)
-│   └── frontend/                      # Next.js multi-tenant dashboard (lib/api, lib/types, components/org, components/platform)
-└── Makefile                           # Project build and orchestration targets
+├── agent/              # Go CLI (main.go, cmd/, internal/)
+├── web/
+│   ├── backend/        # FastAPI app (main.py, app/, alembic/)
+│   └── frontend/       # Next.js dashboard (app/, components/, lib/, hooks/)
+├── landing/            # Landing page and docs app
+│   ├── docs/           # Markdown documentation
+│   └── lib/docs/       # Docs loader and navigation.ts
+├── infra/
+│   ├── images/         # Lab environment images
+│   └── local/          # Docker Compose stack and Dockerfiles
+├── tests/              # Platform and curriculum test suites
+├── .agents/            # Skills and rules for AI contributors
+├── AGENTS.md           # Contributor and agent routing guide
+└── Makefile            # Build, verification, and dev stack targets
 ```
+
+## Test Layout
+
+| Directory | Scope | Current state |
+| :--- | :--- | :--- |
+| `tests/labs/` | Lab scenario runner (`run.sh`) and learner journeys by track (`docker`, `git`, `k8s`, `linux`, `nginx`, `terraform`) | Active |
+| `tests/backend/` | Backend unit and integration tests | Reserved (README only) |
+| `tests/frontend/` | Dashboard component and end-to-end tests | Reserved (README only) |
+| `tests/landing/` | Docs and landing checks | Reserved (README only) |
+| `tests/cli/` | CLI and TUI integration tests | Reserved (README only) |
+
+Go unit tests live beside the source as `agent/**/*_test.go`. The backend also has a test file at `web/backend/tests/`.
 
 ## Makefile Targets
 
-The root `Makefile` orchestrates building binaries, running test suites, and launching local development environments.
+| Target | Purpose |
+| :--- | :--- |
+| `make build` | Builds the production CLI to `bin/tld`. |
+| `make build-dev` | Builds `bin/tld-dev`, pointed at `localhost:9001` with its config in `~/.tld-dev`. |
+| `make install` / `make install-dev` | Builds and copies the binary to `/usr/local/bin`. |
+| `make verify` | Checks `gofmt`, then runs `go vet` and `go test`. |
+| `make dist` | Runs `verify`, then cross-compiles Linux and macOS (`amd64`/`arm64`) binaries with checksums into `dist/`. |
+| `make test-labs` | Runs the whole lab suite. It provisions Docker containers. |
+| `make test-lab ID=<lab-id>` | Runs the tests for one lab. |
+| `make images` | Builds the lab environment images locally. |
+| `make dev-up` | Builds and starts the local stack. |
+| `make dev-migrate` | Runs `alembic upgrade head` in the backend container. |
+| `make dev-logs` | Follows the stack logs. |
+| `make dev-down` | Stops and removes the containers. |
+| `make dev-clean` | Same as `dev-down`, and also **deletes the database volume**. |
 
-| Target | Command | Purpose |
+## Local Stack (`infra/local/docker-compose.yml`)
+
+The Compose project `tld-local` runs five services on the `tld-net` bridge network:
+
+| Service | Host port | Role |
 | :--- | :--- | :--- |
-| `make build` | `go build -o bin/tld ./agent` | Compiles the Go CLI binary for host architecture into `bin/tld`. |
-| `make install` | `cp bin/tld /usr/local/bin/tld` | Copies compiled binary to system path. |
-| `make dev-up` | `docker compose -f infra/local/docker-compose.yml up --build -d` | Launches local database, backend, frontend, landing, and mailpit containers. |
-| `make dev-down` | `docker compose -f infra/local/docker-compose.yml down` | Stops and removes local development containers. |
-| `make verify` | `go fmt + go vet + go test` | Runs Go formatting checks, static analysis (`go vet`), and unit test suites. |
-| `make dist` | Cross-compilation scripts | Builds static release binaries for Linux (`amd64`/`arm64`) and macOS (`amd64`/`arm64`) in `dist/`. |
+| `db` | 5432 | PostgreSQL 16 (Alpine), data in the `tld_db_data` volume |
+| `backend` | 9001 | FastAPI API |
+| `frontend` | 9000 | Dashboard dev server (`localhost:9000`, `<slug>.org.localhost:9000`) |
+| `landing` | 9002 | Docs and landing dev server |
+| `mailpit` | 9003 (inbox), 1025 (SMTP) | Catches development email |
 
-## Local Stack Services (`infra/local/docker-compose.yml`)
+Migrations do not run automatically when the stack starts, so run `make dev-migrate` after `make dev-up` on a new database.
 
-Running `make dev-up` boots five microservices connected over bridge network `tld-net`:
-
-1. **`db` (Port 5432):** PostgreSQL 16 Alpine container storing organizations, users, curriculum, XP, streaks, and progress.
-2. **`backend` (Port 9001):** FastAPI server exposing API routes for auth, multi-tenant orgs, curriculum bundles, and signed completions.
-3. **`frontend` (Port 9000):** Next.js multi-tenant dashboard app (`localhost:9000` and `<slug>.org.localhost:9000`).
-4. **`landing` (Port 9002):** Next.js application serving `docs.thelastdeploy.com`.
-5. **`mailpit` (Ports 9003 / 1025):** Local catch-all SMTP server (`1025`) and Web Inbox UI (`http://localhost:9003`) for testing onboarding, verification, and password-reset emails in development.
+The `web/backend` and `web/frontend` directories are mounted into their containers. The backend runs without auto-reload, so use `docker restart tld-backend` after changing it. `landing` is not mounted; rebuild it to see changes.
