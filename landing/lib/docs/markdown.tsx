@@ -6,10 +6,11 @@ import StepList from "@/components/docs/step-list";
 import LabCard from "@/components/docs/lab-card";
 import Badge from "@/components/docs/badge";
 import MermaidDiagram from "@/components/docs/mermaid-diagram";
+import { isExternalHttpUrl, sanitizeMarkdownUrl } from "./safe-url";
 import { slugifyHeading } from "./toc";
 
 function renderInline(text: string): React.ReactNode[] {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|!?\[[^\]]*\]\([^)]+\))/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return <strong key={i}>{part.slice(2, -2)}</strong>;
@@ -17,10 +18,27 @@ function renderInline(text: string): React.ReactNode[] {
     if (part.startsWith("`") && part.endsWith("`")) {
       return <code key={i}>{part.slice(1, -1)}</code>;
     }
+    const imgMatch = part.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch) {
+      const safeSrc = sanitizeMarkdownUrl(imgMatch[2], { allowMailto: false });
+      if (!safeSrc) {
+        return <span key={i}>{imgMatch[1]}</span>;
+      }
+      return <img key={i} src={safeSrc} alt={imgMatch[1]} />;
+    }
     const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (linkMatch) {
+      const safeHref = sanitizeMarkdownUrl(linkMatch[2]);
+      if (!safeHref) {
+        return <span key={i}>{linkMatch[1]}</span>;
+      }
+      const external = isExternalHttpUrl(safeHref);
       return (
-        <a key={i} href={linkMatch[2]}>
+        <a
+          key={i}
+          href={safeHref}
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        >
           {linkMatch[1]}
         </a>
       );
