@@ -2,15 +2,34 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
-import { Module, Difficulty, Topic } from "@/lib/types";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Module } from "@/lib/types";
 import { ModuleCard } from "./module-card";
-import { ModuleFilters } from "./module-filters";
+import { DIFFICULTIES, ModuleFilters, TOPICS } from "./module-filters";
 
 export function ModuleGrid({ modules }: { modules: Module[] }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [topic, setTopic] = useState<"all" | Topic>("all");
-  const [difficulty, setDifficulty] = useState<"all" | Difficulty>("all");
+  const searchParams = useSearchParams();
+  // Next updates useSearchParams in a transition; typing needs immediate local
+  // state so a rapid sequence of keystrokes isn't replaced by a stale query.
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("q") ?? "");
+  useEffect(() => {
+    setSearchQuery(new URLSearchParams(window.location.search).get("q") ?? "");
+  }, [searchParams]);
+  const topic = TOPICS.find(({ key }) => key === searchParams.get("topic"))?.key ?? "all";
+  const difficulty = DIFFICULTIES.find(({ key }) => key === searchParams.get("difficulty"))?.key ?? "all";
+
+  const updateFilters = (updates: Partial<Record<"q" | "topic" | "difficulty", string>>) => {
+    if (updates.q !== undefined) setSearchQuery(updates.q);
+    // Read the live URL so consecutive changes don't overwrite each other.
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(updates)) {
+      if (!value || (key !== "q" && value === "all")) url.searchParams.delete(key);
+      else url.searchParams.set(key, value);
+    }
+    // Next integrates native history updates with useSearchParams without navigation.
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  };
 
   const filtered = useMemo(() => {
     return modules.filter((m) => {
@@ -33,11 +52,11 @@ export function ModuleGrid({ modules }: { modules: Module[] }) {
       <div className="mb-10">
         <ModuleFilters
           searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          onSearchChange={(q) => updateFilters({ q })}
           selectedTopic={topic}
-          onTopicChange={setTopic}
+          onTopicChange={(topic) => updateFilters({ topic })}
           selectedDifficulty={difficulty}
-          onDifficultyChange={setDifficulty}
+          onDifficultyChange={(difficulty) => updateFilters({ difficulty })}
           resultCount={filtered.length}
           totalCount={modules.length}
         />
@@ -55,7 +74,7 @@ export function ModuleGrid({ modules }: { modules: Module[] }) {
           </p>
           {hasActiveFilters && (
             <button
-              onClick={() => { setSearchQuery(""); setTopic("all"); setDifficulty("all"); }}
+              onClick={() => updateFilters({ q: "", topic: "all", difficulty: "all" })}
               className="text-sm font-semibold text-[var(--accent-primary)] hover:underline cursor-pointer"
             >
               Clear all filters

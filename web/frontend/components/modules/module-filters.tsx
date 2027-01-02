@@ -6,7 +6,7 @@ import { Search, X, Container, Server, Monitor, GitBranch, Sparkles, Zap, Flame,
 import { Input } from "@/components/ui/input";
 import { Difficulty, Topic } from "@/lib/types";
 
-const TOPICS: { key: "all" | Topic; label: string; icon: typeof Container }[] = [
+export const TOPICS: { key: "all" | Topic; label: string; icon: typeof Container }[] = [
   { key: "all", label: "All Topics", icon: Sparkles },
   { key: "docker", label: "Docker", icon: Container },
   { key: "kubernetes", label: "Kubernetes", icon: Server },
@@ -17,7 +17,7 @@ const TOPICS: { key: "all" | Topic; label: string; icon: typeof Container }[] = 
   { key: "nginx", label: "Nginx", icon: Globe },
 ];
 
-const DIFFICULTIES: { key: "all" | Difficulty; label: string; icon: typeof Zap; color: string }[] = [
+export const DIFFICULTIES: { key: "all" | Difficulty; label: string; icon: typeof Zap; color: string }[] = [
   { key: "all", label: "All Levels", icon: Sparkles, color: "var(--muted-foreground)" },
   { key: "foundational", label: "Foundational", icon: BookOpen, color: "#38bdf8" },
   { key: "beginner", label: "Beginner", icon: Zap, color: "var(--accent-primary)" },

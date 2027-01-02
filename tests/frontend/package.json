@@ -1,0 +1,11 @@
+{
+  "name": "tld-frontend-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:modules": "node --test modules-filters.test.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

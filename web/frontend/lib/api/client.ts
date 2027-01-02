@@ -122,6 +122,13 @@ export function buildOrgHandoffUrl(orgSlug: string, path: string = "/"): string 
   return url;
 }
 
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const selectedOrg = getStoredSelectedOrg();
@@ -139,7 +146,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   const res = await fetch(`${baseUrl}${path}`, { ...options, headers });
   if (!res.ok) {
     const error = await res.json().catch(() => ({ detail: "Request failed" }));
-    throw new Error(error.detail || "Request failed");
+    throw new ApiError(error.detail || "Request failed", res.status);
   }
   return res.json();
 }
