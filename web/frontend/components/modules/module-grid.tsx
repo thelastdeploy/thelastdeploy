@@ -2,13 +2,13 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Module } from "@/lib/types";
+import { useModulePages } from "@/hooks/use-modules";
 import { ModuleCard } from "./module-card";
 import { DIFFICULTIES, ModuleFilters, TOPICS } from "./module-filters";
 
-export function ModuleGrid({ modules }: { modules: Module[] }) {
+export function ModuleGrid() {
   const searchParams = useSearchParams();
   // Next updates useSearchParams in a transition; typing needs immediate local
   // state so a rapid sequence of keystrokes isn't replaced by a stale query.
@@ -31,20 +31,8 @@ export function ModuleGrid({ modules }: { modules: Module[] }) {
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   };
 
-  const filtered = useMemo(() => {
-    return modules.filter((m) => {
-      if (topic !== "all" && m.topic !== topic) return false;
-      if (difficulty !== "all" && m.difficulty !== difficulty) return false;
-      if (searchQuery) {
-        const q = searchQuery.toLowerCase();
-        const titleMatch = m.title.toLowerCase().includes(q);
-        const descMatch = m.description?.toLowerCase().includes(q) ?? false;
-        if (!titleMatch && !descMatch) return false;
-      }
-      return true;
-    });
-  }, [modules, topic, difficulty, searchQuery]);
-
+  const { modules, total, columns, loading, error, loadMore } =
+    useModulePages(topic, difficulty, searchQuery);
   const hasActiveFilters = searchQuery || topic !== "all" || difficulty !== "all";
 
   return (
@@ -57,12 +45,19 @@ export function ModuleGrid({ modules }: { modules: Module[] }) {
           onTopicChange={(topic) => updateFilters({ topic })}
           selectedDifficulty={difficulty}
           onDifficultyChange={(difficulty) => updateFilters({ difficulty })}
-          resultCount={filtered.length}
-          totalCount={modules.length}
+          resultCount={modules.length}
+          totalCount={total}
         />
       </div>
 
-      {filtered.length === 0 ? (
+      {error && (
+        <div role="alert" className="py-6 text-center">
+          Could not load modules.{" "}
+          <button type="button" className="underline" onClick={loadMore}>Retry</button>
+        </div>
+      )}
+      {loading && !modules.length ? <ModuleSkeletons /> : null}
+      {!loading && !error && modules.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <p className="text-muted-foreground text-sm font-semibold mb-1">
             {searchQuery
@@ -81,47 +76,83 @@ export function ModuleGrid({ modules }: { modules: Module[] }) {
             </button>
           )}
         </div>
-      ) : (
-        <div className="relative overflow-visible">
-          {/* Continuous Vertical Divider Lines across all rows */}
-          <div className="matrix-line-v left-1/3 hidden lg:block" />
-          <div className="matrix-line-v left-2/3 hidden lg:block" />
-
-          {/* Row Chunks with Continuous Horizontal Dividers */}
-          <div className="flex flex-col relative">
-            {Array.from({ length: Math.ceil(filtered.length / 3) }, (_, rIdx) => {
-              const row = filtered.slice(rIdx * 3, rIdx * 3 + 3);
-              const isLastRow = rIdx === Math.ceil(filtered.length / 3) - 1;
-
-              return (
-                <div key={rIdx} className="relative">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                    {row.map((m, cIdx) => {
-                      const isLastInColMobile = isLastRow && cIdx === row.length - 1;
-
-                      return (
-                        <div
-                          key={m.id}
-                          className={`group relative p-2.5 sm:p-3 text-left transition-colors border-0 ${
-                            !isLastInColMobile ? "max-lg:border-b max-lg:border-border/40" : ""
-                          }`}
-                        >
-                          <ModuleCard module={m} />
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Continuous Horizontal Row Divider Line (omitted on last row) */}
-                  {!isLastRow && (
-                    <div className="matrix-line-h bottom-0 hidden lg:block" />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
       )}
+      {modules.length > 0 && (
+        <>
+          <div className="relative overflow-visible">
+            {/* Continuous Vertical Divider Lines across all rows */}
+            <div className="matrix-line-v left-1/3 hidden lg:block" />
+            <div className="matrix-line-v left-2/3 hidden lg:block" />
+
+            {/* Row Chunks with Continuous Horizontal Dividers */}
+            <div className="flex flex-col relative">
+              {Array.from({ length: Math.ceil(modules.length / columns) }, (_, rIdx) => {
+                const row = modules.slice(rIdx * columns, (rIdx + 1) * columns);
+                const isLastRow = rIdx === Math.ceil(modules.length / columns) - 1;
+
+                return (
+                  <div key={rIdx} className="relative">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                      {row.map((m, cIdx) => {
+                        const isLastInColMobile = isLastRow && cIdx === row.length - 1;
+
+                        return (
+                          <div
+                            key={m.id}
+                            className={`group relative p-2.5 sm:p-3 text-left transition-colors border-0 ${
+                              !isLastInColMobile ? "max-lg:border-b max-lg:border-border/40" : ""
+                            }`}
+                          >
+                            <ModuleCard module={m} />
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Continuous Horizontal Row Divider Line (omitted on last row) */}
+                    {!isLastRow && (
+                      <div className="matrix-line-h bottom-0 hidden lg:block" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="mt-8 text-center">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              Showing {modules.length} of {total} modules
+            </p>
+            {!error && modules.length < total && (
+              <button
+                type="button"
+                className="mt-3 cursor-pointer border border-border px-5 py-2 text-sm font-semibold hover:border-[var(--accent-primary)]"
+                disabled={loading}
+                onClick={loadMore}
+              >
+                {loading ? "Loading..." : "Load more modules"}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+const INITIAL_ROWS = 4;
+
+export function ModuleSkeletons() {
+  return (
+    <div role="status" aria-label="Loading modules" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: INITIAL_ROWS * 3 }, (_, i) => (
+        <div
+          key={i}
+          aria-hidden="true"
+          className={i < 4 ? "p-3" : i < 8 ? "hidden p-3 md:block" : "hidden p-3 lg:block"}
+        >
+          <div className="tld-shimmer min-h-[260px] motion-reduce:animate-none" />
+        </div>
+      ))}
     </div>
   );
 }

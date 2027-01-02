@@ -5,7 +5,7 @@
 // - Same tab navigation (client-side routing) → served from memory for current org
 // - Workspace switch / manual reload → fetches fresh modules for that workspace
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Module, ModuleDetail } from "@/lib/types";
 
@@ -97,4 +97,86 @@ export function useModules() {
   }, []);
 
   return { modules, loading, error };
+}
+
+// Keep partial pages separate from the complete catalogue used by other views.
+export function useModulePages(topic: string, difficulty: string, search: string) {
+  const [columns, setColumns] = useState(1);
+  const [modules, setModules] = useState<Module[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const next = useRef(() => {});
+
+  useEffect(() => {
+    const medium = window.matchMedia("(min-width: 48rem)");
+    const large = window.matchMedia("(min-width: 64rem)");
+    let controller: AbortController | undefined;
+    let loaded = 0;
+    let available = Infinity;
+    let target = 0;
+
+    async function fetchPage() {
+      if (controller || loaded >= Math.min(target, available)) return;
+      const request = new AbortController();
+      controller = request;
+      setLoading(true);
+      setError(false);
+      try {
+        const page = await api.getModules({
+          topic: topic === "all" ? undefined : topic,
+          difficulty: difficulty === "all" ? undefined : difficulty,
+          search, offset: loaded, limit: target - loaded,
+        }, request.signal);
+        if (request.signal.aborted) return;
+        available = page.total;
+        loaded += page.modules.length;
+        setModules((previous) => [...previous, ...page.modules]);
+        setTotal(available);
+        controller = undefined;
+        if (page.modules.length && loaded < Math.min(target, available)) {
+          // The viewport widened while the previous request was pending.
+          void fetchPage();
+          return;
+        }
+      } catch {
+        if (request.signal.aborted) return;
+        controller = undefined;
+        setError(true);
+      }
+      setLoading(false);
+    }
+
+    function resize() {
+      const count = large.matches ? 3 : medium.matches ? 2 : 1;
+      setColumns(count);
+      target = Math.max(target, 4 * count);
+      next.current = () => {
+        if (!controller && loaded >= target) target += 2 * count;
+        void fetchPage();
+      };
+      void fetchPage();
+    }
+    function reset() {
+      controller?.abort();
+      controller = undefined;
+      loaded = target = 0;
+      available = Infinity;
+      setModules([]);
+      setTotal(0);
+      resize();
+    }
+    reset();
+    window.addEventListener("tld:workspace-changed", reset);
+    medium.addEventListener("change", resize);
+    large.addEventListener("change", resize);
+    return () => {
+      controller?.abort();
+      window.removeEventListener("tld:workspace-changed", reset);
+      medium.removeEventListener("change", resize);
+      large.removeEventListener("change", resize);
+    };
+  }, [topic, difficulty, search]);
+
+  return { modules, total, columns, loading, error, loadMore: () => next.current() };
 }
