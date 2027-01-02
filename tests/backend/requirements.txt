@@ -1,4 +1,4 @@
 -r ../../web/backend/requirements.txt
-pytest==8.4.2
+pytest==9.0.3
 pytest-asyncio==1.2.0
 pytest-html==4.1.1
