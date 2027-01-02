@@ -89,3 +89,4 @@ pre_v2_migration.dump
 /modules/
 /local-publish/
 IDEAS.md
+/tests/backend/reports/
