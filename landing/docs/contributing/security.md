@@ -24,24 +24,24 @@ We acknowledge receipt within 48 hours and provide status updates as patches are
 
 ## TLD Sandbox Security & Isolation
 
-TLD executes real Docker containers on local developer hardware and isolated lab hosts. When authoring or inspecting labs, keep the following security boundaries in mind:
+TLD executes real Docker containers on local learner and developer environments as well as isolated lab hosts. When authoring or inspecting labs, keep the following security boundaries in mind:
 
 ### Docker Socket Access
-* TLD CLI communicates with local Docker daemon over Unix socket (`/var/run/docker.sock`) or TCP host.
+* TLD CLI communicates with the local Docker daemon over a Unix socket (`/var/run/docker.sock`) or TCP host.
 * Lab containers must not mount `/var/run/docker.sock` into the container unless the lab explicitly requires nested Docker orchestration (e.g., Docker-in-Docker labs).
 * Verification commands executed during `tld check` run inside container namespaces or via controlled `docker exec` calls, preventing host root escalation.
 
 ### Auth Tokens & Local Storage
-* JWT access tokens and local configurations are saved in `~/.tld/config.json` with standard OS file permissions (`0600`).
+* JWT access tokens and local configurations are saved in `~/.tld/config.json` (or `~/.tld-dev/config.json` for local `tld-dev` builds) with standard OS file permissions (`0600`).
 * Avoid committing hardcoded tokens, API keys, or database credentials into lab definition files or Git source code.
 * Environment overrides rely on standard process environment variables (`TLD_API_URL`, `TLD_TOKEN`).
 
 ## Supported Versions
 
-Security updates are issued for the latest minor release of TLD CLI and backend components.
+Security updates are issued for the latest v2 release of the TLD CLI and active backend branches.
 
 | Component | Version | Security Support |
 | :--- | :--- | :--- |
-| TLD CLI | `>= 0.1.0` | Active support |
-| Backend API | `main` branch | Active support |
-| Lab Engine | `>= 0.1.0` | Active support |
+| TLD CLI (`agent/`) | `v2.x` | Active support |
+| Backend API (`web/backend/`) | `main` / `dev` | Active support |
+| Lab Engine | `v2.x` | Active support |

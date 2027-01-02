@@ -11,7 +11,7 @@ The Last Deploy (TLD) is an open source hands-on DevOps platform. Everyone parti
 ## Expected Behaviors
 
 * **Technical, constructive feedback:** Focus code reviews on technical implementation, code safety, performance, and correctness. Provide actionable suggestions with code examples when proposing changes.
-* **Respectful communication:** Maintain clarity and patience when helping maintainers or users debug environment problems.
+* **Respectful communication:** Maintain clarity and patience when helping maintainers, contributors, or learners debug environment problems.
 * **Direct issue reproduction:** When opening or commenting on issues, provide concrete evidence (terminal logs, command flags, OS details, container states) rather than vague claims.
 * **Acknowledge boundaries:** Maintainers and contributors work asynchronously across global time zones. Allow time for reviews and responses.
 
