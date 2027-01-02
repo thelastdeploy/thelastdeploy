@@ -66,6 +66,7 @@ class ModuleListItem(BaseModel):
 
 class ModuleListResponse(BaseModel):
     modules: list[ModuleListItem]
+    total: int
 
 
 class ModuleDetail(BaseModel):

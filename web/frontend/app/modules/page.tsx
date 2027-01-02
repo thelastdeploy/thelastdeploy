@@ -3,9 +3,8 @@
 "use client";
 
 import { Suspense } from "react";
-import { useModules } from "@/hooks/use-modules";
 import { usePortalAccess } from "@/lib/hooks/use-portal-access";
-import { ModuleGrid } from "@/components/modules/module-grid";
+import { ModuleGrid, ModuleSkeletons } from "@/components/modules/module-grid";
 import { LoadingSpinner } from "@/components/shared/loading-spinner";
 import { AccessRestricted } from "@/components/shared/access-restricted";
 import { ShieldAlert, Container, Server, Monitor, GitBranch, Zap, Infinity, Layers, Globe } from "lucide-react";
@@ -21,7 +20,6 @@ const topicStats = [
 
 export default function ModulesPage() {
   const { allowed, checking } = usePortalAccess("portal.modules.view");
-  const { modules, loading, error } = useModules();
 
   if (checking) {
     return (
@@ -60,13 +58,9 @@ export default function ModulesPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 py-10">
-        {loading && <LoadingSpinner className="py-20" />}
-        {error && <div className="text-center py-20 text-red-400 text-sm">{error}</div>}
-        {!loading && !error && (
-          <Suspense fallback={<LoadingSpinner className="py-20" />}>
-            <ModuleGrid modules={modules} />
-          </Suspense>
-        )}
+        <Suspense fallback={<ModuleSkeletons />}>
+          <ModuleGrid />
+        </Suspense>
       </div>
     </div>
   );

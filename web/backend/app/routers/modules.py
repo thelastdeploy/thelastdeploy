@@ -4,10 +4,10 @@ import hashlib
 import io
 import json
 import tarfile
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request, Query
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func, or_
 from app.core import (
     get_db,
     get_current_user,
@@ -64,6 +64,11 @@ async def list_modules(
     response: Response,
     db: AsyncSession = Depends(get_db),
     current_user: User | None = Depends(get_optional_user),
+    limit: int | None = Query(None, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    topic: str | None = None,
+    difficulty: str | None = None,
+    search: str | None = None,
 ):
     # Cache-Control: public list is stable; authenticated responses are user-specific
     if current_user:
@@ -74,7 +79,7 @@ async def list_modules(
     visible_org_ids = await _get_visible_org_ids(request, db, current_user)
     allow_unverified, allowed_mod_ids = await _resolve_learner_module_scope(db, current_user, visible_org_ids)
     if allowed_mod_ids is not None and not allowed_mod_ids:
-        return ModuleListResponse(modules=[])
+        return ModuleListResponse(modules=[], total=0)
 
     # 1. Retrieve completed section IDs for the current user
     completed_section_ids: set[str] = set()
@@ -114,6 +119,23 @@ async def list_modules(
         stmt = stmt.where(Module.status == "verified")
     if allowed_mod_ids is not None:
         stmt = stmt.where(Module.id.in_(allowed_mod_ids))
+    if topic:
+        stmt = stmt.where(Module.topic == topic)
+    if difficulty:
+        stmt = stmt.where(Module.difficulty == difficulty)
+    if search:
+        term = search.lower()
+        stmt = stmt.where(or_(
+            func.lower(Module.title).contains(term, autoescape=True),
+            func.lower(Module.description).contains(term, autoescape=True),
+        ))
+
+    # Count only accessible matches. Unpaged callers already receive every row.
+    total = None
+    if limit is not None or offset:
+        total = await db.scalar(select(func.count()).select_from(stmt.subquery()))
+        stmt = stmt.order_by(Module.title, Module.id, Module.owner_organization_id)
+        stmt = stmt.offset(offset).limit(limit)
     result = await db.execute(stmt)
     rows = result.all()
 
@@ -147,7 +169,7 @@ async def list_modules(
             is_active=is_module_active(row.status),
         ))
 
-    return ModuleListResponse(modules=items)
+    return ModuleListResponse(modules=items, total=len(items) if total is None else total)
 
 
 
