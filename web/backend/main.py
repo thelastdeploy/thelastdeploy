@@ -4,11 +4,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routers import (
-    auth, modules, results, users, builder,
+    auth, modules, results, users, builder, health as health_router,
     analytics as analytics_router, org as organizations,
     settings as settings_router, onboarding, invitations,
     platform
 )
+from app.core.error import validation_error_handler, unhandled_error_middleware
+from fastapi.exceptions import RequestValidationError
 
 
 # Docs enabled in dev or when ENABLE_DOCS is explicitly True
@@ -46,6 +48,9 @@ cors_origin_regex = (
     else r"^https://([a-zA-Z0-9-]+\.)*thelastdeploy\.com$"
 )
 
+# Registered before CORS so error responses still get CORS headers
+app.middleware("http")(unhandled_error_middleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
@@ -54,6 +59,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.add_exception_handler(RequestValidationError, validation_error_handler)
 
 app.include_router(auth.router, tags=["auth"])
 app.include_router(modules.router, tags=["modules"])   # includes /labs/:id too
@@ -67,6 +74,7 @@ app.include_router(settings_router.router)
 app.include_router(settings_router.admin_router)
 app.include_router(organizations.router)
 app.include_router(platform.router)
+app.include_router(health_router.router, tags=["health"])
 
 
 @app.get("/")
