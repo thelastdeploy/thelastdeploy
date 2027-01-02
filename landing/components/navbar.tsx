@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { SOCIAL_LINKS, DOCS_URL, APP_URL } from "@/lib/constants";
 import ThemeToggle from "@/components/theme-toggle";
@@ -33,7 +34,7 @@ export default function Navbar() {
         <div style={{ display: "flex", height: "64px", alignItems: "center", justifyContent: "space-between" }}>
 
           {/* Logo */}
-          <a href="/" style={{ display: "flex", alignItems: "center", gap: "10px", textDecoration: "none", flexShrink: 0 }}>
+          <Link href="/" style={{ display: "flex", alignItems: "center", gap: "10px", textDecoration: "none", flexShrink: 0 }}>
             <img
               src="/logo.png"
               alt="Logo"
@@ -52,7 +53,7 @@ export default function Navbar() {
             }}>
               The Last Deploy
             </span>
-          </a>
+          </Link>
 
           {/* Desktop Nav */}
           <nav className="navbar-desktop" style={{ display: "flex", alignItems: "center", gap: "8px" }}>

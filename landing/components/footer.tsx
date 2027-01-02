@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { SOCIAL_LINKS, APP_URL, DOCS_URL } from "@/lib/constants";
 
 const footerLinks = [
@@ -38,7 +39,7 @@ export default function Footer() {
           gap: "16px",
         }}>
           {/* Logo */}
-          <a
+          <Link
             href="/"
             aria-label="The Last Deploy — home"
             style={{ display: "flex", alignItems: "center", gap: "8px", textDecoration: "none" }}
@@ -51,7 +52,7 @@ export default function Footer() {
               <span style={{ color: "#22c55e" }}>~/</span>
               <span style={{ color: "var(--color-landing-heading, #f0f0ff)" }}>tld</span>
             </span>
-          </a>
+          </Link>
 
           {/* Links */}
           <nav style={{ display: "flex", gap: "24px", alignItems: "center" }}>

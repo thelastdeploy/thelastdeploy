@@ -58,7 +58,7 @@ export default function MermaidDiagram({ chart }: MermaidDiagramProps) {
           setSvgContent(svg);
           setError(false);
         }
-      } catch (err: any) {
+      } catch {
         if (isMounted) {
           setError(true);
         }

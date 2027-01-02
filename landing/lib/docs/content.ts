@@ -39,7 +39,7 @@ export function getPage(slugArr: string[]): DocPage | null {
   const navItem = getNavItemBySlug(slugArr);
 
   // Determine file path
-  let relativeFilePath = navItem?.file || `${slug}.md`;
+  const relativeFilePath = navItem?.file || `${slug}.md`;
   let fullPath = path.join(DOCS_DIR, relativeFilePath);
 
   if (!fs.existsSync(fullPath)) {
