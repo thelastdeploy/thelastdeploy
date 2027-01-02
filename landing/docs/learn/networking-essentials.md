@@ -21,15 +21,15 @@ DevOps engineers troubleshoot issues across multiple network layers:
 
 When a service makes a request to `api.thelastdeploy.com`:
 
-1. Local resolver checks `/etc/hosts` and `/etc/resolv.conf`.
-2. Resolving server queries DNS hierarchy: Root (`.`) -> TLD (`.com`) -> Authoritative nameserver.
-3. IP address (`192.0.2.1`) is returned and cached locally.
+1. The local resolver checks `/etc/hosts` and `/etc/resolv.conf`.
+2. The resolving server queries the DNS hierarchy: Root (`.`) -> Top-Level Domain (`.com`) -> Authoritative nameserver.
+3. The IP address (`192.0.2.1`) is returned and cached locally.
 
 ### Inspecting DNS with `dig`
 ```bash
 dig +short api.thelastdeploy.com
 ```
-Returns raw IP record. Use `dig +trace` to inspect full hierarchical DNS resolution path.
+Returns the raw IP record. Use `dig +trace` to inspect the full hierarchical DNS resolution path.
 
 ---
 
@@ -50,12 +50,35 @@ HTTP requests consist of a method (`GET`, `POST`, `PUT`, `DELETE`), headers, pat
 To inspect listening network ports on a host or container:
 
 ```bash
-# Display listening TCP ports with process names
+# Display listening TCP and UDP ports with process names
 ss -tulpn
 ```
 
 * `-t`: Display TCP sockets.
 * `-u`: Display UDP sockets.
 * `-l`: Show listening sockets only.
-* `-p`: Show process name and PID owning socket.
+* `-p`: Show process name and PID owning the socket.
 * `-n`: Output numeric ports and IP addresses instead of resolving service names.
+
+> **Tip for beginners:** A service bound to `127.0.0.1` (loopback) only accepts connections from the same machine or container, whereas `0.0.0.0` listens on all network interfaces.
+
+---
+
+## Practice in TLD
+
+Practice real networking and reverse proxy troubleshooting across the **Nginx**, **Docker**, and **Linux** tracks ([Learning Paths](/docs/labs/learning-paths), [Intermediate Labs](/docs/labs/intermediate)):
+
+* `nginx-fix-reverse-proxy` — Diagnose and fix a broken Nginx `proxy_pass` upstream configuration.
+* `dkr-create-bridge-network` — Create and inspect a custom Docker bridge network for isolated container traffic.
+
+```bash
+tld login
+tld sync --all
+tld list nginx
+tld start nginx-fix-reverse-proxy
+tld attach    # Re-enter the active lab shell
+tld check     # Validate your fix
+tld stop      # Clean up the lab container
+```
+
+Or run `tld` with no arguments to browse networking labs in the interactive TUI.

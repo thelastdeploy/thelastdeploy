@@ -40,9 +40,24 @@ Collecting structured logs (`journalctl`, JSON log streams), system metrics (Pro
 
 ---
 
-## Practicing DevOps in TLD
+## Practice in TLD
 
-TLD labs focus on real failure modes across these pillars:
-* Fixing broken systemd service units and Linux file permissions.
-* Resolving Docker bridge networking conflicts and container exit failures.
-* Debugging failing CI test scripts and HTTP reverse proxy routing.
+TLD lets learners practice real failure modes across six active tracks — **Linux, Git, Docker, Nginx, Kubernetes, and Terraform**:
+
+* **Linux & Nginx:** Navigating filesystems, triaging production servers, and repairing reverse proxy routing (`lnx-open-terminal`, `lnx-triage-production-server`, `nginx-fix-reverse-proxy`).
+* **Git & Docker:** Managing clean repository history, fixing broken `Dockerfile` builds, and configuring custom bridge networks (`git-commit-changes`, `dkr-fix-broken-dockerfile`, `dkr-create-bridge-network`).
+* **Kubernetes & Terraform:** Creating `ConfigMap` resources, debugging `CrashLoopBackOff` Pods, and detecting infrastructure state drift (`k8s-create-configmap`, `k8s-debug-crashloopbackoff`, `tf-detect-drift`).
+
+Dedicated **CI/CD Pipelines** and **Observability & Monitoring** tracks are [coming soon](/docs/labs/upcoming).
+
+```bash
+# Authenticate, sync curriculum, and browse or launch labs
+tld login
+tld sync --all
+tld list
+
+# Or launch the interactive TUI with no arguments
+tld
+```
+
+Explore all active tracks in [Learning Paths](/docs/labs/learning-paths) or start with the [Beginner Labs Catalog](/docs/labs/beginner).

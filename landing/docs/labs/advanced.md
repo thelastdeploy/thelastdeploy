@@ -1,10 +1,28 @@
 ---
 title: "Advanced Labs Catalog"
-description: "Production incident response and multi-service failure scenarios."
+description: "Advanced and Expert challenges covering production incident triage, state drift, and deep system mastery."
 section: "Labs"
 ---
 
 ## Advanced Challenges
 
-* **Production Incident Response (`prod-linux-troubleshooting`):** Diagnose kernel out-of-memory (OOM) kills, disk space saturation, and systemd service failures under load. (Track: Linux, 45 min, 75 XP)
-* **Terraform State Drift & Corruption (`tf-state-repair`):** Reconcile out-of-sync Terraform state files with real cloud infrastructure resources. (Track: Terraform, 40 min, 70 XP)
+Advanced labs simulate realistic operational incidents and infrastructure state issues that require systematic investigation:
+
+* **Triage a Production Linux Server (`lnx-triage-production-server`):** Run emergency triage diagnostics (`uptime`, `df -h`, `free -m`) to assess system load, disk utilization, and memory pressure during an incident. *(Track: Linux · Module: `production-linux-troubleshooting`)*
+* **Detect Infrastructure State Drift (`tf-detect-drift`):** Inspect out-of-band infrastructure modifications using `terraform plan` to identify drift between declared configuration and live state. *(Track: Terraform · Module: `terraform-state`)*
+
+## Expert Tier
+
+Beyond Advanced scenarios, TLD includes an **Expert** difficulty tier (`[expert]` badge in the `tld` TUI) built for experienced practitioners. Expert challenges provide minimal hand-holding and combine multiple failure domains, including:
+
+* **Linux Mastery & Incident Response** (e.g., `linux-mastery-challenges`, `linux-incident-response`, `linux-performance-engineering`)
+* **Container Security & Runtime Internals** (e.g., `docker-container-hardening`, `docker-runtime-internals`)
+
+## Running an Advanced or Expert Lab
+
+```bash
+tld sync --all
+tld start lnx-triage-production-server
+```
+
+Use `tld attach` to return to the active container shell, `tld check` to validate your solution, and `tld stop` when finished. You can also browse all synced tiers interactively by running `tld`.
